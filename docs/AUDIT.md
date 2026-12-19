@@ -87,7 +87,7 @@ Harness used for the screenshots: `tools/qa/webkit/` (committed with this audit 
 | Replayability | High (PBs, ghosts, S+) | High | Low |
 | Solo-dev fit | **Best** | Poor | Poor |
 
-**Recommendation: A, Thermal Time Trial.** It uses everything that already works, puts all effort into the frames a judge and a trailer see, and deepens the one mechanic that is original. B and C both add content the project cannot finish to the bar in six days. The cut list in `ROADMAP.md` follows from this.
+**Recommendation: A, Thermal Time Trial.** It uses everything that already works, puts all effort into the frames a judge and a trailer see, and deepens the one mechanic that is original. B and C both add content the project cannot finish to the bar in six days. The cut list in `PRODUCTION_ROADMAP.md` follows from this. *(2026-12-19: direction revisited in `CREATIVE_DIRECTION.md`.)*
 
 ## Phase 2 — production quality audit
 

@@ -28,4 +28,8 @@ Status as of 2026-12-19, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 23 | P2 | Surface sounds are per zone, not per collider | `game.js` SURFACE_BY_ZONE | later |
 | 24 | ~~P0~~ fixed | First-frame / zone-entry shader-compile hitch (milestone 5) | `QUALITY_REPORT.md` | 5 |
 | 25 | P2 | Share card / BOM are big framed panels; menus not gamepad-navigable | `QUALITY_REPORT.md` | human |
+| 26 | P1 | Releasing forward before an air dash carries it **further** (23.3 m vs 18.2 m held): air control bleeds dash speed only while a key is held | `tools/qa/measure-moves.mjs`, `MOVEMENT_DESIGN.md` | movement |
+| 27 | P1 | No zone has an alternate route; every cooler is on the main line, so coolers are not a choice | `THERMAL_SYSTEMS.md` | slice |
+| 28 | P0 (if the new direction is approved) | Story script and finale diorama still tell the rainy-street story | `story.js`, `finale.js`; `NARRATIVE_BIBLE.md` | 05, 15 |
+| 29 | P2 | Ground pound has no movement use outside stomping | `MOVEMENT_DESIGN.md` | movement |
 | 19 | info | WebGPU high path never observed by this audit (software WebGL2 only) | `AUDIT.md` | owner |

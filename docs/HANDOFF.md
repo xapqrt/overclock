@@ -18,6 +18,7 @@ npm ci && npm run dev                      # http://localhost:5173
 npx vite build                             # must pass
 node tools/qa/physics-kinematic.mjs        # 11/11
 node tools/qa/feel-framerate.mjs           # 7/7
+node tools/qa/measure-moves.mjs            # move reach table (MOVEMENT_DESIGN.md)
 ```
 URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level=board&shot=board-trace-dolly` trailer camera ·
 `?webgl` force WebGL2 · `?debug=1` exposes `window.__overclock` off localhost. Keys: F3 perf overlay, F4 60 s perf record (JSON copied).
@@ -41,3 +42,8 @@ URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level
 4. Record the demo video in capture mode.
 
 Open issues with priorities: `docs/KNOWN_ISSUES.md`. Everything about why: `docs/AUDIT.md`.
+
+## New direction (proposal, waiting for owner approval)
+Start at `docs/CREATIVE_DIRECTION.md`, then `NARRATIVE_BIBLE.md`, `MOVEMENT_DESIGN.md`, `THERMAL_SYSTEMS.md`,
+`INTERACTION_DESIGN.md`, `ENVIRONMENTAL_STORYTELLING.md`, `VERTICAL_SLICE.md` (INTAKE) and `PRODUCTION_ROADMAP.md`
+(replaces `ROADMAP.md`). No gameplay code changed in that round. Movement measurements: `node tools/qa/measure-moves.mjs`.

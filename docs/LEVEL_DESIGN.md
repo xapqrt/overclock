@@ -13,13 +13,13 @@ Straight-line time at 8.8 m/s: 15 / 19 / 9 s. Expected first-clear times (inferr
 ## Rules
 1. **Teach before test** (World 1-1): each verb is shown safely once before it is required. INTAKE already orders jump → double jump → wall jump → dash.
 2. **Light leads**: the brightest non-collectible emissive on screen is on the route.
-3. **Two lines per zone minimum**: a *cool line* (passes coolers, safe) and a *hot line* (dash chains, skips a cooler). Each line is readable from its branch point.
+3. **Two lines per zone minimum**: a *cool line* (passes coolers, safe) and a *hot line* (dash chains, skips a cooler). Each line is readable from its branch point. **Not true in code today (checked 2026-12-19): every zone is one route and all INTAKE coolers sit on it at x = 0.** INTAKE's slice adds the first real choice (side-ledge cooler, CAP BANK launcher): `VERTICAL_SLICE.md`.
 4. **No blind jumps**: the landing surface of every required jump is visible from the take-off point at FOV 75.
 5. **Checkpoint spacing**: no more than ~25 s of play between checkpoints on the cool line.
 6. **Kill planes** sit at least 2 m below the lowest walkable surface; falling always reads as falling, not as clipping.
 
 ## Per-zone work (vertical slice)
-- **INTAKE**: keep the fan-blade crossing as the signature moment; the blades are kinematic and need the air-carry fix to be fair. Add a hot line along the heat-pipe tunnel (z −68…−110 already has ribs/LED strips).
+- **INTAKE**: superseded by the beat sheet in `VERTICAL_SLICE.md` (fan crossing kept, air carry fixed in milestone 2).
 - **BOARD CITY**: ferries become kinematic (drift-free). Add one wall-kick shortcut between the sink and the overpass.
 - **FRAME COMPLETE**: the climb is short (82 m). Make the thermal-runaway event the climax: rising floor heat forces the hot line.
 

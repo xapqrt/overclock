@@ -23,3 +23,32 @@
 - Measure before and after any optimisation; record both in the commit message.
 - Dynamic resolution before dropping effects; dropping effects before dropping frames (the deliberate throttle effect excepted).
 - Particle systems: ≤ 200 live particles per effect, ≤ 0.6 s lifetime.
+
+## Diagnostics needed for the new milestones (proposal, 2026-12-19)
+Already exists: F3 overlay (p50/p95/p99 frame time over 600 frames, draw calls, triangles, resolution scale) and F4
+(60 s record, JSON to clipboard), `window.__ocPerf`.
+
+Add in milestone 1 (dev only, `?debug=1` or localhost, never in a normal build):
+| Metric | How | Why |
+|---|---|---|
+| 1 % low FPS and long frames (> 33 ms) count | from the existing frame-time ring | Stutter matters more than averages |
+| Physics step time (ms, p95) | `performance.now()` around `world.step` + controller | Rapier cost on the Air is unknown |
+| Restart latency (death → first controllable frame) | timestamps on `player:death` and first input-accepting frame | The "< 0.4 s" claim has never been measured |
+| Heat by source per zone (passive, sprint, dash, leak, coolers, discharge) | counters in `heat.js` | Tuning `THERMAL_SYSTEMS.md` |
+| Route time, splits, deaths per checkpoint, coolers used, receptors used | run report object | Level and heat tuning |
+| Upgrade state per run | from save | Compare heatsink vs not |
+
+Output: `__overclock.runReport()` returns JSON; F4 JSON includes it. No network, no external service.
+
+## Budget for new features
+| Feature | Budget |
+|---|---|
+| Airflow volumes | ≤ 8 boxes per zone, tested in the fixed step: < 0.05 ms |
+| Airflow dust | ≤ 300 points per zone, one draw call per volume group |
+| Receptors / terminals / dead drones | ≤ 4 draw calls each, merged geometry |
+| Photograph render (ending) | one 2048×1152 render target, once; must not hitch > 50 ms (measure) |
+| Story system | no per-frame allocation; proximity checks at 10 Hz |
+
+**Benchmark procedure for the Mac (results pending, nothing fabricated):** quit other apps, plug in power, Chrome stable,
+window 1440×900, quality HIGH; load each zone from LEVEL SELECT, wait 5 s, press F4, play the main line normally for 60 s,
+paste the JSON into this file with date, browser version and macOS version. Repeat in Safari, then once with `?webgl`.

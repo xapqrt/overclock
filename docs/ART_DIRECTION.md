@@ -78,3 +78,22 @@ M4 is **not measured**; press F4 in BOARD CITY on the Mac before and after toggl
 6. Finish the run: the share-card thumbnail and SAVE RENDERED FRAME should show the rainy street you just saw.
 7. F3 + F4 in each zone: paste the three JSON results into `docs/PERFORMANCE_BUDGET.md`.
 8. Any material that shimmers or crawls while moving (TRAA + bump interaction).
+
+---
+
+## v4 — additions for the probe-photo direction (proposal, 2026-12-19)
+Everything above still holds. New work this direction needs, with WebGL2 compatibility checked for each:
+
+| Item | Look | Technique | WebGL2 | Cost | Slice? |
+|---|---|---|---|---|---|
+| **The photograph** (ending, share card) | Crescent of an Earth-like planet, thin blue atmospheric limb, cloud bands, black space with sparse stars; faint 8×8 block seams and sensor noise, like a recovered transmission; no lens flare, no neon | Rendered once at reveal into a 2048×1152 render target: lit sphere, procedural continents/clouds (fbm), Rayleigh-style rim term, star points; block mask animates as reconstruction completes; copied to the share image | Yes: plain node material, no compute | One render-target pass at the end only | No (milestone 15) |
+| Partial image on the die | Same photograph as a die-surface pattern, missing blocks show raw silicon | Same texture sampled in the die material with a block mask uniform | Yes | One extra texture sample | No (P1) |
+| Fan shadows across the deck | Slow moving blade shadows from the backlight behind the fan | Existing shadow-casting backlight; verify blades cast on the first deck at high and low quality | High: yes; low: check shadow map size | Already paid | Yes (verify) |
+| Airflow dust | Fine motes streaming along airflow volumes, thicker in light shafts | GPU-cheap `Points` (surge already uses 140); share one buffer per volume | Yes | ≤ 300 points total | Yes |
+| Dead drone prop D-06 | Viewmodel parts crumpled, scorched aluminium, one bent rotor | Reuse viewmodel geometry + darkened `alu` material | Yes | 1 merged mesh | Yes |
+| CAP BANK receptor | Wound copper coil on a ceramic base, electrolytic cans, ENIG pads, single status LED | Kit parts (`levels/kit`) + emissive LED; amber ramp on discharge | Yes | ~3 draw calls | Yes |
+| Aged thermal paste, dust bunnies | Cracked grey paste at heatsink base, two lint clumps | Roughness/albedo variation, instanced clumps | Yes | ≤ 2 draw calls | Yes |
+
+Rules carry over: emissives stay rare (≤ 5 % of pixels), bloom never compensates, every visual change gets a same-camera
+before/after, and nothing is claimed until seen rendered. The WebGPU high path still has not been observed by any agent;
+the Mac check in the checklist above comes first.

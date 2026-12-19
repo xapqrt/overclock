@@ -68,3 +68,23 @@ Voice priority (max simultaneous): critical cues (shutdown, damage, throttle ons
 ### Bug found and fixed in this milestone
 The game-feel commit (610fa4d) moved the settings list into the title-menu closure, so **pause → SETTINGS threw a
 ReferenceError**. The shared list is now built at module scope; pause settings verified opening.
+
+---
+
+## Additions for the probe-photo direction (proposal, 2026-12-19)
+All synthesized unless a recorded file arrives through `public/assets/audio/manifest.json` (pipeline exists, `AUDIO_ASSETS.md`).
+
+| Sound | Character | Spatial | Bus | Slice? |
+|---|---|---|---|---|
+| Discharge | Rising capacitor whine (2 → 9 kHz over 0.35 s) + relay clack + soft thump when the mechanism fires | At receptor | SFX | Yes |
+| Discharge refused | Two short low buzzes | At receptor | SFX | Yes |
+| Receptor idle | Faint 50 Hz-ish hum with slow beating, audible within ~6 m | At receptor | Ambience | Yes |
+| FAN SURGE | Fan wash pitch and level rise over 1.2 s, bearing rattle layer at peak, airflow whoosh following gust strength | Fan emitter + listener-relative wind | Ambience | Yes |
+| Breaker plate trip | Heavy metallic clunk, fan drops a semitone per plate | At plate | SFX | Yes |
+| Record playback | Quiet UART-like data chirps under the typewriter | 2D | UI | Yes |
+| Dead drone | Silence. Story lines land better with nothing under them | — | — | Yes |
+| Reveal quiet | Music and ambience fade to near silence over 1.5 s before the photograph; one soft tone when it completes | 2D | Music | Milestone 15 |
+| Heat-responsive drone | Existing high whine above 80 °C; add a soft tick rate that follows temperature | 2D | SFX | P1 |
+
+Quiet moments: the music already ducks under the narrator; add an intentional 4–6 s near-silent stretch after FAN SURGE
+settles, so the zone's second half starts calm. Needs a human listening pass (no audio device here).
