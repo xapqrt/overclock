@@ -12,6 +12,16 @@ import { formatTimeMs, formatDeltaMs } from './styles.js';
 /**
  * @param {HTMLElement} uiRoot
  */
+import { ACTIONS, getBindings, setBinding, resetBindings, keyLabel } from '../game/bindings.js';
+
+/** Title-screen control line, built from the live key bindings. */
+function controlsLine() {
+  const b = getBindings();
+  const k = (a) => keyLabel(b[a]?.[0]);
+  const move = ['forward', 'left', 'back', 'right'].map(k).join('');
+  return `${move}&nbsp;MOVE · ${k('jump')}&nbsp;JUMP / WALL-KICK · ${k('dash')}&nbsp;DASH · ${k('pound')}&nbsp;POUND · ${k('restart')}&nbsp;RESTART`;
+}
+
 export function createScreens(uiRoot) {
   const overlay = document.createElement('div');
   overlay.className = 'oc-menu-layer';
@@ -105,7 +115,7 @@ export function createScreens(uiRoot) {
   }
 
   /** One settings list for the title and pause menus (←/→ or click steps a value). */
-  function buildSettingsRows({ settings, muted, onToggleMute, onResetSave, includeReset }) {
+  function buildSettingsRows({ settings, muted, onToggleMute, onResetSave, includeReset, openControls = null }) {
     const shakeLevels = [0, 0.5, 1];
     const shakeName = () => (!settings.screenShake ? 'OFF' : (settings.shakeIntensity ?? 1) < 0.75 ? 'LOW' : 'FULL');
     const volRow = (key, label) => ({
@@ -135,11 +145,50 @@ export function createScreens(uiRoot) {
       { key: 'flash', label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
       { key: 'audio', label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
     ];
+    if (openControls) rows.splice(2, 0, { key: 'controls', label: 'CONTROLS', val: () => 'KEYS', step: () => openControls() });
     if (audioApi) {
       rows.push(volRow('master', 'MASTER VOLUME'), volRow('music', 'MUSIC'), volRow('sfx', 'EFFECTS'), volRow('ambience', 'AMBIENCE'), volRow('ui', 'INTERFACE'));
     }
     if (includeReset) rows.push({ key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave?.(); } });
     return rows;
+  }
+
+  /** CONTROLS: rebind keyboard actions. Click an action, press a key (Esc cancels). Saved immediately. */
+  function renderControls(backFn) {
+    let waiting = -1;
+    const draw = () => {
+      const b = getBindings();
+      overlay.innerHTML = `
+        <div class="oc-menu-col">
+          <div class="oc-label oc-spec-kicker">INPUT MAP // KEYBOARD · GAMEPAD: STANDARD LAYOUT</div>
+          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">CONTROLS</h1>
+          <div class="oc-menu-list">
+            ${ACTIONS.map((a, i) => `<button class="oc-menu-item" data-idx="${i}"><span>${a.label}</span><span class="oc-item-meta">${waiting === i ? 'PRESS A KEY' : [...new Set(b[a.id].map(keyLabel))].join(' / ')}</span></button>`).join('')}
+            <button class="oc-menu-item" data-reset><span>RESET TO DEFAULTS</span><span class="oc-item-meta">DEF</span></button>
+            <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
+          </div>
+          <p class="oc-menu-subtitle" style="margin-top:16px">GAMEPAD: A JUMP · X / RB DASH · B POUND · LT SPRINT · START PAUSE · BACK RESTART</p>
+        </div>`;
+      const items = [...overlay.querySelectorAll('.oc-menu-item')];
+      ACTIONS.forEach((a, i) => items[i].addEventListener('click', () => { waiting = i; draw(); }));
+      items[ACTIONS.length].addEventListener('click', () => { resetBindings(); waiting = -1; draw(); });
+      items[ACTIONS.length + 1].addEventListener('click', backFn);
+      bindListNavigation(items, { onBack: () => { if (waiting < 0) backFn(); } });
+      const sel = waiting >= 0 ? waiting : 0;
+      items[sel]?.focus?.();
+    };
+    const onKey = (e) => {
+      if (waiting < 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.code !== 'Escape') setBinding(ACTIONS[waiting].id, e.code);
+      waiting = -1;
+      draw();
+    };
+    window.addEventListener('keydown', onKey, true);
+    const prevBack = backFn;
+    backFn = () => { window.removeEventListener('keydown', onKey, true); prevBack(); };
+    draw();
   }
 
   function showTitle({ levels, save, settings, muted, onStartRun, onStartLevel, onUpdateSettings, onToggleMute, onResetSave }) {
@@ -148,9 +197,10 @@ export function createScreens(uiRoot) {
         <div class="oc-menu-col">
           <div class="oc-label oc-spec-kicker">REV 0.1 // SILICON THERMAL DIAGNOSTIC</div>
           <h1 class="oc-menu-title">OVERCLOCK</h1>
-          <p class="oc-menu-subtitle">
-            DRONE UNIT-01 · REACH THE SILICON DIE BEFORE 100.0&nbsp;°C THERMAL SHUTDOWN.<br/>
-            WASD&nbsp;MOVE · SPACE&nbsp;JUMP&nbsp;/&nbsp;WALL-KICK · SHIFT&nbsp;DASH · C&nbsp;POUND · R&nbsp;RESTART · P&nbsp;PHOTO · V&nbsp;VOICE
+          <p class="oc-menu-subtitle oc-title-lines">
+            <span>REPAIR DRONE UNIT-01 · REACH THE SILICON DIE BEFORE 100.0&nbsp;°C</span>
+            <span class="oc-keys">${controlsLine()}</span>
+            <span class="oc-keys">P&nbsp;PHOTO · V&nbsp;VOICE · ESC&nbsp;PAUSE · GAMEPAD&nbsp;SUPPORTED</span>
           </p>
           <div class="oc-menu-list">
             <button class="oc-menu-item" data-act="start"><span>START RUN</span><span class="oc-item-meta">01</span></button>
@@ -203,13 +253,13 @@ export function createScreens(uiRoot) {
     }
 
     function renderSettings(backFn) {
-      const rows = buildSettingsRows({ settings, muted, onToggleMute, onResetSave, includeReset: true });
+      const rows = buildSettingsRows({ settings, muted, onToggleMute, onResetSave, includeReset: true, openControls: () => renderControls(() => renderSettings(backFn)) });
 
       overlay.innerHTML = `
         <div class="oc-menu-col">
           <div class="oc-label oc-spec-kicker">BIOS CONFIGURATION</div>
-          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">SETTINGS</h1>
-          <div class="oc-menu-list">
+          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:14px">SETTINGS</h1>
+          <div class="oc-menu-list dense">
             ${rows.map((r, i) => `<button class="oc-menu-item" data-idx="${i}"><span>${r.label}</span><span class="oc-item-meta">${r.val()}</span></button>`).join('')}
             <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
           </div>
@@ -248,11 +298,15 @@ export function createScreens(uiRoot) {
         <div class="oc-menu-col wide">
           <div class="oc-label oc-spec-kicker">HARDWARE SPECIFICATION</div>
           <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:12px">CREDITS &amp; TELEMETRY</h1>
-          <p class="oc-menu-subtitle" style="margin-bottom:16px">
-            OVERCLOCK · FIRST-PERSON THERMAL PLATFORMER<br/>
-            ENGINE: THREE.JS WEBGPU · RAPIER3D PHYSICS · WEBAUDIO SYNTH<br/>
-            TYPOGRAPHY: IBM PLEX MONO &amp; BARLOW CONDENSED (SIL OPEN FONT LICENSE)
-          </p>
+          <table class="oc-credits">
+            <tr><td>GAME</td><td>OVERCLOCK · FIRST-PERSON THERMAL PLATFORMER · DESIGN, CODE, ART, SOUND: XAPQRT</td></tr>
+            <tr><td>RENDERER</td><td>THREE.JS r187 (WEBGPU / TSL, MIT) · TRAA, GTAO, BLOOM, DOF NODES (MIT)</td></tr>
+            <tr><td>PHYSICS</td><td>RAPIER 0.21 (APACHE-2.0)</td></tr>
+            <tr><td>TEXTURES</td><td>POLY HAVEN METAL PLATE, METAL PLATE 02, BRUSHED CONCRETE, RUSTY METAL 04 (CC0) · ALL OTHER MAPS PROCEDURAL</td></tr>
+            <tr><td>AUDIO</td><td>WEB AUDIO SYNTHESIS · GENERATIVE SCORE (ORIGINAL)</td></tr>
+            <tr><td>TYPE</td><td>IBM PLEX MONO © IBM CORP. · BARLOW CONDENSED © THE BARLOW PROJECT AUTHORS (SIL OFL 1.1)</td></tr>
+            <tr><td>REFERENCE</td><td>EDGE CHROMATIC ABERRATION AFTER EKTOGAMAT/THREEJS-CONFERENCE (MIT)</td></tr>
+          </table>
           <div class="oc-menu-list">
             <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
           </div>
@@ -309,13 +363,13 @@ export function createScreens(uiRoot) {
     }
 
     function renderPauseSettings(backFn) {
-      const rows = buildSettingsRows({ settings, muted, onToggleMute, includeReset: false });
+      const rows = buildSettingsRows({ settings, muted, onToggleMute, includeReset: false, openControls: () => renderControls(() => renderPauseSettings(backFn)) });
 
       overlay.innerHTML = `
         <div class="oc-menu-col">
           <div class="oc-label oc-spec-kicker">RUNTIME CONFIGURATION</div>
-          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">SETTINGS</h1>
-          <div class="oc-menu-list">
+          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:14px">SETTINGS</h1>
+          <div class="oc-menu-list dense">
             ${rows.map((r, i) => `<button class="oc-menu-item" data-idx="${i}"><span>${r.label}</span><span class="oc-item-meta">${r.val()}</span></button>`).join('')}
             <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
           </div>

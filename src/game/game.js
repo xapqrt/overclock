@@ -432,6 +432,18 @@ export async function startGame(ctx) {
     currentGhostSamples = [];
     ctx.world.timestep = FIXED_DT;
 
+    // Compile every material/pipeline of the new zone before the first gameplay frame, so entering a zone (and the
+    // very first title frame) doesn't stall on shader compilation. Capped so a slow driver never blocks the load.
+    screens.updateLoading(`COMPILING ${def.title} SHADERS`, 1);
+    try {
+      if (typeof ctx.renderer.compileAsync === 'function') {
+        await Promise.race([ctx.renderer.compileAsync(ctx.scene, ctx.camera), new Promise((r) => setTimeout(r, 4000))]);
+      }
+    } catch {
+      /* compile on first draw instead */
+    }
+    ctx.render(); // warm the post-processing chain once while the loading line is still up
+
     screens.hideLoading();
     if (state === 'loading') state = prevState;
   }
@@ -509,6 +521,7 @@ export async function startGame(ctx) {
     if (state !== 'playing') return;
     state = 'paused';
     sfx.setPaused(true);
+    ctx.bus.emit('narrator:hide'); // the comms panel sat over the pause menu column
     input.clearQueues();
     hud.setVisible(false);
     ctx.setDashBlur?.(0);
@@ -677,6 +690,13 @@ export async function startGame(ctx) {
     }
 
     state = 'upgrade';
+    // Frame the cleared exit from a few metres back for the bill-of-materials screen. Before this the camera
+    // stayed inside the exit vent and the screen sat on a flat blown-out cyan disc (docs/audit/quality).
+    {
+      const ex = currentLevel.exit.position;
+      ctx.camera.position.set(ex.x - routeDir.x * 9 + 2.2, ex.y + 2.6, ex.z - routeDir.z * 9);
+      ctx.camera.lookAt(ex.x, ex.y + 0.8, ex.z);
+    }
     music?.setIntensity(0.15);
     music?.setThrottle(0);
     const hasNextLevel = levelIndex + 1 < LEVELS.length;

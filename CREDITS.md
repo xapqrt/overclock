@@ -30,7 +30,7 @@ All PBR textures stored in `public/assets/textures/` at 1K JPG resolution from *
 ## Fonts (SIL Open Font License 1.1)
 - **Barlow Condensed** 400/500/600 — Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). OFL 1.1.
 - **IBM Plex Mono** 400/500/600 — Copyright © 2017 IBM Corp. (https://github.com/IBM/plex). OFL 1.1.
-- Licence text: https://openfontlicense.org (to be bundled as `public/fonts/OFL.txt`).
+- Licence texts shipped with the fonts: `public/fonts/OFL-BarlowCondensed.txt`, `public/fonts/OFL-IBMPlexMono.txt` (from github.com/google/fonts).
 
 ## Procedural / original
 - World-space micro-surface grain (`src/render/microSurface.js`) — generated in code, original.

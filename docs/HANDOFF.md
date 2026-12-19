@@ -1,0 +1,43 @@
+# HANDOFF — for the next agent (e.g. on the owner's Mac)
+
+Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. Five milestone commits on top of
+`10e72ac`; each is self-contained and can be reverted alone:
+
+| Commit | Milestone | Touches |
+|---|---|---|
+| `d1d63b6` | Audit + docs | `docs/**`, `tools/qa/webkit/**` only |
+| `ada1937` | Game feel 1: moving platforms | `controller.js`, `board.js`, physics test |
+| `610fa4d` | Game feel 2–5 | `tuning.js`, `bindings.js`, `input.js`, `controller.js`, `game.js`, `settings.js`, `screens.js`, `tuningPanel.js` |
+| `d258375` | Visuals | `microSurface.js`, kit mats/core, viewmodel, finale/intake textures, renderer (flood cap, F3/F4), share card |
+| `27b41cb` | Audio | `sfx.js`, `samples.js`, settings volume rows, game.js wiring |
+| (this) | Quality review | loading/compile, BOM camera, narrator timing, controls screen, credits, fonts, styles |
+
+## Run / test
+```bash
+npm ci && npm run dev                      # http://localhost:5173
+npx vite build                             # must pass
+node tools/qa/physics-kinematic.mjs        # 11/11
+node tools/qa/feel-framerate.mjs           # 7/7
+```
+URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level=board&shot=board-trace-dolly` trailer camera ·
+`?webgl` force WebGL2 · `?debug=1` exposes `window.__overclock` off localhost. Keys: F3 perf overlay, F4 60 s perf record (JSON copied).
+
+## If something breaks — where to look first
+| Symptom | Likely cause | File |
+|---|---|---|
+| Player sticks / jitters on moving platforms | air carry or ground probe | `controller.js` `prePhysicsStep`, `airBodyBelow`, grounded hysteresis |
+| Running hitches | KCC floor retry | `controller.js` "Rapier KCC hitch" block |
+| Camera jumps after respawn | interpolation guard (> 2 m) | `controller.js` `syncCamera` |
+| A material renders black / shader error | `microSurface` on that material (WebGPU node compile) | `src/render/microSurface.js`; remove the `micro(...)` wrapper in `kit/mats.js` or the `MICRO_SHARED` entry in `kit/core.js` |
+| Share card has no picture | `toDataURL` after the reveal returned nothing (browser policy) | `game.js` after `currentLevel.reveal()`; falls back to "OUTPUT BUFFER NOT READABLE" |
+| Zone takes long to start | `compileAsync` (capped 4 s) | `game.js` `loadLevel` |
+| No sound / wrong balance | bus volumes in localStorage `overclock_audio_v1`; `__overclock.audio.debugState()` | `sfx.js` |
+| Settings/controls menu errors | shared `buildSettingsRows` / `renderControls` | `screens.js` |
+
+## Owner TODO (only possible on real hardware)
+1. F4 in each zone on the M4 Air (Chrome, then Safari); paste results into `docs/PERFORMANCE_BUDGET.md`.
+2. Walk the visual checklist at the end of `docs/ART_DIRECTION.md` and the playtest list in `docs/GAME_FEEL.md` (dash length!).
+3. Headphone pass: `docs/AUDIO_DIRECTION.md` "Needs a human".
+4. Record the demo video in capture mode.
+
+Open issues with priorities: `docs/KNOWN_ISSUES.md`. Everything about why: `docs/AUDIT.md`.

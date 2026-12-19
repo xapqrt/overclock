@@ -392,6 +392,8 @@ export function startNarrator(ctx) {
     root.classList.remove('idle');
   }
 
+  let startLineTimer = 0;
+
   function emitLine(event, scope, alert = false) {
     const line = pickLine(event, scope);
     if (line) push({ text: line.text, critical: line.critical, speak: true, alert });
@@ -412,7 +414,13 @@ export function startNarrator(ctx) {
       if (typeof d?.id === 'string' && d.id) currentZone = d.id;
       if (d?.silent) return;
       setAlertPulse(false);
-      emitLine('level:start', { zone: currentZone });
+      // Let the 1.8 s zone intro card own the first moments; the opening line follows it instead of
+      // stacking six UI elements in the first second (docs/audit/quality).
+      const zoneAtStart = currentZone;
+      clearTimeout(startLineTimer);
+      startLineTimer = setTimeout(() => {
+        if (!disposed && currentZone === zoneAtStart) emitLine('level:start', { zone: zoneAtStart });
+      }, 1500);
     }),
   );
 
@@ -431,6 +439,7 @@ export function startNarrator(ctx) {
   // Hide narrator cleanly when returning to title screen or pause menus request it
   unsubs.push(
     bus.on('narrator:hide', () => {
+      clearTimeout(startLineTimer);
       if (!disposed) hideNow();
     }),
   );

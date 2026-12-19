@@ -1,0 +1,32 @@
+# QUALITY_REPORT — OVERCLOCK commercial quality review (milestone 5)
+
+Date 2026-12-19. Evidence: `docs/audit/quality/` (before/after, WebGL2 low path, software renderer, 1280×800 and 1280×720).
+
+## Prioritised findings
+| # | Pri | Finding | Evidence | Status |
+|---|---|---|---|---|
+| 1 | P0 | **First frame**: the title menu appeared over an empty grey gradient for the first seconds while the scene's shaders compiled; the first real frame then hitched. Same hitch on every zone entry | `before-00` | **Fixed**: each zone load ends with `renderer.compileAsync()` (capped 4 s) + one warm-up render behind a real loading line `COMPILING <ZONE> SHADERS` (`after-00`) |
+| 2 | P0 | Pause → SETTINGS crashed (introduced in milestone 2) | milestone 4 | **Fixed** in milestone 4 |
+| 3 | P1 | Bill-of-materials screen sat on a flat, blown-out cyan disc (camera left inside the exit vent) | `before-02` | **Fixed**: camera frames the cleared exit from 9 m back (`after-02`) |
+| 4 | P1 | First second of a zone stacked zone card, narrator typing, timer, tokens, exit bracket, gauge | `before-03` | **Fixed**: the opening narrator line waits 1.5 s for the zone card (`after-03`) |
+| 5 | P1 | No key rebinding | — | **Fixed**: SETTINGS → CONTROLS, click an action and press a key, RESET TO DEFAULTS, saved; title control line reads the live bindings (`after-04`) |
+| 6 | P1 | Settings list (16 rows) ran off a 720 p window | — | **Fixed**: dense list style, scrolls if needed (`after-05`) |
+| 7 | P1 | Credits listed 3 lines and omitted Poly Haven, Rapier licence, reference code | `before-06` | **Fixed**: full table; OFL licence texts shipped in `public/fonts/` (`after-06`) |
+| 8 | P2 | Title copy broke mid-phrase ("THERMAL / SHUTDOWN.") | `before-01` | **Fixed**: three nowrap lines, gamepad mentioned (`after-01`) |
+| 9 | P2 | Narrator panel overlapped the pause menu column | pause shots | **Fixed**: narrator hides on pause |
+| 10 | P2 | 8 scratch `tools/qa/_dbg*.mjs` files | repo | **Removed** |
+| 11 | P1 | UI sounds missing (menus silent) | — | **Fixed** in milestone 4 (move / confirm ticks) |
+
+## Checked and fine (keep)
+- Datasheet UI language is consistent: two families (Barlow Condensed, IBM Plex Mono), square corners, 1 px hairlines, copper selection tick, no emoji, no glassmorphism, no glow on UI text. Hover = keyboard selection (same inverted bar). Focus ring copper.
+- Real loading line with asset names (no spinner). Instant retry (`R`), < 0.4 s respawn, no "you died" screen.
+- Save handling: settings, bindings, volumes, best times, upgrades, ghosts in versioned `localStorage` keys; RESET SAVE DATA exists.
+- Debug API (`window.__overclock`) only on localhost / `?debug=1`; tuning panel only with `?tune=1`.
+
+## Remaining issues needing human review
+1. **WebGPU high on the Mac** (all of the above was seen on WebGL2 low). Re-run the 8-screen pass there.
+2. Share card and BOM screen are large framed panels (`.oc-menu-col.wide`); DESIGN.md prefers text on the image. A lighter layout is a design call.
+3. F3/F4 perf overlays are available to players (common in PC games; remove if unwanted: `renderer.js`).
+4. Gamepad: menus are mouse/keyboard only (gamepad drives gameplay and pause/resume, not menu navigation).
+5. Colour-blind check: temperature uses amber/red plus the `THERMAL THROTTLE` text label, which helps; tokens gold vs coolers cyan untested.
+6. Exit torus in the finale (art direction) and the dash length decision (`GAME_FEEL.md`).

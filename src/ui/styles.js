@@ -463,6 +463,12 @@ export function injectUIStyles() {
       color: var(--ink);
       margin: 0 0 8px 0;
     }
+    .oc-title-lines { display: flex; flex-direction: column; gap: 2px; }
+    .oc-title-lines span { white-space: nowrap; }
+    .oc-title-lines .oc-keys { color: var(--ink-dim); opacity: 0.85; }
+    .oc-credits { border-collapse: collapse; margin: 0 0 18px 0; font-size: 11px; line-height: 1.5; color: var(--ink-dim); }
+    .oc-credits td { padding: 3px 14px 3px 0; vertical-align: top; border-top: 1px solid rgba(233, 230, 220, 0.12); }
+    .oc-credits td:first-child { font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.12em; color: var(--ink); white-space: nowrap; }
     .oc-menu-subtitle {
       font-size: 13px;
       color: var(--ink-dim);
@@ -498,6 +504,9 @@ export function injectUIStyles() {
       gap: 20px;
       transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
     }
+    /* long lists (settings): smaller rows so 16 rows fit a 720 px window; scrolls below that */
+    .oc-menu-list.dense { gap: 1px; max-height: calc(100vh - 22vh - 90px); overflow-y: auto; }
+    .oc-menu-list.dense .oc-menu-item { font-size: 17px; padding: 3px 14px 3px 10px; min-width: 300px; }
     .oc-menu-item.selected {
       background: var(--ink);
       color: var(--mask);
