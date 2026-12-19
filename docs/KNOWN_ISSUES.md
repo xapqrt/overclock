@@ -30,6 +30,8 @@ Status as of 2026-12-19, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 25 | P2 | Share card / BOM are big framed panels; menus not gamepad-navigable | `QUALITY_REPORT.md` | human |
 | 26 | ~~P1~~ fixed (milestone 1) | Releasing forward before an air dash carries it **further** (23.3 m vs 18.2 m held): air control bleeds dash speed only while a key is held | `tools/qa/measure-moves.mjs`, `MOVEMENT_DESIGN.md` | movement |
 | 27 | P1 → partly fixed (milestone 3) | INTAKE now has a launcher route and two off-line coolers; BOARD and FINALE are still single-route | `THERMAL_SYSTEMS.md` | slice |
-| 28 | P0 (if the new direction is approved) | Story script and finale diorama still tell the rainy-street story | `story.js`, `finale.js`; `NARRATIVE_BIBLE.md` | 05, 15 |
+| 28 | ~~P0~~ fixed (milestones 2 + 4) | Story script and finale diorama told the rainy-street story | `story.js`, `finale.js`; `NARRATIVE_BIBLE.md` | 05, 15 |
 | 29 | ~~P2~~ fixed (milestone 1) | Ground pound has no movement use outside stomping (rebound jump added) | `MOVEMENT_DESIGN.md` | movement |
+| 30 | P2 | `buildRainyNeonStreetDiorama` and its street textures are now unused code in `finaleProps.js` / `zoneTextures.js` (not bundled-in at runtime, but still in the source) | | later |
+| 31 | P1 | BOARD CITY and FRAME COMPLETE have no interactables or new story props yet; their set pieces are still passive | `PRODUCTION_ROADMAP.md` 11, 12 | after Dec 25 |
 | 19 | info | WebGPU high path never observed by this audit (software WebGL2 only) | `AUDIT.md` | owner |

@@ -11,6 +11,11 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. F
 | `d258375` | Visuals | `microSurface.js`, kit mats/core, viewmodel, finale/intake textures, renderer (flood cap, F3/F4), share card |
 | `27b41cb` | Audio | `sfx.js`, `samples.js`, settings volume rows, game.js wiring |
 | `e81cb5c` | Quality review | loading/compile, BOM camera, narrator timing, controls screen, credits, fonts, styles |
+| `d9bc683` | Design audit (probe-photo direction) | `docs/**`, `tools/qa/measure-moves.mjs` |
+| `475635c` | M1 telemetry + movement | `telemetry.js`, `heat.js` sources, `controller.js` over-speed decay + pound rebound |
+| `f756b86` | M2 discharge + story | `interactables.js`, `controller.launch`, `input.js`/`bindings.js` interact, `story.js`, `narrator.js`, `intake.js` config |
+| `4409d8d` | M3 INTAKE + FAN SURGE v2 | `events/intakeFanSurge.js`, `zones/storyProps.js`, `intake.js` |
+| (this) | M4 ending photograph | `render/probePhoto.js`, `finale.js` reveal, `game.js` share image, `screens.js` copy |
 
 ## Run / test
 ```bash
@@ -21,6 +26,7 @@ node tools/qa/feel-framerate.mjs           # 7/7
 node tools/qa/measure-moves.mjs            # move reach table (MOVEMENT_DESIGN.md)
 node tools/qa/launch-arc.mjs               # CAP BANK launch lands on the INTAKE bridge
 ```
+Debug API additions: `__overclock.runReport()`, `.interact(id)`, `.eventState()`, `.probePhoto(cityLights)`.
 URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level=board&shot=board-trace-dolly` trailer camera ·
 `?webgl` force WebGL2 · `?debug=1` exposes `window.__overclock` off localhost. Keys: F3 perf overlay, F4 60 s perf record (JSON copied).
 
@@ -35,6 +41,11 @@ URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level
 | Zone takes long to start | `compileAsync` (capped 4 s) | `game.js` `loadLevel` |
 | No sound / wrong balance | bus volumes in localStorage `overclock_audio_v1`; `__overclock.audio.debugState()` | `sfx.js` |
 | Settings/controls menu errors | shared `buildSettingsRows` / `renderControls` | `screens.js` |
+| E does nothing / no prompt | range 3.2 m + facing check, binding `interact` | `interactables.js` `pickFocus`, `bindings.js` |
+| CAP BANK launch misses the bridge | arc solver assumes gravity −24 and fall ×1.6 | `interactables.js` `solveLaunch`; `node tools/qa/launch-arc.mjs` |
+| FAN SURGE never starts / never ends | `level.surge.triggerZ` / `endZ`; breakers listen to the `pound` bus event | `intakeFanSurge.js`, `intake.js` |
+| Ending shows black or the old frame | photo not ready after 4 s, or `getRevealImage` empty | `probePhoto.js`, `finale.js` `reveal()` |
+| Narrator silent | setting NARRATOR OFF/STORY, or strict banks with an unknown id | `narrator.js` `narratorMode`, `story.js` `STRICT_SCOPE` |
 
 ## Owner TODO (only possible on real hardware)
 1. F4 in each zone on the M4 Air (Chrome, then Safari); paste results into `docs/PERFORMANCE_BUDGET.md`.

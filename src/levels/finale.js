@@ -6,17 +6,14 @@ import {
   createSubstratePCBTexture,
   createChassisMetalTexture,
   createBrushedAluTexture,
-  createGlyphSignTexture,
-  createWetAsphaltTextures,
-  createSteamMistTexture,
 } from './zones/zoneTextures.js';
+import { createProbePhoto } from '../render/probePhoto.js';
 import {
   createIridescentSiliconMaterial,
   buildSubstrateDecouplingCaps,
   createDieShotTexture,
   buildCurvedGoldBondWires,
   buildSocketChassisEnclosure,
-  buildRainyNeonStreetDiorama,
 } from './zones/finaleProps.js';
 
 export default {
@@ -43,14 +40,8 @@ export default {
     const dieShotTex = createDieShotTexture(THREE);
     const chassisTex = createChassisMetalTexture(THREE);
     const aluTex = createBrushedAluTexture(THREE);
-    const asphaltTex = createWetAsphaltTextures(THREE);
-    const steamTex = createSteamMistTexture(THREE);
-    const glyphTextures = [
-      createGlyphSignTexture(THREE, { fg: '#00f0ff', accent: '#ff38b8', seed: 11, vertical: true }),
-      createGlyphSignTexture(THREE, { fg: '#ff9e2c', accent: '#00f0ff', seed: 27, vertical: true }),
-      createGlyphSignTexture(THREE, { fg: '#18ff8a', accent: '#ffd24a', seed: 43, vertical: true }),
-      createGlyphSignTexture(THREE, { fg: '#ff38b8', accent: '#00f0ff', seed: 61, vertical: false }),
-    ];
+    // WREN's photograph (the ending): generated in time slices from now on, ready long before the exit.
+    const photo = createProbePhoto({ width: 1280, height: 720 });
     const localTextures = [
       dieShotTex,
       waferTex.map,
@@ -62,10 +53,6 @@ export default {
       spawnPcbTex.roughnessMap,
       chassisTex,
       aluTex,
-      asphaltTex.map,
-      asphaltTex.roughnessMap,
-      steamTex,
-      ...glyphTextures,
     ];
 
     const iridSiliconMat = createIridescentSiliconMaterial(THREE, b, waferTex, dieShotTex);
@@ -314,13 +301,24 @@ export default {
 
     moveToArena(c);
 
-    // === 2. FINALE REVEAL DIORAMA: PROCEDURAL RAINY NEON NIGHT STREET ===
-    const diorama = buildRainyNeonStreetDiorama(THREE, b, revealGroup, {
-      materials,
-      asphaltTex,
-      glyphTextures,
-      steamTex,
-    });
+    // === 2. FINALE REVEAL: WREN'S PHOTOGRAPH, RECONSTRUCTED BLOCK BY BLOCK (docs/NARRATIVE_BIBLE.md "Ending") ===
+    // A plain screen in black space; the image is built at reveal time (city lights only after a full token sweep).
+    const PHOTO_H = 20;
+    const PHOTO_W = PHOTO_H * (16 / 9);
+    const photoPos = new V(0, 3.2, -28);
+    const photoGeo = b.trackGeo(new THREE.PlaneGeometry(PHOTO_W, PHOTO_H));
+    const photoMat = b.trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+    const photoMesh = new THREE.Mesh(photoGeo, photoMat);
+    photoMesh.position.copy(photoPos);
+    const bezel = new THREE.Mesh(
+      b.trackGeo(new THREE.PlaneGeometry(PHOTO_W * 1.012, PHOTO_H * 1.02)),
+      b.trackMat(new THREE.MeshBasicMaterial({ color: 0x1a1d22, toneMapped: false })),
+    );
+    bezel.position.set(photoPos.x, photoPos.y, photoPos.z - 0.05);
+    revealGroup.add(bezel, photoMesh);
+    let photoTex = null;
+    let recon = null;
+    let finalPhoto = null;
 
     // Subtle rising heat-haze / dust particles over the mirror silicon die
     const motes = b.addFloatingMotes({
@@ -335,10 +333,28 @@ export default {
     let revealTime = 0;
     let revealSwapped = false;
     let revealResolver = null;
-    const REVEAL_DURATION = 7.4;
+    const REVEAL_DURATION = 8.8;
+    const RECON_START = 3.4; // s: blocks start resolving as the flood clears
+    const RECON_TIME = 3.0; // s to resolve every block
 
-    function reveal() {
-      if (revealActive) return Promise.resolve();
+    /**
+     * @param {{ fullSweep?: boolean, caption?: string }} [opts]
+     */
+    async function reveal(opts = {}) {
+      if (revealActive) return;
+      // The photograph is normally ready seconds after the zone loads; never wait more than 4 s for it.
+      await Promise.race([photo.ready, new Promise((r) => setTimeout(r, 4000))]);
+      if (photo.isReady) {
+        finalPhoto = photo.compose({ cityLights: Boolean(opts.fullSweep), caption: opts.caption || '' });
+        recon = photo.createReconstruction(finalPhoto);
+        photoTex = new THREE.CanvasTexture(recon.canvas);
+        photoTex.colorSpace = THREE.SRGBColorSpace;
+        photoTex.generateMipmaps = false;
+        photoTex.minFilter = THREE.LinearFilter;
+        localTextures.push(photoTex);
+        photoMat.map = photoTex;
+        photoMat.needsUpdate = true;
+      }
       revealActive = true;
       revealTime = 0;
       revealSwapped = false;
@@ -349,6 +365,15 @@ export default {
       });
     }
 
+    /** The finished photograph for the share card (JPEG data URL), or '' if it could not be built. */
+    function getRevealImage() {
+      try {
+        return finalPhoto ? finalPhoto.toDataURL('image/jpeg', 0.92) : '';
+      } catch {
+        return '';
+      }
+    }
+
     function update(dt, t) {
       if (!revealSwapped) {
         const liftY = 5.85 + Math.sin(t * 0.9) * 1.95;
@@ -357,8 +382,10 @@ export default {
         haloOuter.rotation.z = t * 0.45 * haloBoost;
         haloInner.rotation.z = -t * 0.85 * haloBoost;
         haloInner.rotation.x = Math.sin(t * 0.6) * 0.25;
-      } else {
-        diorama.updateDiorama(t);
+      } else if (recon && photoTex) {
+        const k = (revealTime - RECON_START) / RECON_TIME;
+        // Ease-in: a few blocks first, then the rest converge quickly
+        if (recon.progress(k <= 0 ? 0 : Math.min(1, k * k * (3 - 2 * k) * 1.02))) photoTex.needsUpdate = true;
       }
 
       motes.update(t);
@@ -385,33 +412,23 @@ export default {
           const flood = Math.max(0, (revealTime - 2.05) / 1.25);
           ctrl?.setWhiteFlood(flood * flood);
         } else {
-          // Phase 3: Swap behind peak flood to the Rainy Neon Street, hold ~3.2 s with slow push-in
+          // Phase 3: swap behind the peak flood to WREN's photograph in black space; blocks resolve, then hold.
           if (!revealSwapped) {
             revealSwapped = true;
             arenaGroup.visible = false;
             revealGroup.visible = true;
             if (backdrop?.root) backdrop.root.visible = false;
-            ctx.scene.background = new THREE.Color(0x02040a);
-            ctx.scene.fog = new THREE.FogExp2(0x030610, 0.0085);
-            ctx.scene.environmentIntensity = 0.12;
-            lights.dir.color.setHex(0x6daeff);
-            lights.dir.intensity = 0.85;
-            lights.hemi.intensity = 0.35;
-
-            lightA.color.setHex(0xffaa44);
-            lightA.intensity = 34;
-            lightA.distance = 36;
-            lightA.position.set(-4.2, 4.4, -2.0);
-
-            lightB.color.setHex(0x00e5ff);
-            lightB.intensity = 34;
-            lightB.distance = 40;
-            lightB.position.set(4.2, 5.0, -16.0);
-
-            lightC.color.setHex(0xff38b8);
-            lightC.intensity = 22;
-            lightC.distance = 42;
-            lightC.position.set(-3.8, 4.8, -28.0);
+            ctx.scene.background = new THREE.Color(0x000000);
+            ctx.scene.fog = null;
+            ctx.scene.environmentIntensity = 0.0;
+            lights.dir.intensity = 0.0;
+            lights.hemi.intensity = 0.0;
+            lightA.intensity = 0;
+            lightB.intensity = 0;
+            lightC.intensity = 0;
+            if (motes.mesh) motes.mesh.visible = false;
+            haloOuter.visible = false;
+            haloInner.visible = false;
           }
 
           const k2 = Math.min(1, (revealTime - 3.3) / (REVEAL_DURATION - 3.3));
@@ -419,15 +436,12 @@ export default {
           const floodDown = Math.max(0, 1 - (revealTime - 3.3) / 1.05);
 
           ctrl?.setWhiteFlood(floodDown * floodDown);
-          ctrl?.setBloom(0.55, 0.38);
-          ctrl?.setDoF(18.0, 140.0, 0.25);
+          ctrl?.setBloom(0.12, 0.85); // the photograph is the light; no glow on top of it
+          ctrl?.setDoF(18.0, 400.0, 0.0);
 
-          ctx.camera.position.set(
-            0.45 - easeOut * 0.45,
-            2.35 - easeOut * 0.35,
-            16.5 - easeOut * 8.0
-          );
-          ctx.camera.lookAt(0, 3.2, -28.0);
+          // Slow push-in from 22 m to 17.5 m in front of the screen
+          ctx.camera.position.set(photoPos.x, photoPos.y, photoPos.z + 22 - easeOut * 4.5);
+          ctx.camera.lookAt(photoPos.x, photoPos.y, photoPos.z);
         }
 
         if (p >= 1 && revealResolver) {
@@ -488,6 +502,7 @@ export default {
       heatRate: 1.5,
       update,
       reveal,
+      getRevealImage,
       dispose: () => {
         if (backdrop?.root) backdrop.root.visible = true;
         backdrop.dispose();

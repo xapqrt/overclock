@@ -246,6 +246,7 @@ export function createLevelBuilder(ctx) {
     inst.instanceMatrix.needsUpdate = true;
 
     return {
+      mesh: inst,
       update(t) {
         for (let i = 0; i < count; i++) {
           const p = seeds[i];

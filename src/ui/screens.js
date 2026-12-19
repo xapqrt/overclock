@@ -476,15 +476,15 @@ export function createScreens(uiRoot) {
         <div style="display:flex;gap:16px;align-items:stretch;margin:10px 0 12px 0;flex-wrap:wrap">
           <div style="flex:0 0 260px;position:relative;border:1px solid rgba(233,230,220,0.28);overflow:hidden;background:#05080f">
             ${frameUrl
-              ? `<img src="${frameUrl}" alt="The frame you rendered: a rainy street at night" style="display:block;width:100%;height:146px;object-fit:cover" />`
+              ? `<img src="${frameUrl}" alt="WREN&rsquo;s photograph of an Earth-like planet, reconstructed" style="display:block;width:100%;height:146px;object-fit:cover" />`
               : '<div style="height:146px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-dim);letter-spacing:0.1em">OUTPUT BUFFER NOT READABLE</div>'}
             <div style="position:absolute;bottom:0;left:0;right:0;padding:3px 6px;background:rgba(10,15,12,0.78);font-size:10px;color:var(--ink-dim);letter-spacing:0.08em">
-              FRAME 0001 · 1920×1080 · 128 SPP
+              WREN · FRAME 1/1 · RECONSTRUCTED
             </div>
           </div>
           <div style="flex:1;min-width:220px;display:flex;flex-direction:column;justify-content:center">
             <div style="font-size:11px;color:var(--ink-dim);margin-bottom:6px;letter-spacing:0.06em">
-              RETRIES: ${deaths} &nbsp;·&nbsp; PROMPT: &ldquo;A RAINY STREET AT NIGHT&rdquo; &nbsp;·&nbsp; JOB 1142 DELIVERED
+              RETRIES: ${deaths} &nbsp;·&nbsp; SOURCE: WREN, FRAME 1/1 &nbsp;·&nbsp; JOB 1142 COMPLETE
             </div>
             <div class="oc-report-line" style="margin:0">${reportText}</div>
           </div>
@@ -507,7 +507,7 @@ export function createScreens(uiRoot) {
       const a = document.createElement('a');
       if (!frameUrl) return;
       a.href = frameUrl;
-      a.download = 'overclock-frame-0001.jpg';
+      a.download = 'overclock-wren-frame-1.jpg';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -546,11 +546,10 @@ export function createScreens(uiRoot) {
   function showFrameReveal({ costStr, timeStr, frameUrl = '', onDone }) {
     overlay.innerHTML = `
       <div class="oc-frame-reveal" data-reveal-plate>
-        ${frameUrl ? `<img class="oc-frame-reveal-img" src="${frameUrl}" alt="The frame you rendered" />` : ''}
-        <div class="oc-frame-reveal-rain"></div>
+        ${frameUrl ? `<img class="oc-frame-reveal-img" src="${frameUrl}" alt="WREN&rsquo;s photograph, reconstructed" />` : ''}
         <div class="oc-frame-reveal-stamp">
-          <div>OUTPUT BUFFER // FRAME 0001 · 1920×1080 · 128 SPP · T ${timeStr} · $${costStr}</div>
-          <div style="opacity:0.72;margin-top:2px">&ldquo;A RAINY STREET AT NIGHT.&rdquo; — CLICK OR PRESS ENTER FOR TEST REPORT</div>
+          <div>OUTPUT BUFFER // WREN · FRAME 1/1 · RECONSTRUCTED · RUN T ${timeStr} · $${costStr} OF COMPUTE</div>
+          <div style="opacity:0.72;margin-top:2px">THE ONLY PHOTOGRAPH IT SENT HOME. — CLICK OR PRESS ENTER FOR TEST REPORT</div>
         </div>
       </div>
     `;

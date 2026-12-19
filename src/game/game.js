@@ -14,6 +14,7 @@ import { createViewmodel } from '../player/viewmodel.js';
 import { createHeatSystem } from './heat.js';
 import { createTelemetry } from './telemetry.js';
 import { createInteractables } from './interactables.js';
+import { createProbePhoto } from '../render/probePhoto.js';
 import { createTokens } from './tokens.js';
 import { createPickups } from './pickups.js';
 import { createEnemyManager } from './enemies/index.js';
@@ -682,21 +683,32 @@ export async function startGame(ctx) {
       state = 'transitioning';
       music?.stinger('reveal');
       ctx.bus.emit('reveal:start', {});
+      // Full token sweep of every zone this run restores the photograph's night-side lights (NARRATIVE_BIBLE.md).
+      const sweepStats = [...runTokenStats.values()];
+      const fullSweep =
+        sweepStats.length >= LEVELS.length && sweepStats.every((st) => st.total > 0 && st.collected >= st.total);
       try {
-        await currentLevel.reveal?.();
+        await currentLevel.reveal?.({
+          fullSweep,
+          caption: 'WREN · FRAME 1/1 · RECONSTRUCTED BY AGENT/7B · JOB 1142',
+        });
       } catch {
         // Proceed even if reveal throws
       }
       // The share image is the frame the player just watched being rendered: grab the in-engine diorama
       // (replaces the unlicensed rendered-frame.jpg). Rendering and reading back in the same task keeps the
       // WebGPU/WebGL drawing buffer valid.
-      let frameUrl = '';
-      try {
-        ctx.render();
-        frameUrl = ctx.renderer.domElement.toDataURL('image/jpeg', 0.92);
-        if (frameUrl.length < 2000) frameUrl = '';
-      } catch {
-        frameUrl = '';
+      // The share image is WREN's photograph itself (built on a 2D canvas, so it always reads back); the in-engine
+      // frame capture stays as the fallback.
+      let frameUrl = currentLevel.getRevealImage?.() || '';
+      if (frameUrl.length < 2000) {
+        try {
+          ctx.render();
+          frameUrl = ctx.renderer.domElement.toDataURL('image/jpeg', 0.92);
+          if (frameUrl.length < 2000) frameUrl = '';
+        } catch {
+          frameUrl = '';
+        }
       }
       ctx.bus.emit('reveal:end', {});
       ctx.bus.emit('narrator:hide');
@@ -788,6 +800,12 @@ export async function startGame(ctx) {
       /** Use an interactable by id regardless of range (QA). */
       interact(id) {
         return interactables?.debugUse(id) ?? false;
+      },
+      /** QA: WREN's photograph as a JPEG data URL (cityLights = the full-sweep variant). */
+      async probePhoto(cityLights = false) {
+        const ph = createProbePhoto({ width: 1280, height: 720 });
+        await ph.ready;
+        return ph.compose({ cityLights, caption: 'WREN · FRAME 1/1 · QA' }).toDataURL('image/jpeg', 0.9);
       },
       /** Active set piece state (FAN SURGE: phase, level, tripped plates). */
       eventState() {
