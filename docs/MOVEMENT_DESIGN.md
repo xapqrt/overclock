@@ -62,3 +62,24 @@ Frame-rate independence for the shipped dash was already shown (`feel-framerate.
 - All main-line gaps in all zones listed with their minimum required verb, and still crossable after the dash decision.
 - `physics-kinematic.mjs` 11/11 and `feel-framerate.mjs` 7/7 still pass.
 - Human playtest (owner): the three dash candidates, 5 min each, choice recorded in `GAME_FEEL.md`.
+
+## Milestone 1 results (2026-12-19)
+- **Air over-speed decay** (`move.airOverspeedDecay` = 45 m/s²): above run speed in the air, the excess decays at one rate
+  whether or not a key is held; input only steers, pulling back brakes. Measured with the shipped dash (exitSpeed 0):
+
+  | Move | Before | After |
+  |---|---|---|
+  | Running jump + dash, forward held | 18.23 m | 18.53 m |
+  | Running jump + dash, forward released | 23.34 m | **18.22 m** |
+  | Running jump + double + dash | 23.22 m | 23.53 m |
+  | Ground dash from standstill | 9.39 m | 9.39 m (ground untouched) |
+
+  Release-vs-hold asymmetry went from 28 % to 1.7 %, and the held distances every zone was built around moved ≤ 1.6 %.
+  45 was picked from a sweep (14 / 22 / 30 / 45 / 60) as the value that keeps held reach where it was.
+- **Dash length:** unchanged on purpose (exitSpeed 0, ~9.4 m on the ground). The three candidates are still one key in
+  `?tune=1`; the choice needs the owner's playtest.
+- **Ground-pound rebound:** a jump pressed up to 0.12 s before (buffered) or 0.2 s after a pound landing jumps 1.26 × as high
+  (3.23 m vs 2.57 m apex). A jump press during the pound now stays buffered for the landing instead of turning into a
+  double jump mid-pound. Feedback: second shockwave ring + stomp click.
+- Tests: `physics-kinematic.mjs` 11/11, `feel-framerate.mjs` 7/7, `measure-moves.mjs` table above.
+- Needs a human: whether 45 feels like "momentum" or "brakes"; whether the rebound is discoverable without a hint.

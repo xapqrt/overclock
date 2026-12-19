@@ -12,6 +12,7 @@ import { createInput } from '../player/input.js';
 import { createPlayerController } from '../player/controller.js';
 import { createViewmodel } from '../player/viewmodel.js';
 import { createHeatSystem } from './heat.js';
+import { createTelemetry } from './telemetry.js';
 import { createTokens } from './tokens.js';
 import { createPickups } from './pickups.js';
 import { createEnemyManager } from './enemies/index.js';
@@ -80,6 +81,8 @@ export async function startGame(ctx) {
   const input = createInput(canvas);
   const player = createPlayerController(ctx, input, sfx);
   const heat = createHeatSystem(ctx);
+  const telemetry = createTelemetry();
+  let zonePeak = 45;
   const vfx = createVFX(ctx);
   const hud = createHUD(ctx.ui);
   const upgradeScreen = createUpgradeScreen(ctx.ui);
@@ -185,6 +188,11 @@ export async function startGame(ctx) {
   }
 
   ctx.bus.on('narrator:blip', (d) => playCommsBlip(Boolean(d?.alert)));
+  // Pound → jump rebound (docs/MOVEMENT_DESIGN.md): a second ring and a stomp click make the bonus height readable.
+  ctx.bus.on('pound:rebound', (p) => {
+    if (p) vfx.emitPound(p);
+    sfx.playStomp();
+  });
 
   // Keep HUD active set-piece banner synchronized with event director
   ctx.bus.on('event:start', (d) => {
@@ -450,6 +458,11 @@ export async function startGame(ctx) {
 
   function startPlayingCurrentLevel({ silentNarration = false } = {}) {
     state = 'playing';
+    if (currentLevel) {
+      telemetry.zoneStart(currentLevel.id);
+      heat.resetSources();
+      zonePeak = 45;
+    }
     suppressPauseOnUnlock = false;
     ctx.scene.userData.renderCtrl?.resetCinematics?.();
     input.clearQueues();
@@ -469,6 +482,7 @@ export async function startGame(ctx) {
 
   function retryCurrentLevel({ silentNarration = false } = {}) {
     if (!currentLevel) return;
+    telemetry.closeAttempt(heat.getSources(), zonePeak);
     const prevStat = runTokenStats.get(levelIndex);
     if (prevStat) {
       spendableTokens = Math.max(0, spendableTokens - prevStat.collected);
@@ -610,6 +624,7 @@ export async function startGame(ctx) {
   async function handleExitReached() {
     if (!currentLevel || !tokens) return;
     const clearTime = levelTime;
+    telemetry.zoneComplete(currentLevel.id, clearTime, heat.getSources(), zonePeak);
     const prevBest = typeof save.bestTimes[currentLevel.id] === 'number' ? save.bestTimes[currentLevel.id] : null;
     const isNewBest = recordBestTime(save, currentLevel.id, clearTime);
     const bestTime = save.bestTimes[currentLevel.id] ?? clearTime;
@@ -742,6 +757,10 @@ export async function startGame(ctx) {
 
   if (isDebugHost) {
     window.__overclock = {
+      /** Dev telemetry: per-zone attempts, deaths, coolers, heat by source, restart latency, frame/physics timing. */
+      runReport() {
+        return telemetry.report({ upgrades: { ...save.upgrades }, settings: { quality: settings.quality } });
+      },
       getState() {
         const curStat = runTokenStats.get(levelIndex);
         return {
@@ -829,6 +848,7 @@ export async function startGame(ctx) {
   ctx.renderer.setAnimationLoop((now) => {
     // Frames longer than 0.1 s run in slow motion (a hitch must never teleport the player through geometry).
     const rawDt = Math.min((now - lastNow) / 1000, 0.1);
+    if (state === 'playing') telemetry.frame(now - lastNow);
     lastNow = now;
 
     if (!currentLevel || state === 'loading') return;
@@ -937,7 +957,10 @@ export async function startGame(ctx) {
     // Fixed-timestep physics (1/60 with accumulator)
     accumulator = Math.min(accumulator + simDt, FIXED_DT * 6);
     let enemySlow = 1;
+    const physT0 = performance.now();
+    let physSteps = 0;
     while (accumulator >= FIXED_DT) {
+      physSteps++;
       player.prePhysicsStep();
       ctx.world.step();
       lastPlayerStats = player.fixedUpdate(FIXED_DT, { slowFactor: enemySlow });
@@ -953,6 +976,8 @@ export async function startGame(ctx) {
       if (lastPlayerStats.poundLanded) vfx.emitPound(player.position);
       accumulator -= FIXED_DT;
     }
+    telemetry.physics(performance.now() - physT0, physSteps);
+    telemetry.controllableFrame();
 
     // Contact ticks: the drone's gait (the camera bob implies legs) — one tick per 1.6 m on the ground
     if (player.grounded && !player.isDashing) {
@@ -1011,6 +1036,7 @@ export async function startGame(ctx) {
       const pRes = pickups.update(simDt, simTime, player.position);
       if (pRes.cooled) {
         heat.addHeat(-15);
+        telemetry.cooler(levelTime, heat.temp);
         vfx.emitCooler(player.position);
         sfx.playCooler();
         hud.showEvent('COOLANT -15.0 °C');
@@ -1061,6 +1087,7 @@ export async function startGame(ctx) {
     // Kill plane -> <0.4s respawn with 150ms cut (no "You died" screen)
     if (player.position.y < currentLevel.killY && pickups) {
       deathCount++;
+      telemetry.death('fall', checkpointIndex, levelTime);
       hud.playCut('');
       player.teleport(pickups.checkpoint, currentLevel.spawnYaw);
       sfx.playHurt();
@@ -1094,6 +1121,7 @@ export async function startGame(ctx) {
       heatsink: save.upgrades.heatsink,
     });
 
+    if (heat.temp > zonePeak) zonePeak = heat.temp;
     const isThrottledNow = heat.isThrottled;
     if (isThrottledNow && !wasThrottled) {
       wasThrottled = true;
@@ -1111,6 +1139,7 @@ export async function startGame(ctx) {
 
     if (heat.isShutdown) {
       deathCount++;
+      telemetry.death('shutdown', checkpointIndex, levelTime);
       hud.playCut('THERMAL SHUTDOWN // REBOOT');
       sfx.playHurt();
       music?.stinger('fail');

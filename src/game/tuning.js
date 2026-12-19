@@ -16,6 +16,7 @@ export const TUNING = {
     decelTime: 0.08, // s from max speed to 0 on the ground with no input
     airControl: 0.65, // fraction of ground acceleration available in the air
     airDecel: 4.0, // m/s² drag in the air with no input
+    airOverspeedDecay: 45, // m/s² decay of air speed above run speed, applied with or without input (MOVEMENT_DESIGN.md)
   },
   jump: {
     velocity: 10.6, // m/s first jump (apex ≈ 2.3 m with apex hang)
@@ -53,6 +54,8 @@ export const TUNING = {
     fallSpeed: 32, // m/s
     keepHorizontal: 0.25, // fraction of horizontal speed kept when the pound starts
     hitstop: 0.06, // s on impact
+    reboundWindow: 0.2, // s after a pound landing in which a jump becomes a rebound jump (buffered presses count)
+    reboundScale: 1.05, // rebound jump velocity × this (measured apex 1.26 × a normal jump, apex hang included)
   },
   stomp: {
     bounceSpeed: 9.5, // m/s upward after stomping an enemy

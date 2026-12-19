@@ -71,11 +71,11 @@ Root `DESIGN.md` §5 holds the original feel table. This file records what the c
 ### Tuning keys (`src/game/tuning.js`)
 | Group | Keys |
 |---|---|
-| move | walkSpeed 8.8, sprintSpeed 10.6, accelTime 0.12, decelTime 0.08, airControl 0.65, airDecel 4 |
+| move | walkSpeed 8.8, sprintSpeed 10.6, accelTime 0.12, decelTime 0.08, airControl 0.65, airDecel 4, airOverspeedDecay 45 |
 | jump | velocity 10.6, doubleHeightRatio 0.85, gravity −24, apexHangSpeed 2.8, apexHangScale 0.5, fallGravityScale 1.6, terminalVelocity 34, releaseCut 0.4, coyoteTime 0.1, bufferTime 0.12, airJumpCarry 0.85 |
 | wallJump | upSpeed 10.2, outSpeed 5.9, steerSpeed 1.8, lockTime 0.15 |
 | dash | duration 0.16, distance 5, cooldown 0.9, hitstop 0.05, fovKick 8, fovKickTime 0.25, exitSpeed 0 |
-| pound | hangTime 0.08, fallSpeed 32, keepHorizontal 0.25, hitstop 0.06 |
+| pound | hangTime 0.08, fallSpeed 32, keepHorizontal 0.25, hitstop 0.06, reboundWindow 0.2, reboundScale 1.05 |
 | stomp | bounceSpeed 9.5 |
 | camera | bobVertical 0.025, bobLateral 0.014, bobRate 1.45, strafeRoll 0.022, landDipMax 0.06, landDipPerSpeed 0.0025, landDipSpring 220, landDipDamping 24, sprintFovBoost 2.5, mouseScale 0.0022, pitchLimit 1.48 |
 | shake | pound 0.12/0.25, stomp 0.06/0.2, knockback 0.1/0.22 (amp m / time s) |

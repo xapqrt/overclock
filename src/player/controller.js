@@ -63,6 +63,7 @@ export function createPlayerController(ctx, input, sfx) {
 
   let groundPounding = false;
   let poundHangTimer = 0;
+  let poundReboundTimer = 0; // s left in which a jump after a pound landing becomes a rebound jump
   let bitflipTimer = 0;
 
   // Settings
@@ -335,6 +336,7 @@ export function createPlayerController(ctx, input, sfx) {
     input.tickBuffers(safeDt);
     if (bitflipTimer > 0) bitflipTimer = Math.max(0, bitflipTimer - safeDt);
     if (dashCooldown > 0) dashCooldown = Math.max(0, dashCooldown - safeDt);
+    if (poundReboundTimer > 0) poundReboundTimer = Math.max(0, poundReboundTimer - safeDt);
     if (wallJumpLockTimer > 0) wallJumpLockTimer = Math.max(0, wallJumpLockTimer - safeDt);
     if (wallContactTimer > 0) wallContactTimer = Math.max(0, wallContactTimer - safeDt);
 
@@ -441,8 +443,33 @@ export function createPlayerController(ctx, input, sfx) {
     } else {
       const accel = grounded ? groundAccel : airAccel;
       const decel = grounded ? groundDecel : T.move.airDecel;
+      const hSpeed = Math.hypot(vel.x, vel.z);
 
-      if (wishDir.lengthSq() > 0.001) {
+      if (!grounded && hSpeed > maxSpeed + 0.01) {
+        // Above run speed in the air (after a dash, stomp or launch): the excess decays at one fixed rate whether or
+        // not a key is held, so letting go never carries the drone further (docs/MOVEMENT_DESIGN.md). Input steers
+        // the direction; pulling back brakes harder.
+        let dirX = vel.x / hSpeed;
+        let dirZ = vel.z / hSpeed;
+        let newSpeed = Math.max(maxSpeed, hSpeed - T.move.airOverspeedDecay * dt);
+        if (wishDir.lengthSq() > 0.001) {
+          const along = wishDir.x * dirX + wishDir.z * dirZ;
+          if (along < -0.2) {
+            newSpeed = Math.max(maxSpeed, newSpeed + airAccel * dt * along);
+          } else {
+            const cross = dirX * wishDir.z - dirZ * wishDir.x;
+            const maxTurn = (airAccel * dt) / hSpeed;
+            const turn = Math.max(-maxTurn, Math.min(maxTurn, Math.atan2(cross, along)));
+            const c = Math.cos(turn);
+            const sn = Math.sin(turn);
+            const nx = dirX * c - dirZ * sn;
+            dirZ = dirX * sn + dirZ * c;
+            dirX = nx;
+          }
+        }
+        vel.x = dirX * newSpeed;
+        vel.z = dirZ * newSpeed;
+      } else if (wishDir.lengthSq() > 0.001) {
         const targetVX = wishDir.x * maxSpeed * wishMag;
         const targetVZ = wishDir.z * maxSpeed * wishMag;
         const step = accel * dt;
@@ -500,11 +527,16 @@ export function createPlayerController(ctx, input, sfx) {
       }
     }
 
-    // Jump execution
-    if (input.jumpBuffered) {
+    // Jump execution. A press during a ground pound stays buffered and fires on landing as a rebound jump.
+    if (input.jumpBuffered && !(groundPounding && !grounded)) {
       if (grounded || coyoteTimer > 0) {
         if (input.consumeJumpBuffer()) {
-          vel.y = T.jump.velocity;
+          const rebound = grounded && poundReboundTimer > 0;
+          vel.y = T.jump.velocity * (rebound ? T.pound.reboundScale : 1);
+          if (rebound) {
+            poundReboundTimer = 0;
+            bus.emit('pound:rebound', pos.clone());
+          }
           if (grounded) {
             if (groundBody && groundBody.bodyType() === KIN_POS) {
               // Keep riding the platform's frame in the air (see airBody); a rising platform adds lift.
@@ -661,6 +693,7 @@ export function createPlayerController(ctx, input, sfx) {
           hitstop = Math.max(hitstop, T.pound.hitstop);
           triggerShake(T.shake.pound.amp, T.shake.pound.time);
           poundLanded = true;
+          poundReboundTimer = T.pound.reboundWindow;
           sfx.playPound();
           bus.emit('pound', pos.clone());
         } else if (prevVelY < -3.5) {

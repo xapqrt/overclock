@@ -17,17 +17,17 @@ function scenario(sc) {
   const world = new RAPIER.World({ x: 0, y: -24, z: 0 });
   const ground = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
   world.createCollider(RAPIER.ColliderDesc.cuboid(400, 0.2, 400), ground);
-  const s = { forward: 0, jumpBuf: 0, jumpHeld: false, dashBuf: 0 };
+  const s = { forward: 0, jumpBuf: 0, jumpHeld: false, dashBuf: 0, poundBuf: 0 };
   const input = {
-    tickBuffers(dt) { s.jumpBuf = Math.max(0, s.jumpBuf - dt); s.dashBuf = Math.max(0, s.dashBuf - dt); },
+    tickBuffers(dt) { s.jumpBuf = Math.max(0, s.jumpBuf - dt); s.dashBuf = Math.max(0, s.dashBuf - dt); s.poundBuf = Math.max(0, s.poundBuf - dt); },
     getMoveAxes: () => ({ forward: s.forward, right: 0 }),
     consumeMouse: () => ({ dx: 0, dy: 0 }),
     consumeJumpBuffer() { const v = s.jumpBuf > 0; s.jumpBuf = 0; return v; },
     consumeDash() { const v = s.dashBuf > 0; s.dashBuf = 0; return v; },
-    consumePound: () => false,
+    consumePound() { const v = s.poundBuf > 0; s.poundBuf = 0; return v; },
     get jumpBuffered() { return s.jumpBuf > 0; },
     get dashBuffered() { return s.dashBuf > 0; },
-    poundBuffered: false,
+    get poundBuffered() { return s.poundBuf > 0; },
     get jumpHeld() { return s.jumpHeld; },
     sprintHeld: false,
   };
@@ -38,7 +38,7 @@ function scenario(sc) {
   if (sc.run) { s.forward = 1; for (let i = 0; i < 60; i++) step(); }
   const y0 = player.position.y;
   const z0 = player.position.z;
-  let t = 0, left = false, peak = 0;
+  let t = 0, left = false, peak = 0, landings = 0, peakAfter = 0;
   const pending = sc.script.slice();
   const maxT = sc.maxT ?? 3;
   let landZ = null, landT = null;
@@ -49,16 +49,23 @@ function scenario(sc) {
       if (a === 'release') s.jumpHeld = false;
       if (a === 'dash') s.dashBuf = TUNING.jump.bufferTime;
       if (a === 'stop') s.forward = 0;
+      if (a === 'pound') s.poundBuf = TUNING.jump.bufferTime;
     }
     step();
     t += FIXED;
     peak = Math.max(peak, player.position.y - y0);
     if (!player.grounded) left = true;
-    if (left && player.grounded && landZ === null) { landZ = player.position.z; landT = t; if (!sc.standstillDash) break; }
+    if (sc.landings && landings >= 1) peakAfter = Math.max(peakAfter, player.position.y - y0);
+    if (left && player.grounded) {
+      landings++;
+      left = false;
+      if (landZ === null) { landZ = player.position.z; landT = t; }
+      if (!sc.standstillDash && landings >= (sc.landings || 1)) break;
+    }
     if (sc.standstillDash && t > 0.2 && Math.hypot(player.velocity.x, player.velocity.z) < 0.05) break;
   }
   const endZ = landZ ?? player.position.z;
-  return { reach: z0 - endZ, time: landT ?? t, peak };
+  return { reach: z0 - endZ, time: landT ?? t, peak, peakAfter };
 }
 
 const SCENARIOS = {
@@ -69,6 +76,12 @@ const SCENARIOS = {
   'running jump + double + dash': { run: true, script: [[0, 'jump'], [0.42, 'release'], [0.44, 'jump'], [0.84, 'dash']] },
   'running jump, release forward, dash at apex': { run: true, script: [[0, 'jump'], [0.05, 'stop'], [0.42, 'dash']] },
 };
+
+// Ground-pound rebound: jump straight up, pound, press jump just before landing (buffered) -> rebound jump height.
+TUNING.dash.exitSpeed = 0;
+const plain = scenario({ run: false, script: [[0, 'jump']] });
+const rebound = scenario({ run: false, landings: 2, maxT: 4, script: [[0, 'jump'], [0.45, 'release'], [0.5, 'pound'], [0.62, 'jump']] });
+console.log(`Standing jump apex ${plain.peak.toFixed(2)} m; pound-rebound jump apex ${rebound.peakAfter.toFixed(2)} m (${(rebound.peakAfter / plain.peak).toFixed(2)}x)\n`);
 
 const exitSpeeds = [0, 5, 8.8];
 const rows = [];

@@ -28,7 +28,7 @@
 Already exists: F3 overlay (p50/p95/p99 frame time over 600 frames, draw calls, triangles, resolution scale) and F4
 (60 s record, JSON to clipboard), `window.__ocPerf`.
 
-Add in milestone 1 (dev only, `?debug=1` or localhost, never in a normal build):
+Added in milestone 1 (`src/game/telemetry.js`; report on localhost or `?debug=1`; F4 JSON includes it as `run`):
 | Metric | How | Why |
 |---|---|---|
 | 1 % low FPS and long frames (> 33 ms) count | from the existing frame-time ring | Stutter matters more than averages |
@@ -52,3 +52,7 @@ Output: `__overclock.runReport()` returns JSON; F4 JSON includes it. No network,
 **Benchmark procedure for the Mac (results pending, nothing fabricated):** quit other apps, plug in power, Chrome stable,
 window 1440×900, quality HIGH; load each zone from LEVEL SELECT, wait 5 s, press F4, play the main line normally for 60 s,
 paste the JSON into this file with date, browser version and macOS version. Repeat in Safari, then once with `?webgl`.
+
+**Milestone 1 check (software WebGL2, not the Mac):** `__overclock.runReport()` returned frame percentiles, physics step
+p50 0.17 ms / p95 2.5 ms (llvmpipe CPU, meaningless for the Air), and for INTAKE two attempts with a shutdown and a fall,
+heat by source and restart latency 346 ms (= one 3 fps frame here, so the number only proves the measurement works).

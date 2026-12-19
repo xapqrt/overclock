@@ -687,6 +687,8 @@ export async function createRenderer(canvas) {
         quality: qualityMode,
         zone: lookState.zoneId,
         ua: navigator.userAgent,
+        // Gameplay telemetry (debug hosts only): physics step time, restart latency, heat by source per zone.
+        run: typeof window !== 'undefined' ? window.__overclock?.runReport?.() ?? null : null,
       };
       rec = null;
       console.info('[perf] 60 s result', JSON.stringify(out));
