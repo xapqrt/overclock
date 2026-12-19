@@ -15,7 +15,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. F
 | `475635c` | M1 telemetry + movement | `telemetry.js`, `heat.js` sources, `controller.js` over-speed decay + pound rebound |
 | `f756b86` | M2 discharge + story | `interactables.js`, `controller.launch`, `input.js`/`bindings.js` interact, `story.js`, `narrator.js`, `intake.js` config |
 | `4409d8d` | M3 INTAKE + FAN SURGE v2 | `events/intakeFanSurge.js`, `zones/storyProps.js`, `intake.js` |
-| (this) | M4 ending photograph | `render/probePhoto.js`, `finale.js` reveal, `game.js` share image, `screens.js` copy |
+| `c2e0af4` | M4 ending photograph | `render/probePhoto.js`, `finale.js` reveal, `game.js` share image, `screens.js` copy |
 
 ## Run / test
 ```bash
