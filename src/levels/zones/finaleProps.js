@@ -1,25 +1,26 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
- * Mirror-like polished silicon die material with rainbow thin-film diffraction sheen.
+ * Mirror-like polished silicon die material with real cleanroom lithography photo map
+ * and rainbow thin-film diffraction sheen.
  */
-export function createIridescentSiliconMaterial(THREE, b, waferTex) {
+export function createIridescentSiliconMaterial(THREE, b, waferTex, photoMap = null) {
   return b.trackMat(
     new THREE.MeshPhysicalMaterial({
-      color: 0x0b1220,
-      map: waferTex.map,
+      color: photoMap ? 0xdde6f4 : 0x162238,
+      map: photoMap || waferTex.map,
       roughnessMap: waferTex.roughnessMap,
-      emissive: new THREE.Color(0xffdfa0),
+      emissive: new THREE.Color(0xffe0a0),
       emissiveMap: waferTex.emissiveMap,
-      emissiveIntensity: 0.09,
-      metalness: 0.96,
-      roughness: 0.06,
+      emissiveIntensity: photoMap ? 0.16 : 0.24,
+      metalness: 0.90,
+      roughness: 0.14,
       iridescence: 1.0,
-      iridescenceIOR: 1.38,
-      iridescenceThicknessMinimum: 220,
-      iridescenceThicknessMaximum: 680,
+      iridescenceIOR: 1.44,
+      iridescenceThicknessMinimum: 240,
+      iridescenceThicknessMaximum: 720,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
+      clearcoatRoughness: 0.08,
     })
   );
 }
@@ -135,11 +136,11 @@ export function buildCurvedGoldBondWires(THREE, b, targetGroup, { goldMat, solde
     new THREE.Vector3(5.8, 6.6, 0),
     new THREE.Vector3(9.0, -2.4, 0)
   );
-  const wireGeo = b.trackGeo(new THREE.TubeGeometry(curve, 22, 0.14, 8, false));
+  const wireGeo = b.trackGeo(new THREE.TubeGeometry(curve, 24, 0.072, 10, false));
 
-  const padA = new THREE.SphereGeometry(0.26, 10, 8);
+  const padA = new THREE.SphereGeometry(0.18, 10, 8);
   padA.translate(0, 0, 0);
-  const padB = new THREE.SphereGeometry(0.30, 10, 8);
+  const padB = new THREE.SphereGeometry(0.22, 10, 8);
   padB.translate(9.0, -2.4, 0);
   const padGeo = mergeGeometries([padA.toNonIndexed(), padB.toNonIndexed()], false);
   padA.dispose();
@@ -388,24 +389,52 @@ export function buildRainyNeonStreetDiorama(THREE, b, revealGroup, {
   revealGroup.add(tramGroup);
 
   const bokehGeo = b.trackGeo(new THREE.SphereGeometry(0.42, 8, 8));
-  const bokehInst = new THREE.InstancedMesh(bokehGeo, materials.neonMagenta, 32);
+  const bokehAmber = new THREE.InstancedMesh(bokehGeo, materials.neonAmber, 16);
+  const bokehCyan = new THREE.InstancedMesh(bokehGeo, materials.neonCyan, 16);
+  const bokehRose = new THREE.InstancedMesh(bokehGeo, materials.neonMagenta, 12);
   const dmy = new THREE.Object3D();
-  for (let i = 0; i < 32; i++) {
-    dmy.position.set(((i * 7.3) % 36) - 18, 2.5 + ((i * 3.7) % 16), -54 - (i % 5) * 4.5);
-    dmy.scale.setScalar(0.55 + (i % 3) * 0.48);
+  for (let i = 0; i < 16; i++) {
+    dmy.position.set(((i * 9.7) % 34) - 17, 1.8 + ((i * 3.3) % 14), -52 - (i % 5) * 4.5);
+    dmy.scale.setScalar(0.5 + (i % 3) * 0.55);
     dmy.updateMatrix();
-    bokehInst.setMatrixAt(i, dmy.matrix);
+    bokehAmber.setMatrixAt(i, dmy.matrix);
+    dmy.position.set(((i * 11.3 + 5) % 36) - 18, 3.2 + ((i * 4.1) % 15), -56 - (i % 4) * 5.0);
+    dmy.scale.setScalar(0.45 + (i % 4) * 0.4);
+    dmy.updateMatrix();
+    bokehCyan.setMatrixAt(i, dmy.matrix);
   }
-  bokehInst.instanceMatrix.needsUpdate = true;
-  revealGroup.add(bokehInst);
+  for (let i = 0; i < 12; i++) {
+    dmy.position.set(((i * 7.9 + 2) % 30) - 15, 2.4 + ((i * 5.1) % 13), -54 - (i % 4) * 4.0);
+    dmy.scale.setScalar(0.5 + (i % 3) * 0.45);
+    dmy.updateMatrix();
+    bokehRose.setMatrixAt(i, dmy.matrix);
+  }
+  bokehAmber.instanceMatrix.needsUpdate = true;
+  bokehCyan.instanceMatrix.needsUpdate = true;
+  bokehRose.instanceMatrix.needsUpdate = true;
+  revealGroup.add(bokehAmber, bokehCyan, bokehRose);
+
+  // Warm sodium-amber horizon mist sheet behind the bridge (eliminates black end-of-street void)
+  const horizonGlow = new THREE.Mesh(
+    b.trackGeo(new THREE.PlaneGeometry(46, 20)),
+    b.trackMat(new THREE.MeshBasicMaterial({
+      color: 0x1b2d48,
+      map: steamTex,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    }))
+  );
+  horizonGlow.position.set(0, 7.2, -59);
+  revealGroup.add(horizonGlow);
 
   const rainCount = 420;
-  const rainGeo = b.trackGeo(new THREE.BoxGeometry(0.024, 1.25, 0.024));
+  const rainGeo = b.trackGeo(new THREE.BoxGeometry(0.011, 0.85, 0.011));
   const rainMat = b.trackMat(
     new THREE.MeshBasicMaterial({
-      color: 0xcceeff,
+      color: 0xbde4ff,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.30,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })

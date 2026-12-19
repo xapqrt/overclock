@@ -44,7 +44,7 @@ const ZONE_LOOK = {
     coveColor: 0x9ed8ff,
     covePower: 1.05,
     ledMix: [0.46, 0.20, 0.28, 0.06],
-    steelTint: 0x8d97a4,
+    steelTint: 0x9ea8b6,
   },
   board: {
     cold: 0xd4ebff,
@@ -58,7 +58,7 @@ const ZONE_LOOK = {
     coveColor: 0xd8ecff,
     covePower: 0.85,
     ledMix: [0.48, 0.36, 0.11, 0.05],
-    steelTint: 0x8a929c,
+    steelTint: 0xa2aab6,
   },
   finale: {
     cold: 0xfff0d4,
@@ -72,7 +72,7 @@ const ZONE_LOOK = {
     coveColor: 0xffe6b8,
     covePower: 0.95,
     ledMix: [0.38, 0.42, 0.14, 0.06],
-    steelTint: 0x969188,
+    steelTint: 0xa8a298,
   },
 };
 

@@ -105,8 +105,8 @@ export function createScreens(uiRoot) {
           <div class="oc-label oc-spec-kicker">REV 0.1 // SILICON THERMAL DIAGNOSTIC</div>
           <h1 class="oc-menu-title">OVERCLOCK</h1>
           <p class="oc-menu-subtitle">
-            DRONE UNIT-01 · TARGET: REACH SECTOR EXIT BEFORE 100.0 °C THERMAL SHUTDOWN.<br/>
-            WASD MOVE · SPACE JUMP / WALL-KICK · SHIFT DASH · CTRL/C POUND · R RESTART
+            DRONE UNIT-01 · REACH THE SILICON DIE BEFORE 100.0&nbsp;°C THERMAL SHUTDOWN.<br/>
+            WASD&nbsp;MOVE · SPACE&nbsp;JUMP&nbsp;/&nbsp;WALL-KICK · SHIFT&nbsp;DASH · C&nbsp;POUND · R&nbsp;RESTART · P&nbsp;PHOTO · V&nbsp;VOICE
           </p>
           <div class="oc-menu-list">
             <button class="oc-menu-item" data-act="start"><span>START RUN</span><span class="oc-item-meta">01</span></button>
@@ -324,12 +324,17 @@ export function createScreens(uiRoot) {
     overlay.classList.add('open');
   }
 
-  function showShareCard({ totalSeconds, peakTemp, tokensCollected, tokensTotal, splits = [], onRestartRun, onRetryLevel, onTitle }) {
+  function showShareCard({ totalSeconds, peakTemp, tokensCollected, tokensTotal, deaths = 0, splits = [], onRestartRun, onRetryLevel, onTitle }) {
     const timeStr = formatTimeMs(totalSeconds);
     const costStr = (totalSeconds * (0.70 / 2400)).toFixed(3);
     const peakStr = `${peakTemp.toFixed(1)} °C`;
     const tokStr = `${String(tokensCollected).padStart(2, '0')}/${String(tokensTotal).padStart(2, '0')}`;
-    const reportText = `FRAME RENDERED · T ${timeStr} · COST $${costStr} · PEAK ${peakStr} · TOKENS ${tokStr}`;
+    const tokRatio = tokensTotal > 0 ? tokensCollected / tokensTotal : 0;
+    let grade = 'B';
+    if (deaths === 0 && tokRatio >= 0.85 && totalSeconds <= 150) grade = 'S+';
+    else if (deaths <= 1 && tokRatio >= 0.65 && totalSeconds <= 210) grade = 'S';
+    else if (deaths <= 3 && tokRatio >= 0.4) grade = 'A';
+    const reportText = `FRAME RENDERED · GRADE ${grade} · T ${timeStr} · COST $${costStr} · PEAK ${peakStr} · TOKENS ${tokStr} · RETRIES ${deaths}`;
 
     const splitsRows = splits.length > 0
       ? `
@@ -365,8 +370,16 @@ export function createScreens(uiRoot) {
 
     overlay.innerHTML = `
       <div class="oc-menu-col wide">
-        <div class="oc-label oc-spec-kicker">BENCHMARK TEST REPORT // FRAME COMPLETE</div>
-        <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:6px">FRAME RENDERED</h1>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px">
+          <div>
+            <div class="oc-label oc-spec-kicker">BENCHMARK TEST REPORT // FRAME COMPLETE</div>
+            <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:6px">FRAME RENDERED</h1>
+          </div>
+          <div style="text-align:right">
+            <div class="oc-label oc-kv-k">GRADE</div>
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:44px;font-weight:600;line-height:0.9;color:${grade.startsWith('S') ? 'var(--gold)' : 'var(--ink)'}">${grade}</div>
+          </div>
+        </div>
 
         <div class="oc-grid-kv">
           <div><div class="oc-label oc-kv-k">ELAPSED</div><div class="oc-kv-v">${timeStr}</div></div>
@@ -374,12 +387,25 @@ export function createScreens(uiRoot) {
           <div><div class="oc-label oc-kv-k">PEAK TEMP</div><div class="oc-kv-v">${peakStr}</div></div>
           <div><div class="oc-label oc-kv-k">TOKENS</div><div class="oc-kv-v" style="color:var(--gold)">${tokStr}</div></div>
         </div>
+        <div style="display:flex;gap:16px;align-items:stretch;margin:10px 0 12px 0;flex-wrap:wrap">
+          <div style="flex:0 0 260px;position:relative;border:1px solid rgba(233,230,220,0.28);overflow:hidden;background:#05080f">
+            <img src="/assets/rendered-frame.jpg" alt="Rendered frame: rainy Tokyo street at night" style="display:block;width:100%;height:146px;object-fit:cover" />
+            <div style="position:absolute;bottom:0;left:0;right:0;padding:3px 6px;background:rgba(10,15,12,0.78);font-size:10px;color:var(--ink-dim);letter-spacing:0.08em">
+              FRAME 0001 · 1920×1080 · 128 SPP
+            </div>
+          </div>
+          <div style="flex:1;min-width:220px;display:flex;flex-direction:column;justify-content:center">
+            <div style="font-size:11px;color:var(--ink-dim);margin-bottom:6px;letter-spacing:0.06em">
+              RETRIES: ${deaths} &nbsp;·&nbsp; PROMPT: &ldquo;A RAINY STREET AT NIGHT&rdquo; &nbsp;·&nbsp; JOB 1142 DELIVERED
+            </div>
+            <div class="oc-report-line" style="margin:0">${reportText}</div>
+          </div>
+        </div>
 
         ${splitsRows}
 
-        <div class="oc-report-line">${reportText}</div>
-
         <div class="oc-menu-list">
+          <button class="oc-menu-item"><span>SAVE RENDERED FRAME</span><span class="oc-item-meta">[JPG]</span></button>
           <button class="oc-menu-item"><span>COPY TEST REPORT</span><span class="oc-item-meta">[CLIP]</span></button>
           <button class="oc-menu-item"><span>NEW RUN</span><span class="oc-item-meta">[ENTER]</span></button>
           <button class="oc-menu-item"><span>REPLAY FINALE</span><span class="oc-item-meta">[R]</span></button>
@@ -389,8 +415,18 @@ export function createScreens(uiRoot) {
     `;
 
     const items = [...overlay.querySelectorAll('.oc-menu-item')];
-    items[0].addEventListener('click', async () => {
+    items[0].addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = '/assets/rendered-frame.jpg';
+      a.download = 'overclock-frame-0001.jpg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       const meta = items[0].querySelector('.oc-item-meta');
+      if (meta) meta.textContent = 'SAVED';
+    });
+    items[1].addEventListener('click', async () => {
+      const meta = items[1].querySelector('.oc-item-meta');
       try {
         await navigator.clipboard?.writeText(reportText);
         if (meta) meta.textContent = 'COPIED';
@@ -398,20 +434,56 @@ export function createScreens(uiRoot) {
         if (meta) meta.textContent = 'ERR';
       }
     });
-    items[1].addEventListener('click', () => {
+    items[2].addEventListener('click', () => {
       hide();
       onRestartRun();
     });
-    items[2].addEventListener('click', () => {
+    items[3].addEventListener('click', () => {
       hide();
       onRetryLevel();
     });
-    items[3].addEventListener('click', () => {
+    items[4].addEventListener('click', () => {
       hide();
       onTitle();
     });
     bindListNavigation(items, { onBack: () => { hide(); onTitle(); } });
     overlay.classList.add('open');
+  }
+
+  /**
+   * Full-bleed photorealistic reveal plate for the completed frame (Ken Burns push-in + datasheet stamp).
+   * @param {{ costStr: string, timeStr: string, onDone: () => void }} opts
+   */
+  function showFrameReveal({ costStr, timeStr, onDone }) {
+    overlay.innerHTML = `
+      <div class="oc-frame-reveal" data-reveal-plate>
+        <img class="oc-frame-reveal-img" src="/assets/rendered-frame.jpg" alt="Rendered frame output" />
+        <div class="oc-frame-reveal-rain"></div>
+        <div class="oc-frame-reveal-stamp">
+          <div>OUTPUT BUFFER // FRAME 0001 · 1920×1080 · 128 SPP · T ${timeStr} · $${costStr}</div>
+          <div style="opacity:0.72;margin-top:2px">&ldquo;A RAINY STREET AT NIGHT.&rdquo; — CLICK OR PRESS ENTER FOR TEST REPORT</div>
+        </div>
+      </div>
+    `;
+    overlay.classList.add('open');
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+      overlay.removeEventListener('click', finish);
+      onDone();
+    };
+    const onKey = (e) => {
+      if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') {
+        e.preventDefault();
+        finish();
+      }
+    };
+    const timer = setTimeout(finish, 5200);
+    window.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', finish);
   }
 
   function showLoading(assetName = 'INITIALIZING', progress = 0) {
@@ -449,6 +521,7 @@ export function createScreens(uiRoot) {
   return {
     showTitle,
     showPause,
+    showFrameReveal,
     showShareCard,
     showLoading,
     updateLoading,

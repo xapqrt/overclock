@@ -52,6 +52,13 @@ export default {
     const stampedFinTex = createStampedFinTexture(THREE);
     const pbtTex = createPBTPlasticTexture(THREE);
     const pcbTex = createSubstratePCBTexture(THREE, { repeatX: 2, repeatY: 2 });
+    const texLoader = new THREE.TextureLoader();
+    const pcbPhotoTex = texLoader.load('/assets/pcb-macro.jpg');
+    pcbPhotoTex.colorSpace = THREE.SRGBColorSpace;
+    pcbPhotoTex.wrapS = THREE.RepeatWrapping;
+    pcbPhotoTex.wrapT = THREE.RepeatWrapping;
+    pcbPhotoTex.repeat.set(2, 2);
+    pcbPhotoTex.anisotropy = 8;
     const thermalPadTex = createThermalPadTexture(THREE);
     const shaftTex = createLightShaftTexture(THREE);
     const fuzzTex = createDustFuzzTexture(THREE);
@@ -62,6 +69,7 @@ export default {
       chassisTex,
       stampedFinTex,
       pbtTex,
+      pcbPhotoTex,
       pcbTex.map,
       pcbTex.roughnessMap,
       thermalPadTex,
@@ -73,10 +81,10 @@ export default {
     // Real hardware materials (anchored to shared v2 PBR materials + intake procedural maps)
     const chassisMat = b.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x3b4149,
+        color: 0x4d5560,
         map: chassisTex,
-        metalness: 0.72,
-        roughness: 0.46,
+        metalness: 0.68,
+        roughness: 0.50,
       })
     );
     const brushedFinMat = b.trackMat(
@@ -121,13 +129,13 @@ export default {
     const nickelMat = materials.heatPipe;
     const pcbDeckMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x11281c,
-        map: pcbTex.map,
+        color: 0xffffff,
+        map: pcbPhotoTex,
         roughnessMap: pcbTex.roughnessMap,
-        metalness: 0.08,
-        roughness: 0.42,
-        clearcoat: 0.75,
-        clearcoatRoughness: 0.14,
+        metalness: 0.14,
+        roughness: 0.44,
+        clearcoat: 0.62,
+        clearcoatRoughness: 0.22,
       })
     );
     const enigGoldTrim = materials.enig;
@@ -171,11 +179,11 @@ export default {
     b.root.add(frontFill, frontFill.target);
 
     // Strictly <= 3 point lights: fan backlight behind blades, canyon key accent, exit status light
-    const fanBacklight = new THREE.PointLight(0xd2eaff, 24, 38, 1.4);
+    const fanBacklight = new THREE.PointLight(0xd2eaff, 17, 36, 1.45);
     fanBacklight.position.set(0, 9.8, 2.2);
-    const canyonKey = new THREE.PointLight(0xc0d8f2, 11, 42, 1.5);
+    const canyonKey = new THREE.PointLight(0xc0d8f2, 13, 44, 1.45);
     canyonKey.position.set(0, 13.5, -44);
-    const exitLed = new THREE.PointLight(0x4be8ff, 12, 34, 1.5);
+    const exitLed = new THREE.PointLight(0x4be8ff, 6.8, 30, 1.5);
     exitLed.position.set(0, 12.5, -108);
     b.root.add(fanBacklight, canyonKey, exitLed);
 
@@ -427,9 +435,9 @@ export default {
     const thermalPadMat = b.trackMat(
       new THREE.MeshStandardMaterial({
         map: thermalPadTex,
-        color: 0x9ab8ca,
-        roughness: 0.80,
-        metalness: 0.03,
+        color: 0x5d7688,
+        roughness: 0.90,
+        metalness: 0.02,
       })
     );
     addHardwareDeck({
@@ -465,12 +473,18 @@ export default {
         railFinGeos.push(fin);
       }
 
-      // 2 Horizontal nickel heat-pipe rails clamping the wall-jump fin stack
+      // 2 Horizontal nickel heat-pipe rails clamping the wall-jump fin stack (smooth 24-seg + end caps)
       for (const py of [7.6, 11.4]) {
-        const pipe = new THREE.CylinderGeometry(0.28, 0.28, 28.0, 12);
+        const pipe = new THREE.CylinderGeometry(0.28, 0.28, 28.0, 24);
         pipe.rotateX(Math.PI / 2);
         pipe.translate(side * 1.95, py, -48.5);
         railPipeGeos.push(pipe);
+
+        for (const endZ of [-34.5, -62.5]) {
+          const cap = new THREE.SphereGeometry(0.275, 18, 12);
+          cap.translate(side * 1.95, py, endZ);
+          railPipeGeos.push(cap);
+        }
       }
     }
     b.addMergedGroup(railCurbGeos, chassisMat, { castShadow: false, receiveShadow: true });
@@ -572,6 +586,27 @@ export default {
       material: chassisMat, edgeMat: enigGoldTrim,
     });
     pushDeckScrews(0, -105.75, 9.9, 9.8, 14.5);
+
+    // Enclosing upper heat-pipe tunnel ribs + subtle linear LED strips (eliminates black ceiling void in intake_04)
+    const tunnelRibGeos = [];
+    const tunnelLedGeos = [];
+    for (let tz = -68; tz >= -110; tz -= 7) {
+      const topBeam = new THREE.BoxGeometry(16.0, 0.7, 1.1);
+      topBeam.translate(0, 16.4, tz);
+      tunnelRibGeos.push(topBeam);
+      for (const side of [-1, 1]) {
+        const post = new THREE.BoxGeometry(0.9, 9.2, 1.1);
+        post.translate(side * 7.6, 12.0, tz);
+        tunnelRibGeos.push(post);
+      }
+      if (tz % 14 === -12 || tz === -75 || tz === -89 || tz === -103) {
+        const strip = new THREE.BoxGeometry(6.8, 0.14, 0.24);
+        strip.translate(0, 15.95, tz + 1.2);
+        tunnelLedGeos.push(strip);
+      }
+    }
+    b.addMergedGroup(tunnelRibGeos, brushedFinMat, { castShadow: false, receiveShadow: true });
+    b.addMergedGroup(tunnelLedGeos, icyCyanLed, { castShadow: false, receiveShadow: false });
 
     const bgPipeGeos = [];
     for (const [px, py, pz, len] of [

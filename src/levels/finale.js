@@ -37,6 +37,29 @@ export default {
     const waferTex = createSiliconWaferTextures(THREE);
     const pcbTex = createSubstratePCBTexture(THREE, { repeatX: 5, repeatY: 6 });
     const spawnPcbTex = createSubstratePCBTexture(THREE, { repeatX: 2, repeatY: 2 });
+
+    // Upgrade to photorealistic cleanroom wafer & PCB macro textures (non-blocking swap)
+    const texLoader = new THREE.TextureLoader();
+    const waferPhotoTex = texLoader.load('/assets/die-wafer.jpg');
+    waferPhotoTex.colorSpace = THREE.SRGBColorSpace;
+    waferPhotoTex.wrapS = THREE.RepeatWrapping;
+    waferPhotoTex.wrapT = THREE.RepeatWrapping;
+    waferPhotoTex.repeat.set(1.5, 1.5);
+    waferPhotoTex.anisotropy = 8;
+
+    const pcbPhotoTex = texLoader.load('/assets/pcb-macro.jpg');
+    pcbPhotoTex.colorSpace = THREE.SRGBColorSpace;
+    pcbPhotoTex.wrapS = THREE.RepeatWrapping;
+    pcbPhotoTex.wrapT = THREE.RepeatWrapping;
+    pcbPhotoTex.repeat.set(6, 7);
+    pcbPhotoTex.anisotropy = 8;
+
+    const spawnPcbPhotoTex = texLoader.load('/assets/pcb-macro.jpg');
+    spawnPcbPhotoTex.colorSpace = THREE.SRGBColorSpace;
+    spawnPcbPhotoTex.wrapS = THREE.RepeatWrapping;
+    spawnPcbPhotoTex.wrapT = THREE.RepeatWrapping;
+    spawnPcbPhotoTex.repeat.set(2, 2);
+    spawnPcbPhotoTex.anisotropy = 8;
     const chassisTex = createChassisMetalTexture(THREE);
     const aluTex = createBrushedAluTexture(THREE);
     const asphaltTex = createWetAsphaltTextures(THREE);
@@ -51,6 +74,9 @@ export default {
       waferTex.map,
       waferTex.roughnessMap,
       waferTex.emissiveMap,
+      waferPhotoTex,
+      pcbPhotoTex,
+      spawnPcbPhotoTex,
       pcbTex.map,
       pcbTex.roughnessMap,
       spawnPcbTex.map,
@@ -63,36 +89,36 @@ export default {
       ...glyphTextures,
     ];
 
-    const iridSiliconMat = createIridescentSiliconMaterial(THREE, b, waferTex);
+    const iridSiliconMat = createIridescentSiliconMaterial(THREE, b, waferTex, waferPhotoTex);
 
     const substrateMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x132b1f,
-        map: pcbTex.map,
+        color: 0xffffff,
+        map: pcbPhotoTex,
         roughnessMap: pcbTex.roughnessMap,
-        metalness: 0.14,
-        roughness: 0.36,
-        clearcoat: 0.55,
+        metalness: 0.16,
+        roughness: 0.34,
+        clearcoat: 0.65,
         clearcoatRoughness: 0.18,
       })
     );
     const spawnSubstrateMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x152f22,
-        map: spawnPcbTex.map,
+        color: 0xffffff,
+        map: spawnPcbPhotoTex,
         roughnessMap: spawnPcbTex.roughnessMap,
-        metalness: 0.14,
-        roughness: 0.36,
-        clearcoat: 0.55,
+        metalness: 0.16,
+        roughness: 0.34,
+        clearcoat: 0.65,
         clearcoatRoughness: 0.18,
       })
     );
     const chassisMat = b.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x3b424a,
+        color: 0x525b68,
         map: chassisTex,
-        metalness: 0.74,
-        roughness: 0.44,
+        metalness: 0.68,
+        roughness: 0.50,
       })
     );
     const brushedSteelMat = b.trackMat(
@@ -141,11 +167,11 @@ export default {
     });
 
     // Strictly <= 3 PointLights shared across gameplay arena and reveal diorama
-    const lightA = new THREE.PointLight(0xffe2ad, 28, 56, 1.4);
+    const lightA = new THREE.PointLight(0xffe2ad, 24, 56, 1.45);
     lightA.position.set(0, 17, -42);
-    const lightB = new THREE.PointLight(0xfff0d4, 22, 46, 1.5);
-    lightB.position.set(0, 11, 10);
-    const lightC = new THREE.PointLight(0xaad4ff, 16, 44, 1.5);
+    const lightB = new THREE.PointLight(0xfff0d4, 14, 46, 1.5);
+    lightB.position.set(-5, 11, 16);
+    const lightC = new THREE.PointLight(0x9acaff, 16, 48, 1.45);
     lightC.position.set(0, 12, -18);
     b.root.add(lightA, lightB, lightC);
 
@@ -187,15 +213,37 @@ export default {
       solderMat: materials.solder,
     });
 
-    // Helper: add a real-surface die/substrate deck with thin perimeter edge rails only (never covering the top!)
-    const addDieDeck = ({ x, z, topY, w, h, d, material, edgeMat = enigGoldMat, edgeH = 0.06, edgeT = 0.08 }) => {
+    // Helper: add a real-surface die/substrate deck with thin perimeter edge rails + front TSV bump rows
+    // (eliminates plain green vertical slab walls visible in finale_02_die_ascent!)
+    const riserBandGeos = [];
+    const riserBumpGeos = [];
+    const addDieDeck = ({ x, z, topY, w, h, d, material, edgeMat = enigGoldMat, edgeH = 0.08, edgeT = 0.10, isDie = false }) => {
       const res = b.addPlatform({ x, z, topY, w, h, d, material, trimMaterial: null });
       if (edgeMat) {
-        const frontEdge = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(w + 0.02, edgeH, edgeT)), edgeMat);
-        frontEdge.position.set(x, topY - edgeH * 0.5 + 0.004, z - d * 0.5 + edgeT * 0.5 - 0.01);
-        const backEdge = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(w + 0.02, edgeH, edgeT)), edgeMat);
-        backEdge.position.set(x, topY - edgeH * 0.5 + 0.004, z + d * 0.5 - edgeT * 0.5 + 0.01);
-        b.root.add(frontEdge, backEdge);
+        const frontEdge = new THREE.BoxGeometry(w + 0.04, edgeH, edgeT);
+        frontEdge.translate(x, topY - edgeH * 0.5 + 0.004, z - d * 0.5 + edgeT * 0.5 - 0.01);
+        const backEdge = new THREE.BoxGeometry(w + 0.04, edgeH, edgeT);
+        backEdge.translate(x, topY - edgeH * 0.5 + 0.004, z + d * 0.5 - edgeT * 0.5 + 0.01);
+        b.root.add(
+          new THREE.Mesh(b.trackGeo(frontEdge), edgeMat),
+          new THREE.Mesh(b.trackGeo(backEdge), edgeMat),
+        );
+      }
+      if (isDie) {
+        // Horizontal dark anodized wafer layer band + rows of exposed gold TSV micro-bumps on front riser
+        const band = new THREE.BoxGeometry(w + 0.06, 0.14, 0.08);
+        band.translate(x, topY - 0.42, z + d * 0.5 + 0.01);
+        riserBandGeos.push(band);
+        const band2 = new THREE.BoxGeometry(w + 0.06, 0.09, 0.08);
+        band2.translate(x, topY - 0.92, z + d * 0.5 + 0.01);
+        riserBandGeos.push(band2);
+        const cols = Math.floor((w - 1.0) / 0.58);
+        const startX = x - ((cols - 1) * 0.58) * 0.5;
+        for (let i = 0; i < cols; i++) {
+          const bump = new THREE.BoxGeometry(0.18, 0.08, 0.07);
+          bump.translate(startX + i * 0.58, topY - 0.66, z + d * 0.5 + 0.02);
+          riserBumpGeos.push(bump);
+        }
       }
       return res;
     };
@@ -209,19 +257,19 @@ export default {
     // 1b. I/O Controller Ring Step (mirror silicon, z = 27.6, topY = 1.25 -> single jump)
     addDieDeck({
       x: 0, z: 27.6, topY: 1.25, w: 8.8, h: 2.4, d: 4.6,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
 
     // 1c. L3 Cache Terrace (z = 19.6, topY = 2.45 -> single jump)
     addDieDeck({
       x: 0, z: 19.6, topY: 2.45, w: 8.6, h: 3.2, d: 6.2,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
 
     // 1d. L2 Cache Tier (z = 11.4, topY = 4.25 -> double jump +1.8 m)
     addDieDeck({
       x: 0, z: 11.4, topY: 4.25, w: 8.0, h: 4.2, d: 5.4,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
 
     // 1e. Core Clock Kinematic Lift (z = 4.0, y oscillates 3.9 <-> 7.8)
@@ -233,7 +281,7 @@ export default {
     // 1f. L1 Cache Terrace + Checkpoint 1 (z = -4.2, topY = 7.8)
     addDieDeck({
       x: 0, z: -4.2, topY: 7.8, w: 9.6, h: 3.2, d: 7.8,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
 
     // 1g. Gold Bond-Wire Bus Bridges (z = -13.8 -> -30.4)
@@ -253,8 +301,10 @@ export default {
     // 1h. Core Socket Crown (z = -42.0, topY = 11.4)
     addDieDeck({
       x: 0, z: -42.0, topY: 11.4, w: 12.0, h: 2.8, d: 12.4,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
+    b.addMergedGroup(riserBandGeos, chassisMat, { castShadow: false, receiveShadow: true });
+    b.addMergedGroup(riserBumpGeos, enigGoldMat, { castShadow: false, receiveShadow: true });
 
     // Subtle white-gold micro status LEDs at step edges (rare emissive cues)
     const stepLedGeos = [];

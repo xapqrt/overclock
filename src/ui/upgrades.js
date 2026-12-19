@@ -60,6 +60,9 @@ export function createUpgradeScreen(uiRoot) {
             ${deltaHtml}
             <span style="color:var(--gold)">TOKENS ${String(tokens).padStart(2, '0')}</span>
           </div>
+          <div style="font-size:11px;color:var(--copper);letter-spacing:0.05em;margin-bottom:6px">
+            AGENT/7B › SPEND RECOVERED TOKENS TO UPGRADE DRONE HARDWARE BEFORE THE NEXT SECTOR.
+          </div>
 
           <table class="oc-bom-table">
             <thead>

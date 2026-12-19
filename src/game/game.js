@@ -17,12 +17,14 @@ import { createPickups } from './pickups.js';
 import { createEnemyManager } from './enemies/index.js';
 import { createVFX } from './vfx.js';
 import { createGhost } from './ghost.js';
+import { createEventDirector } from './events/index.js';
 import { loadSave, writeSave, recordBestTime, loadGhost, saveGhost } from './upgrades.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { injectUIStyles } from '../ui/styles.js';
 import { createHUD } from '../ui/hud.js';
 import { createUpgradeScreen } from '../ui/upgrades.js';
 import { createScreens } from '../ui/screens.js';
+import { createPhotoMode } from '../ui/photoMode.js';
 
 const FIXED_DT = 1 / 60;
 const GHOST_HZ = 20;
@@ -83,12 +85,49 @@ export async function startGame(ctx) {
   const upgradeScreen = createUpgradeScreen(ctx.ui);
   const screens = createScreens(ctx.ui);
 
+  let stateBeforePhoto = 'playing';
+  const photoMode = createPhotoMode(ctx, {
+    onCaptureFrame: () => {
+      if (hasUserGesture && !sfx.isMuted()) {
+        playCommsBlip(false);
+      }
+    },
+    onClose: () => {
+      if (state === 'photo') {
+        state = stateBeforePhoto;
+        if (state === 'playing') {
+          hud.setVisible(true);
+          viewmodel?.setVisible(true);
+        }
+      }
+    },
+  });
+
+  const onPhotoKey = (e) => {
+    if (e.defaultPrevented) return;
+    if (e.code === 'KeyP' || e.code === 'F2') {
+      if (photoMode.isOpen) return;
+      if (state === 'playing') {
+        e.preventDefault();
+        stateBeforePhoto = state;
+        state = 'photo';
+        suppressPauseOnUnlock = input.isLocked;
+        input.exitLock();
+        hud.setVisible(false);
+        viewmodel?.setVisible(false);
+        ctx.bus.emit('narrator:hide');
+        photoMode.show();
+      }
+    }
+  };
+  window.addEventListener('keydown', onPhotoKey);
+
   let save = loadSave();
   let settings = loadSettings();
   if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
   player.applySettings(settings);
 
-  /** @type {'loading'|'title'|'playing'|'paused'|'upgrade'|'transitioning'|'share'} */
+  /** @type {'loading'|'title'|'playing'|'paused'|'photo'|'upgrade'|'transitioning'|'share'} */
   let state = 'loading';
   let suppressPauseOnUnlock = false;
 
@@ -103,6 +142,8 @@ export async function startGame(ctx) {
   let enemies = null;
   /** @type {ReturnType<typeof createGhost> | null} */
   let ghost = null;
+  /** @type {ReturnType<typeof createEventDirector> | null} */
+  let eventDirector = null;
   /** @type {ReturnType<typeof createSpatialSource> | null} */
   let fanAudio = null;
   /** @type {ReturnType<typeof createViewmodel> | null} */
@@ -115,6 +156,51 @@ export async function startGame(ctx) {
   let hitstopTimer = 0;
   let spendableTokens = 0;
   let ghostSampleTimer = 0;
+  let heatEmitTimer = 0;
+  let wasThrottled = false;
+  let checkpointIndex = 0;
+  let deathCount = 0;
+  let storyMidFired = false;
+  let storyLateFired = false;
+  let routeSpawn = new ctx.THREE.Vector3();
+  let routeDir = new ctx.THREE.Vector3(0, 0, -1);
+  let routeLen = 1;
+
+  // Crisp, quiet hardware comms ping when AGENT/7B sends a new line
+  function playCommsBlip(alert = false) {
+    if (!hasUserGesture || sfx.isMuted()) return;
+    const ac = sfx.getContext();
+    const dest = sfx.getSpatialDestination?.() || ac?.destination;
+    if (!ac || !dest || ac.state !== 'running') return;
+    try {
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = alert ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(alert ? 520 : 880, now);
+      osc.frequency.setValueAtTime(alert ? 390 : 1120, now + 0.045);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(alert ? 0.032 : 0.022, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch {
+      // optional audio cue
+    }
+  }
+
+  ctx.bus.on('narrator:blip', (d) => playCommsBlip(Boolean(d?.alert)));
+
+  // Keep HUD active set-piece banner synchronized with event director
+  ctx.bus.on('event:start', (d) => {
+    const label = typeof d?.name === 'string' ? d.name.trim().toUpperCase() : null;
+    if (label && state === 'playing') hud.setActiveEvent(label);
+  });
+  ctx.bus.on('event:end', () => {
+    hud.setActiveEvent(null);
+  });
   /** @type {number[][]} */
   let currentGhostSamples = [];
   /** @type {{ id: string, title: string, time: number, best: number, prevBest: number | null }[]} */
@@ -262,6 +348,11 @@ export async function startGame(ctx) {
   }
 
   function disposeLevelEntities() {
+    if (eventDirector) {
+      eventDirector.dispose();
+      eventDirector = null;
+    }
+    hud.setActiveEvent(null);
     if (fanAudio) {
       fanAudio.dispose();
       fanAudio = null;
@@ -314,12 +405,20 @@ export async function startGame(ctx) {
     pickups = createPickups(ctx, currentLevel);
     enemies = createEnemyManager(ctx, currentLevel.enemySpawns, getSpatialBus);
     ghost = createGhost(ctx, loadGhost(currentLevel.id));
+    eventDirector = createEventDirector(ctx, { player, heat, level: currentLevel });
     ensureFanSpatialAudio();
+
+    routeSpawn.copy(currentLevel.spawn);
+    routeDir.subVectors(currentLevel.exit.position, currentLevel.spawn);
+    routeDir.y = 0;
+    routeLen = Math.max(1, routeDir.length());
+    routeDir.divideScalar(routeLen);
 
     runTokenStats.set(levelIndex, { collected: 0, total: tokens.total });
 
     heat.resetLevel();
     hud.resetScope();
+    hud.setActiveEvent(null);
     ctx.setDashBlur?.(0);
     player.setUpgrades(save.upgrades);
     player.applySettings(settings);
@@ -331,6 +430,11 @@ export async function startGame(ctx) {
     accumulator = 0;
     hitstopTimer = 0;
     ghostSampleTimer = 0;
+    heatEmitTimer = 0;
+    wasThrottled = false;
+    checkpointIndex = 0;
+    storyMidFired = false;
+    storyLateFired = false;
     currentGhostSamples = [];
     ctx.world.timestep = FIXED_DT;
 
@@ -338,7 +442,7 @@ export async function startGame(ctx) {
     if (state === 'loading') state = prevState;
   }
 
-  function startPlayingCurrentLevel() {
+  function startPlayingCurrentLevel({ silentNarration = false } = {}) {
     state = 'playing';
     suppressPauseOnUnlock = false;
     ctx.scene.userData.renderCtrl?.resetCinematics?.();
@@ -346,13 +450,18 @@ export async function startGame(ctx) {
     input.requestLock();
     hud.setVisible(true);
     if (currentLevel) {
-      hud.showIntro(levelIndex, currentLevel.title, currentLevel.heatRate);
+      hud.showIntro(levelIndex, currentLevel.title, currentLevel.heatRate, currentLevel.id);
       ensureMusicStarted(currentLevel.id);
       ensureFanSpatialAudio();
+      ctx.bus.emit('level:start', {
+        id: currentLevel.id,
+        title: currentLevel.title,
+        silent: silentNarration,
+      });
     }
   }
 
-  function retryCurrentLevel() {
+  function retryCurrentLevel({ silentNarration = false } = {}) {
     if (!currentLevel) return;
     const prevStat = runTokenStats.get(levelIndex);
     if (prevStat) {
@@ -362,6 +471,8 @@ export async function startGame(ctx) {
     tokens?.reset();
     pickups?.reset();
     enemies?.reset();
+    eventDirector?.reset();
+    hud.setActiveEvent(null);
     ghost?.dispose();
     ghost = createGhost(ctx, loadGhost(currentLevel.id));
     heat.resetLevel();
@@ -373,8 +484,13 @@ export async function startGame(ctx) {
     accumulator = 0;
     hitstopTimer = 0;
     ghostSampleTimer = 0;
+    heatEmitTimer = 0;
+    wasThrottled = false;
+    checkpointIndex = 0;
+    storyMidFired = false;
+    storyLateFired = false;
     currentGhostSamples = [];
-    startPlayingCurrentLevel();
+    startPlayingCurrentLevel({ silentNarration });
   }
 
   async function startFromLevel(idx) {
@@ -382,6 +498,7 @@ export async function startGame(ctx) {
     upgradeScreen.hide();
     runTime = 0;
     spendableTokens = 0;
+    deathCount = 0;
     runSplits = [];
     runTokenStats.clear();
     heat.resetRun();
@@ -437,6 +554,8 @@ export async function startGame(ctx) {
     suppressPauseOnUnlock = input.isLocked;
     input.exitLock();
     hud.setVisible(false);
+    hud.setActiveEvent(null);
+    ctx.bus.emit('narrator:hide');
     ctx.setHeat(0);
     ctx.setThrottle(0);
     ctx.setDashBlur?.(0);
@@ -500,31 +619,48 @@ export async function startGame(ctx) {
     suppressPauseOnUnlock = input.isLocked;
     input.exitLock();
     hud.setVisible(false);
+    hud.setActiveEvent(null);
+    eventDirector?.reset();
     sfx.updateAmbience(heat.temp, 0.016, false);
     ctx.setThrottle(0);
     ctx.setDashBlur?.(0);
+    ctx.bus.emit('level:complete', { id: currentLevel.id, time: clearTime });
 
     if (currentLevel.id === 'finale') {
       state = 'transitioning';
       music?.stinger('reveal');
+      ctx.bus.emit('reveal:start', {});
       try {
         await currentLevel.reveal?.();
       } catch {
         // Proceed even if reveal throws
       }
+      ctx.bus.emit('reveal:end', {});
+      ctx.bus.emit('narrator:hide');
       state = 'share';
       music?.setIntensity(0.2);
       music?.setThrottle(0);
       const totals = getRunTokenTotals();
-      screens.showShareCard({
-        totalSeconds: runTime,
-        peakTemp: heat.peakTemp,
-        tokensCollected: totals.collected,
-        tokensTotal: totals.total,
-        splits: runSplits,
-        onRestartRun: () => startFromLevel(0),
-        onRetryLevel: () => retryCurrentLevel(),
-        onTitle: () => openTitleScreen(),
+      const mins = Math.floor(runTime / 60);
+      const secs = (runTime - mins * 60).toFixed(2).padStart(5, '0');
+      const timeStr = `${mins}:${secs}`;
+      const costStr = (0.047 + runTime * 0.00042).toFixed(3);
+      screens.showFrameReveal({
+        costStr,
+        timeStr,
+        onDone: () => {
+          screens.showShareCard({
+            totalSeconds: runTime,
+            peakTemp: heat.peakTemp,
+            tokensCollected: totals.collected,
+            tokensTotal: totals.total,
+            deaths: deathCount,
+            splits: runSplits,
+            onRestartRun: () => startFromLevel(0),
+            onRetryLevel: () => retryCurrentLevel(),
+            onTitle: () => openTitleScreen(),
+          });
+        },
       });
       return;
     }
@@ -718,7 +854,7 @@ export async function startGame(ctx) {
     runTime += rawDt;
 
     vfx.update(rawDt);
-    viewmodel?.update(rawDt, player);
+    viewmodel?.update(rawDt, player, { temp: heat.temp, throttled: pres.throttled });
 
     const bestForLevel = save.bestTimes[currentLevel.id];
 
@@ -801,6 +937,10 @@ export async function startGame(ctx) {
         sfx.playToken();
         music?.stinger('token');
         hud.showEvent(`TOKEN +${gained}`);
+        ctx.bus.emit('token', {
+          count: stat ? stat.collected : gained,
+          total: stat ? stat.total : tokens.total,
+        });
       }
     }
 
@@ -809,13 +949,18 @@ export async function startGame(ctx) {
       const pRes = pickups.update(simDt, simTime, player.position);
       if (pRes.cooled) {
         heat.addHeat(-15);
+        vfx.emitCooler(player.position);
         sfx.playCooler();
         hud.showEvent('COOLANT -15.0 °C');
+        ctx.bus.emit('cooler', {});
       }
       if (pRes.newCheckpoint) {
+        checkpointIndex++;
+        vfx.emitCheckpoint(pickups.checkpoint);
         sfx.playCheckpoint();
         music?.stinger('checkpoint');
         hud.showEvent('CHECKPOINT SYNCED');
+        ctx.bus.emit('checkpoint', { index: checkpointIndex });
       }
       if (pRes.reachedExit) {
         handleExitReached();
@@ -835,6 +980,7 @@ export async function startGame(ctx) {
         sfx.playStomp();
         if (eRes.bounceFromStomp) player.bounceFromStomp();
         hud.showEvent('FAULT CLEARED');
+        ctx.bus.emit('enemy:kill', { type: 'bug' });
       }
       if (eRes.hit) {
         if (eRes.knockback) player.applyKnockback(eRes.knockback);
@@ -852,11 +998,30 @@ export async function startGame(ctx) {
 
     // Kill plane -> <0.4s respawn with 150ms cut (no "You died" screen)
     if (player.position.y < currentLevel.killY && pickups) {
+      deathCount++;
       hud.playCut('');
       player.teleport(pickups.checkpoint, currentLevel.spawnYaw);
       sfx.playHurt();
       music?.stinger('fail');
       hud.showEvent('RELOCATED TO CHECKPOINT');
+      ctx.bus.emit('player:death', { cause: 'fall' });
+      ctx.bus.emit('player:respawn', {});
+    }
+
+    // Signature set-piece event director (FAN SURGE / BROWNOUT / THERMAL RUNAWAY)
+    eventDirector?.update(simDt);
+
+    // Mid- & late-zone story beats (ensures narrative advances even on a clean run)
+    const progProj =
+      (player.position.x - routeSpawn.x) * routeDir.x +
+      (player.position.z - routeSpawn.z) * routeDir.z;
+    const prog = progProj / routeLen;
+    if (!storyMidFired && (prog >= 0.38 || levelTime >= 22)) {
+      storyMidFired = true;
+      ctx.bus.emit('story:mid', { zone: currentLevel.id });
+    } else if (!storyLateFired && (prog >= 0.72 || levelTime >= 42)) {
+      storyLateFired = true;
+      ctx.bus.emit('story:late', { zone: currentLevel.id });
     }
 
     // Heat & Thermal Shutdown (<0.4s reboot with 150ms cut)
@@ -867,12 +1032,30 @@ export async function startGame(ctx) {
       heatsink: save.upgrades.heatsink,
     });
 
+    const isThrottledNow = heat.isThrottled;
+    if (isThrottledNow && !wasThrottled) {
+      wasThrottled = true;
+      ctx.bus.emit('throttle:start', {});
+    } else if (!isThrottledNow && wasThrottled) {
+      wasThrottled = false;
+      ctx.bus.emit('throttle:end', {});
+    }
+
+    heatEmitTimer += rawDt;
+    if (heatEmitTimer >= 0.25) {
+      heatEmitTimer = 0;
+      ctx.bus.emit('heat', { temp: heat.temp, norm: clamp01((heat.temp - 45) / 55) });
+    }
+
     if (heat.isShutdown) {
+      deathCount++;
       hud.playCut('THERMAL SHUTDOWN // REBOOT');
       sfx.playHurt();
       music?.stinger('fail');
-      retryCurrentLevel();
+      ctx.bus.emit('player:death', { cause: 'shutdown' });
+      retryCurrentLevel({ silentNarration: true });
       hud.showEvent('THERMAL SHUTDOWN · REBOOTED', true);
+      ctx.bus.emit('player:respawn', {});
       return;
     }
 

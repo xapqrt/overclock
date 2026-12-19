@@ -180,10 +180,10 @@ export async function createRenderer(canvas) {
   // ---------- lens / look state (CPU side) ----------
   const lens = {
     auto: true,
-    focus: 2.0, // smoothed focus distance (m)
-    target: 2.0,
-    manualFocus: 2.0,
-    manualRange: 7.0,
+    focus: 12.0, // smoothed focus distance (m) — crisp opening frame from frame 1
+    target: 12.0,
+    manualFocus: 12.0,
+    manualRange: 28.0,
     aperture: 1.0, // zone default
     manualAperture: 1.0,
   };
