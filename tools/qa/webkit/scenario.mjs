@@ -20,6 +20,12 @@ try {
       try { const v = await req('POST', `/session/${id}/execute/async`, { script: `const done=arguments[arguments.length-1];(async()=>{${st.js}})().then(v=>done(v===undefined?null:v),e=>done('ERR '+(e&&e.stack||e)))`, args: [] }); if (v !== null) console.log(st.shot || 'step', '->', JSON.stringify(v).slice(0, 800)); }
       catch (e) { console.log('js fail', String(e).slice(0, 300)); }
     }
+    if (st.keys) {
+      // [["down","w"],["pause",800],["up","w"]] -> WebDriver key actions (real keydown/keyup events)
+      const map = { space: '\uE00D', shift: '\uE008', esc: '\uE00C' };
+      const actions = st.keys.map(([type, v]) => (type === 'pause' ? { type: 'pause', duration: v } : { type: type === 'down' ? 'keyDown' : 'keyUp', value: map[v] || v }));
+      await req('POST', `/session/${id}/actions`, { actions: [{ type: 'key', id: 'kb', actions }] }).catch((e) => console.log('keys fail', String(e).slice(0, 200)));
+    }
     await sleep(st.wait ?? 1500);
     if (st.shot) {
       const png = await req('GET', `/session/${id}/screenshot`);

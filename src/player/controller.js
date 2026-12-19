@@ -5,11 +5,10 @@
 const CAPSULE_HALF_HEIGHT = 0.34;
 const CAPSULE_RADIUS = 0.28;
 const EYE_OFFSET_Y = 0.46;
-const GRAVITY = -24;
-
-const JUMP_V1 = 10.6;
-const JUMP_V2 = JUMP_V1 * Math.sqrt(0.85); // 85% of first jump height
-const DASH_SPEED = 5.0 / 0.16; // ~5 m over 0.16 s
+import { TUNING as T } from '../game/tuning.js';
+// All feel values are read live from src/game/tuning.js (see docs/GAME_FEEL.md).
+const jumpV2 = () => T.jump.velocity * Math.sqrt(T.jump.doubleHeightRatio);
+const dashSpeed = () => T.dash.distance / T.dash.duration;
 
 /**
  * @param {import('../core/contracts.js').GameContext} ctx
@@ -32,6 +31,11 @@ export function createPlayerController(ctx, input, sfx) {
   controller.setSlideEnabled(true);
 
   const pos = new THREE.Vector3(0, 2, 0);
+  // Render interpolation: the body is stepped at 60 Hz; the camera blends between the last two steps so 120 Hz+
+  // displays (and frames with 0 or 2 steps) move smoothly. Costs at most one physics step of display latency.
+  const prevPos = new THREE.Vector3(0, 2, 0);
+  const renderPos = new THREE.Vector3(0, 2, 0);
+  let renderAlpha = 1;
   const vel = new THREE.Vector3(0, 0, 0);
   const wishDir = new THREE.Vector3();
   const forwardVec = new THREE.Vector3();
@@ -54,7 +58,8 @@ export function createPlayerController(ctx, input, sfx) {
   let dashTimer = 0;
   let dashBlur = 0;
   let dashCooldown = 0;
-  let dashCooldownMax = 0.9;
+  let dashCooldownScale = 1;
+  const dashCooldownMax = () => T.dash.cooldown * dashCooldownScale;
 
   let groundPounding = false;
   let poundHangTimer = 0;
@@ -65,6 +70,8 @@ export function createPlayerController(ctx, input, sfx) {
   let invertY = false;
   let baseFov = 75;
   let screenShakeEnabled = true;
+  let shakeScale = 1; // settings: screen shake intensity 0..1
+  let cameraMotion = 1; // settings: head bob + strafe roll 0..1 (0 = off)
 
   // Moving platform tracking
   /** @type {any} */
@@ -162,6 +169,7 @@ export function createPlayerController(ctx, input, sfx) {
     const ty = Number.isFinite(targetPos?.y) ? targetPos.y : pos.y;
     const tz = Number.isFinite(targetPos?.z) ? targetPos.z : pos.z;
     pos.set(tx, ty, tz);
+    prevPos.copy(pos);
     vel.set(0, 0, 0);
     rigidBody.setTranslation({ x: pos.x, y: pos.y, z: pos.z }, true);
     if (typeof targetYaw === 'number' && Number.isFinite(targetYaw)) {
@@ -190,24 +198,27 @@ export function createPlayerController(ctx, input, sfx) {
     fovKick = 0;
     shakeAmp = 0;
     shakeTime = 0;
+    renderAlpha = 1;
     syncCamera(0, 0);
   }
 
   function setYaw(rad) {
     if (!Number.isFinite(rad)) return;
     yaw = rad;
+    renderAlpha = 1;
     syncCamera(0, 0);
   }
 
   function setPitch(rad) {
     if (!Number.isFinite(rad)) return;
-    pitch = Math.max(-1.48, Math.min(1.48, rad));
+    pitch = Math.max(-T.camera.pitchLimit, Math.min(T.camera.pitchLimit, rad));
+    renderAlpha = 1;
     syncCamera(0, 0);
   }
 
   function setUpgrades(upgrades) {
     maxAirJumps = upgrades.tripleJump ? 2 : 1;
-    dashCooldownMax = upgrades.dash ? 0.585 : 0.9;
+    dashCooldownScale = upgrades.dash ? 0.65 : 1;
     if (grounded) airJumpsLeft = maxAirJumps;
   }
 
@@ -216,11 +227,13 @@ export function createPlayerController(ctx, input, sfx) {
     invertY = Boolean(settings.invertY);
     baseFov = settings.fov ?? 75;
     screenShakeEnabled = settings.screenShake !== false;
+    shakeScale = Number.isFinite(settings.shakeIntensity) ? Math.max(0, Math.min(1, settings.shakeIntensity)) : 1;
+    cameraMotion = settings.cameraBob === false ? 0 : 1;
   }
 
   function triggerShake(amplitude, duration = 0.25) {
     if (!screenShakeEnabled) return;
-    shakeAmp = Math.max(shakeAmp, amplitude);
+    shakeAmp = Math.max(shakeAmp, amplitude * shakeScale);
     shakeDur = duration;
     shakeTime = duration;
   }
@@ -237,7 +250,7 @@ export function createPlayerController(ctx, input, sfx) {
     groundPounding = false;
     grounded = false;
     airBody = null;
-    triggerShake(0.1, 0.22);
+    triggerShake(T.shake.knockback.amp, T.shake.knockback.time);
   }
 
   /**
@@ -284,6 +297,7 @@ export function createPlayerController(ctx, input, sfx) {
   }
 
   function prePhysicsStep() {
+    prevPos.copy(pos);
     platformCarry.set(0, 0, 0);
     if (grounded) {
       airBody = null;
@@ -359,6 +373,8 @@ export function createPlayerController(ctx, input, sfx) {
     wishDir.set(0, 0, 0)
       .addScaledVector(forwardVec, forward)
       .addScaledVector(rightVec, right);
+    // analog sticks walk slower when partly deflected; keyboard diagonals are clamped to 1
+    const wishMag = Math.min(1, Math.hypot(forward, right));
     if (wishDir.lengthSq() > 0.001) wishDir.normalize();
 
     // Lock out steering towards the wall for 0.15 s after a wall jump
@@ -372,9 +388,9 @@ export function createPlayerController(ctx, input, sfx) {
     }
 
     // Dash activation (0.16 s, ~5 m, 0.9 s cooldown, 3-frame hitstop, +8 deg FOV kick)
-    if (input.consumeDash() && dashCooldown <= 0 && dashTimer <= 0) {
-      dashTimer = 0.16;
-      dashCooldown = dashCooldownMax;
+    if (input.dashBuffered && dashCooldown <= 0 && dashTimer <= 0 && input.consumeDash()) {
+      dashTimer = T.dash.duration;
+      dashCooldown = dashCooldownMax();
       groundPounding = false;
       poundHangTimer = 0;
       if (wishDir.lengthSq() > 0.01) {
@@ -382,51 +398,52 @@ export function createPlayerController(ctx, input, sfx) {
       } else {
         dashDir.copy(forwardVec);
       }
-      vel.x = dashDir.x * DASH_SPEED * slowFactor;
-      vel.z = dashDir.z * DASH_SPEED * slowFactor;
+      vel.x = dashDir.x * dashSpeed() * slowFactor;
+      vel.z = dashDir.z * dashSpeed() * slowFactor;
       vel.y = 0;
-      fovKick = 8;
-      hitstop = Math.max(hitstop, 3 / 60);
+      fovKick = T.dash.fovKick;
+      hitstop = Math.max(hitstop, T.dash.hitstop);
       dashStarted = true;
       sfx.playDash();
     }
 
     // Ground pound activation (0.08 s freeze in air, then fast fall)
-    if (input.consumePound() && !grounded && !groundPounding) {
+    if (input.poundBuffered && !grounded && !groundPounding && input.consumePound()) {
       groundPounding = true;
       dashTimer = 0;
-      poundHangTimer = 0.08;
-      vel.x *= 0.25;
-      vel.z *= 0.25;
+      poundHangTimer = T.pound.hangTime;
+      vel.x *= T.pound.keepHorizontal;
+      vel.z *= T.pound.keepHorizontal;
       vel.y = 0;
     }
 
     // Movement: ground accel 0.12 s, decel 0.08 s; air control 65% of ground accel
     const sprinting = grounded && input.sprintHeld && dashTimer <= 0 && (forward !== 0 || right !== 0);
-    const maxSpeed = (sprinting ? 10.6 : 8.8) * slowFactor;
-    const groundAccel = maxSpeed / 0.12;
-    const groundDecel = maxSpeed / 0.08;
-    const airAccel = groundAccel * 0.65;
+    const maxSpeed = (sprinting ? T.move.sprintSpeed : T.move.walkSpeed) * slowFactor;
+    const groundAccel = maxSpeed / T.move.accelTime;
+    const groundDecel = maxSpeed / T.move.decelTime;
+    const airAccel = groundAccel * T.move.airControl;
 
     if (dashTimer > 0) {
       dashTimer = Math.max(0, dashTimer - dt);
-      vel.x = dashDir.x * DASH_SPEED * slowFactor;
-      vel.z = dashDir.z * DASH_SPEED * slowFactor;
+      const endSpeed = dashTimer <= 0 && T.dash.exitSpeed > 0 ? T.dash.exitSpeed : dashSpeed();
+      vel.x = dashDir.x * endSpeed * slowFactor;
+      vel.z = dashDir.z * endSpeed * slowFactor;
       vel.y = 0;
     } else if (groundPounding) {
       if (poundHangTimer > 0) {
         poundHangTimer = Math.max(0, poundHangTimer - dt);
         vel.y = 0;
       } else {
-        vel.y = -32;
+        vel.y = -T.pound.fallSpeed;
       }
     } else {
       const accel = grounded ? groundAccel : airAccel;
-      const decel = grounded ? groundDecel : 4.0;
+      const decel = grounded ? groundDecel : T.move.airDecel;
 
       if (wishDir.lengthSq() > 0.001) {
-        const targetVX = wishDir.x * maxSpeed;
-        const targetVZ = wishDir.z * maxSpeed;
+        const targetVX = wishDir.x * maxSpeed * wishMag;
+        const targetVZ = wishDir.z * maxSpeed * wishMag;
         const step = accel * dt;
         const dvx = targetVX - vel.x;
         const dvz = targetVZ - vel.z;
@@ -453,19 +470,19 @@ export function createPlayerController(ctx, input, sfx) {
 
       // Gravity: apex hang (0.5x near apex while jump held), fall gravity (1.6x), terminal velocity cap
       let gravScale = 1.0;
-      if (input.jumpHeld && Math.abs(vel.y) < 2.8 && !grounded) {
-        gravScale = 0.5;
+      if (input.jumpHeld && Math.abs(vel.y) < T.jump.apexHangSpeed && !grounded) {
+        gravScale = T.jump.apexHangScale;
       } else if (vel.y < 0) {
-        gravScale = 1.6;
+        gravScale = T.jump.fallGravityScale;
       }
-      vel.y += GRAVITY * gravScale * dt;
+      vel.y += T.jump.gravity * gravScale * dt;
 
       // Variable jump: release cuts upward velocity to 40%
       if (!input.jumpHeld && vel.y > 1.5 && !jumpCutApplied) {
-        vel.y *= 0.4;
+        vel.y *= T.jump.releaseCut;
         jumpCutApplied = true;
       }
-      if (vel.y < -34) vel.y = -34;
+      if (vel.y < -T.jump.terminalVelocity) vel.y = -T.jump.terminalVelocity;
     }
 
     // Wall probe when airborne
@@ -486,7 +503,7 @@ export function createPlayerController(ctx, input, sfx) {
     if (input.jumpBuffered) {
       if (grounded || coyoteTimer > 0) {
         if (input.consumeJumpBuffer()) {
-          vel.y = JUMP_V1;
+          vel.y = T.jump.velocity;
           if (grounded) {
             if (groundBody && groundBody.bodyType() === KIN_POS) {
               // Keep riding the platform's frame in the air (see airBody); a rising platform adds lift.
@@ -508,11 +525,11 @@ export function createPlayerController(ctx, input, sfx) {
       } else if (wallContactTimer > 0) {
         if (input.consumeJumpBuffer()) {
           // 60 deg push off wall (tan 60 = 1.732 -> vy=10.2, vOut=5.9)
-          vel.y = 10.2;
-          vel.x = wallNormal.x * 5.9 + wishDir.x * 1.8;
-          vel.z = wallNormal.z * 5.9 + wishDir.z * 1.8;
+          vel.y = T.wallJump.upSpeed;
+          vel.x = wallNormal.x * T.wallJump.outSpeed + wishDir.x * T.wallJump.steerSpeed;
+          vel.z = wallNormal.z * T.wallJump.outSpeed + wishDir.z * T.wallJump.steerSpeed;
           wallContactTimer = 0;
-          wallJumpLockTimer = 0.15;
+          wallJumpLockTimer = T.wallJump.lockTime;
           jumpCutApplied = false;
           groundPounding = false;
           dashTimer = 0;
@@ -521,10 +538,11 @@ export function createPlayerController(ctx, input, sfx) {
       } else if (airJumpsLeft > 0) {
         if (input.consumeJumpBuffer()) {
           airJumpsLeft--;
-          vel.y = JUMP_V2;
+          vel.y = jumpV2();
           if (wishDir.lengthSq() > 0.01) {
-            vel.x = wishDir.x * Math.max(maxSpeed, Math.hypot(vel.x, vel.z) * 0.85);
-            vel.z = wishDir.z * Math.max(maxSpeed, Math.hypot(vel.x, vel.z) * 0.85);
+            const carry = Math.max(maxSpeed, Math.hypot(vel.x, vel.z) * T.jump.airJumpCarry);
+            vel.x = wishDir.x * carry;
+            vel.z = wishDir.z * carry;
           }
           jumpCutApplied = false;
           groundPounding = false;
@@ -552,8 +570,25 @@ export function createPlayerController(ctx, input, sfx) {
     const prevVelY = vel.y;
     pinKinematicObstacles(desired.x, desired.y, desired.z);
     controller.computeColliderMovement(collider, desired);
+    let corrected = controller.computedMovement();
+    // Rapier KCC hitch: with a downward component the first shape-cast sometimes hits the floor at toi 0 and the
+    // whole move (horizontal too) is cancelled, a one-step freeze ~1.4 % of running steps on flat ground. When
+    // that happens and every contact is floor, redo the move without the downward part (snap-to-ground keeps
+    // the capsule on the floor).
+    const wantH = desired.x * desired.x + desired.z * desired.z;
+    const gotH = corrected.x * corrected.x + corrected.z * corrected.z;
+    if (desired.y < 0 && wantH > 1e-8 && gotH < wantH * 0.01) {
+      let floorOnly = controller.numComputedCollisions() > 0;
+      for (let i = 0; i < controller.numComputedCollisions(); i++) {
+        const n = controller.computedCollision(i)?.normal1;
+        if (!n || n.y < 0.7) floorOnly = false;
+      }
+      if (floorOnly) {
+        controller.computeColliderMovement(collider, { x: desired.x, y: 0, z: desired.z });
+        corrected = controller.computedMovement();
+      }
+    }
     unpinKinematicObstacles();
-    const corrected = controller.computedMovement();
 
     if (Number.isFinite(corrected.x) && Number.isFinite(corrected.y) && Number.isFinite(corrected.z)) {
       pos.x += corrected.x;
@@ -568,6 +603,13 @@ export function createPlayerController(ctx, input, sfx) {
 
     wasGrounded = grounded;
     grounded = controller.computedGrounded();
+    // Grounded hysteresis: the KCC occasionally pops the capsule a few cm off flat ground for one step. Without
+    // this the player gets air deceleration for that step and slides ~0.3 m further after a dash.
+    if (!grounded && wasGrounded && vel.y <= 0.05 && !groundPounding) {
+      const ray = new RAPIER.Ray({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: -1, z: 0 });
+      const hit = world.castRay(ray, CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS + 0.12, true, undefined, undefined, collider, rigidBody);
+      if (hit) grounded = true;
+    }
 
     let nextGroundBody = null;
     let hitCeiling = false;
@@ -614,19 +656,19 @@ export function createPlayerController(ctx, input, sfx) {
       if (!wasGrounded) {
         if (groundPounding) {
           groundPounding = false;
-          landDip = -0.06; // max 6 cm camera dip
-          hitstop = Math.max(hitstop, 0.06);
-          triggerShake(0.12, 0.25);
+          landDip = -T.camera.landDipMax;
+          hitstop = Math.max(hitstop, T.pound.hitstop);
+          triggerShake(T.shake.pound.amp, T.shake.pound.time);
           poundLanded = true;
           sfx.playPound();
           bus.emit('pound', pos.clone());
         } else if (prevVelY < -3.5) {
           // Camera dip proportional to fall speed (max 6 cm = 0.06 m)
-          landDip = -Math.min(0.06, Math.abs(prevVelY) * 0.0025);
+          landDip = -Math.min(T.camera.landDipMax, Math.abs(prevVelY) * T.camera.landDipPerSpeed);
           landedDust = true;
         }
       }
-      coyoteTimer = 0.1;
+      coyoteTimer = T.jump.coyoteTime;
       airJumpsLeft = maxAirJumps;
       if (vel.y < 0) vel.y = 0;
     } else {
@@ -644,7 +686,14 @@ export function createPlayerController(ctx, input, sfx) {
     };
   }
 
-  function updateCamera(dt, t, active) {
+  /**
+   * @param {number} dt frame time
+   * @param {number} t sim time
+   * @param {boolean} active mouse look on
+   * @param {number} [alpha] fraction of a physics step left in the accumulator (0..1) for interpolation
+   */
+  function updateCamera(dt, t, active, alpha = 1) {
+    renderAlpha = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
     const safeDt = Number.isFinite(dt) && dt >= 0 ? Math.min(dt, 0.1) : 0;
     const safeT = Number.isFinite(t) ? t : 0;
 
@@ -652,20 +701,25 @@ export function createPlayerController(ctx, input, sfx) {
       const { dx, dy } = input.consumeMouse();
       const safeDX = Number.isFinite(dx) ? dx : 0;
       const safeDY = Number.isFinite(dy) ? dy : 0;
-      const sens = 0.0022 * sensitivity;
+      const sens = T.camera.mouseScale * sensitivity;
       const signX = bitflipTimer > 0 ? -1 : 1;
       const signY = (bitflipTimer > 0 ? -1 : 1) * (invertY ? -1 : 1);
       yaw -= safeDX * sens * signX;
-      pitch = Math.max(-1.48, Math.min(1.48, pitch - safeDY * sens * signY));
+      pitch = Math.max(-T.camera.pitchLimit, Math.min(T.camera.pitchLimit, pitch - safeDY * sens * signY));
     }
 
     if (!Number.isFinite(yaw)) yaw = 0;
     if (!Number.isFinite(pitch)) pitch = 0;
 
     // Spring-damper for landing dip
-    const springF = -landDip * 220 - landDipVel * 24;
-    landDipVel += springF * safeDt;
-    landDip += landDipVel * safeDt;
+    // semi-implicit Euler in ≤ 1/120 s sub-steps: stable for any frame time (one 0.1 s step with k = 220 diverges)
+    let springLeft = safeDt;
+    while (springLeft > 1e-6) {
+      const h = Math.min(springLeft, 1 / 120);
+      springLeft -= h;
+      landDipVel += (-landDip * T.camera.landDipSpring - landDipVel * T.camera.landDipDamping) * h;
+      landDip += landDipVel * h;
+    }
     if (!Number.isFinite(landDip) || !Number.isFinite(landDipVel)) {
       landDip = 0;
       landDipVel = 0;
@@ -673,11 +727,11 @@ export function createPlayerController(ctx, input, sfx) {
 
     // FOV +8 deg kick eases back over 0.25 s
     if (fovKick > 0) {
-      fovKick = Math.max(0, fovKick - (8 / 0.25) * safeDt);
+      fovKick = Math.max(0, fovKick - (T.dash.fovKick / T.dash.fovKickTime) * safeDt);
     }
-    const targetFov = Math.max(60, Math.min(115, baseFov + fovKick + (input.sprintHeld && grounded ? 2.5 : 0)));
+    const targetFov = Math.max(60, Math.min(115, baseFov + fovKick + (input.sprintHeld && grounded ? T.camera.sprintFovBoost : 0)));
     if (Math.abs(camera.fov - targetFov) > 0.05 && Number.isFinite(targetFov)) {
-      camera.fov += (targetFov - camera.fov) * Math.min(1, safeDt * 20);
+      camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-safeDt * 20));
       camera.updateProjectionMatrix();
     }
 
@@ -685,7 +739,7 @@ export function createPlayerController(ctx, input, sfx) {
     if (dashTimer > 0) {
       dashBlur = 1;
     } else if (dashBlur > 0) {
-      dashBlur = Math.max(0, dashBlur - safeDt / 0.16);
+      dashBlur = Math.max(0, dashBlur - safeDt / T.dash.duration);
     }
 
     // Screen shake decay
@@ -696,8 +750,8 @@ export function createPlayerController(ctx, input, sfx) {
     // Slight roll on strafing + bitflip glitch tilt
     const { right } = input.getMoveAxes(bitflipTimer > 0);
     const bitRoll = bitflipTimer > 0 ? 0.14 + Math.sin(safeT * 18) * 0.05 : 0;
-    const targetRoll = -right * 0.022 + bitRoll;
-    currentRoll += (targetRoll - currentRoll) * Math.min(1, safeDt * 12);
+    const targetRoll = -right * T.camera.strafeRoll * cameraMotion + bitRoll;
+    currentRoll += (targetRoll - currentRoll) * (1 - Math.exp(-safeDt * 12));
     if (!Number.isFinite(currentRoll)) currentRoll = 0;
 
     syncCamera(safeDt, safeT);
@@ -709,10 +763,10 @@ export function createPlayerController(ctx, input, sfx) {
     let bobY = 0;
     let bobX = 0;
     if (grounded && horizSpeed > 0.6 && safeDt > 0) {
-      bobPhase += horizSpeed * safeDt * 1.45;
-      const amp = Math.min(1, horizSpeed / 8.8);
-      bobY = Math.sin(bobPhase * 2) * 0.025 * amp;
-      bobX = Math.cos(bobPhase) * 0.014 * amp;
+      bobPhase += horizSpeed * safeDt * T.camera.bobRate;
+      const amp = Math.min(1, horizSpeed / T.move.walkSpeed) * cameraMotion;
+      bobY = Math.sin(bobPhase * 2) * T.camera.bobVertical * amp;
+      bobX = Math.cos(bobPhase) * T.camera.bobLateral * amp;
     }
 
     let shakeX = 0;
@@ -726,9 +780,12 @@ export function createPlayerController(ctx, input, sfx) {
     const rX = Math.cos(yaw) * (bobX + shakeX);
     const rZ = -Math.sin(yaw) * (bobX + shakeX);
 
-    const cx = pos.x + rX;
-    const cy = pos.y + EYE_OFFSET_Y + bobY + landDip + shakeY;
-    const cz = pos.z + rZ;
+    // teleports (respawn) must not blend across the jump
+    if (prevPos.distanceToSquared(pos) > 4) prevPos.copy(pos);
+    renderPos.lerpVectors(prevPos, pos, renderAlpha);
+    const cx = renderPos.x + rX;
+    const cy = renderPos.y + EYE_OFFSET_Y + bobY + landDip + shakeY;
+    const cz = renderPos.z + rZ;
 
     camera.position.set(
       Number.isFinite(cx) ? cx : 0,
@@ -742,11 +799,11 @@ export function createPlayerController(ctx, input, sfx) {
   }
 
   function bounceFromStomp() {
-    vel.y = 9.5;
+    vel.y = T.stomp.bounceSpeed;
     airJumpsLeft = maxAirJumps;
     groundPounding = false;
     jumpCutApplied = false;
-    triggerShake(0.06, 0.2);
+    triggerShake(T.shake.stomp.amp, T.shake.stomp.time);
   }
 
   function dispose() {
@@ -793,7 +850,7 @@ export function createPlayerController(ctx, input, sfx) {
       return maxAirJumps;
     },
     get dashCooldownRatio() {
-      return dashCooldown <= 0 ? 1 : 1 - dashCooldown / dashCooldownMax;
+      return dashCooldown <= 0 ? 1 : 1 - dashCooldown / dashCooldownMax();
     },
     get isDashing() {
       return dashTimer > 0;

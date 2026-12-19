@@ -16,6 +16,8 @@ function makeInput() {
     getMoveAxes: () => ({ forward: s.forward, right: s.right }),
     consumeDash: () => false,
     consumePound: () => false,
+    dashBuffered: false,
+    poundBuffered: false,
     consumeMouse: () => ({ dx: 0, dy: 0 }),
     consumeJumpBuffer() { if (s.jumpBuf) { s.jumpBuf = false; return true; } return false; },
     get jumpBuffered() { return s.jumpBuf; },
@@ -213,6 +215,24 @@ for (const k of ['static', 'kin-still', 'kin-translate']) walkTest(k);
     if (leftAt >= 0 && i === leftAt + 4) vx = env.player.velocity.x;
   }
   check('walk off moving platform keeps its momentum', leftAt >= 0 && vx > 2.5 && vx < 3.5 && env.player.position.z > 3, `vx=${vx.toFixed(2)} z=${env.player.position.z.toFixed(2)}`);
+}
+
+// Running on flat static ground must never freeze for a step (Rapier KCC toi-0 floor hit; fixed in controller).
+{
+  const env = setup();
+  staticBox(env.world, 0, 0, 0, 200, 0.2, 200);
+  env.player.teleport({ x: 0, y: 0.9, z: 150 }, 0);
+  env.input.s.forward = 1;
+  let last = env.player.position.z, stalls = 0, airborne = 0, t = 0;
+  for (let i = 0; i < 1800; i++) {
+    t += DT; tick(env, null, t);
+    if (i > 20) {
+      if (last - env.player.position.z < 0.05) stalls++;
+      if (!env.player.grounded) airborne++;
+    }
+    last = env.player.position.z;
+  }
+  check('run 30 s on flat ground: no freeze steps, never airborne', stalls === 0 && airborne === 0, `stalls=${stalls} airborneSteps=${airborne}`);
 }
 
 console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');

@@ -795,7 +795,8 @@ export async function startGame(ctx) {
   let lastNow = performance.now();
 
   ctx.renderer.setAnimationLoop((now) => {
-    const rawDt = Math.min((now - lastNow) / 1000, 0.05);
+    // Frames longer than 0.1 s run in slow motion (a hitch must never teleport the player through geometry).
+    const rawDt = Math.min((now - lastNow) / 1000, 0.1);
     lastNow = now;
 
     if (!currentLevel || state === 'loading') return;
@@ -828,10 +829,20 @@ export async function startGame(ctx) {
       return;
     }
 
+    if (state === 'paused') {
+      input.poll(rawDt);
+      if (input.consumePause()) {
+        resumeFromPause();
+        return;
+      }
+    }
+
     if (state !== 'playing') {
       ctx.render();
       return;
     }
+
+    input.poll(rawDt); // gamepad: once per frame, before the fixed physics steps
 
     // Active play controls (works with or without pointer lock)
     if (input.consumePause()) {
@@ -860,7 +871,7 @@ export async function startGame(ctx) {
 
     if (hitstopTimer > 0) {
       hitstopTimer = Math.max(0, hitstopTimer - rawDt);
-      player.updateCamera(rawDt, simTime, true);
+      player.updateCamera(rawDt, simTime, true, accumulator / FIXED_DT);
       ctx.setDashBlur?.(clamp01(player.dashBlurRatio));
       const heatNorm = clamp01((heat.temp - 45) / 55);
       const throttleNorm = heat.temp >= 90 ? clamp01((heat.temp - 90) / 10) : 0;
@@ -892,7 +903,7 @@ export async function startGame(ctx) {
     currentLevel.update(simDt, simTime);
 
     // Fixed-timestep physics (1/60 with accumulator)
-    accumulator = Math.min(accumulator + simDt, FIXED_DT * 4);
+    accumulator = Math.min(accumulator + simDt, FIXED_DT * 6);
     let enemySlow = 1;
     while (accumulator >= FIXED_DT) {
       player.prePhysicsStep();
@@ -1060,7 +1071,7 @@ export async function startGame(ctx) {
     }
 
     // Camera, dash blur, adaptive music, spatial listener, ambience, HUD & spatial brackets
-    player.updateCamera(rawDt, simTime, true);
+    player.updateCamera(rawDt, simTime, true, accumulator / FIXED_DT);
     ctx.setDashBlur?.(clamp01(player.dashBlurRatio));
 
     const heatNorm = clamp01((heat.temp - 45) / 55);

@@ -158,17 +158,31 @@ export function createScreens(uiRoot) {
       bindListNavigation(items, { onBack: backFn });
     }
 
-    function renderSettings(backFn) {
+    /** One settings list for the title and pause menus (keyboard ←/→ or click steps a value). */
+    function settingsRows(includeReset) {
+      const shakeLevels = [0, 0.5, 1];
+      const shakeName = () => (!settings.screenShake ? 'OFF' : (settings.shakeIntensity ?? 1) < 0.75 ? 'LOW' : 'FULL');
       const rows = [
         { key: 'sens', label: 'MOUSE SENSITIVITY', val: () => settings.sensitivity.toFixed(1), step: (d) => { settings.sensitivity = Math.round(Math.max(0.3, Math.min(2.5, settings.sensitivity + d * 0.1)) * 10) / 10; } },
         { key: 'invertY', label: 'INVERT Y', val: () => (settings.invertY ? 'ON' : 'OFF'), step: () => { settings.invertY = !settings.invertY; } },
         { key: 'fov', label: 'FOV', val: () => `${settings.fov}°`, step: (d) => { settings.fov = Math.max(70, Math.min(100, settings.fov + d * 5)); } },
         { key: 'quality', label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: () => { settings.quality = settings.quality === 'high' ? 'low' : 'high'; } },
-        { key: 'shake', label: 'SCREEN SHAKE', val: () => (settings.screenShake ? 'ON' : 'OFF'), step: () => { settings.screenShake = !settings.screenShake; } },
+        { key: 'shake', label: 'SCREEN SHAKE', val: shakeName, step: (d) => {
+          const cur = !settings.screenShake ? 0 : (settings.shakeIntensity ?? 1) < 0.75 ? 1 : 2;
+          const next = (cur + (d < 0 ? 2 : 1)) % 3;
+          settings.screenShake = next > 0;
+          settings.shakeIntensity = shakeLevels[next] || 0.5;
+        } },
+        { key: 'bob', label: 'CAMERA BOB', val: () => (settings.cameraBob === false ? 'OFF' : 'ON'), step: () => { settings.cameraBob = settings.cameraBob === false; } },
         { key: 'flash', label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
         { key: 'audio', label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
-        { key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave(); } },
       ];
+      if (includeReset) rows.push({ key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave(); } });
+      return rows;
+    }
+
+    function renderSettings(backFn) {
+      const rows = settingsRows(true);
 
       overlay.innerHTML = `
         <div class="oc-menu-col">
@@ -274,15 +288,7 @@ export function createScreens(uiRoot) {
     }
 
     function renderPauseSettings(backFn) {
-      const rows = [
-        { label: 'MOUSE SENSITIVITY', val: () => settings.sensitivity.toFixed(1), step: (d) => { settings.sensitivity = Math.round(Math.max(0.3, Math.min(2.5, settings.sensitivity + d * 0.1)) * 10) / 10; } },
-        { label: 'INVERT Y', val: () => (settings.invertY ? 'ON' : 'OFF'), step: () => { settings.invertY = !settings.invertY; } },
-        { label: 'FOV', val: () => `${settings.fov}°`, step: (d) => { settings.fov = Math.max(70, Math.min(100, settings.fov + d * 5)); } },
-        { label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: () => { settings.quality = settings.quality === 'high' ? 'low' : 'high'; } },
-        { label: 'SCREEN SHAKE', val: () => (settings.screenShake ? 'ON' : 'OFF'), step: () => { settings.screenShake = !settings.screenShake; } },
-        { label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
-        { label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
-      ];
+      const rows = settingsRows(false);
 
       overlay.innerHTML = `
         <div class="oc-menu-col">

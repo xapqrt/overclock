@@ -1,3 +1,5 @@
+import { TUNING as T } from './tuning.js';
+
 /**
  * Thermal system: GPU temperature, cooling, thermal throttling (>=90°C), and shutdown (>=100°C).
  */
@@ -55,7 +57,7 @@ export function createHeatSystem(ctx) {
    */
   function addHeat(deltaC, heatsinkUpgrade = false) {
     if (!Number.isFinite(deltaC)) return;
-    const scaled = deltaC > 0 && heatsinkUpgrade ? deltaC * 0.75 : deltaC;
+    const scaled = deltaC > 0 && heatsinkUpgrade ? deltaC * T.heat.heatsinkScale : deltaC;
     temp = Math.max(35, Math.min(SHUTDOWN_TEMP, temp + scaled));
     if (temp > peakTemp) peakTemp = temp;
     syncContext();
@@ -70,10 +72,10 @@ export function createHeatSystem(ctx) {
   function update(dt, baseRate, opts = {}) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     let rate = Number.isFinite(baseRate) ? baseRate : 1.0;
-    if (opts.sprinting) rate += 2.2;
-    if (opts.dashing) rate += 10.0;
+    if (opts.sprinting) rate += T.heat.sprintRate;
+    if (opts.dashing) rate += T.heat.dashRate;
     if (Number.isFinite(opts.leakHeatRate) && opts.leakHeatRate > 0) rate += opts.leakHeatRate;
-    if (opts.heatsink) rate *= 0.75;
+    if (opts.heatsink) rate *= T.heat.heatsinkScale;
 
     temp = Math.min(SHUTDOWN_TEMP, Math.max(35, temp + rate * dt));
     if (temp > peakTemp) peakTemp = temp;

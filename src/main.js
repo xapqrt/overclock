@@ -20,4 +20,6 @@ if (new URLSearchParams(location.search).has('capture')) {
 } else {
   startNarrator(ctx);
   startGame(ctx);
+  // dev-only runtime tuning (docs/GAME_FEEL.md); a separate chunk, never loaded without ?tune=1
+  if (new URLSearchParams(location.search).has('tune')) import('./ui/tuningPanel.js').then((m) => m.startTuningPanel());
 }
