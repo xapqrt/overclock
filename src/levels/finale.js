@@ -13,6 +13,7 @@ import {
 import {
   createIridescentSiliconMaterial,
   buildSubstrateDecouplingCaps,
+  createDieShotTexture,
   buildCurvedGoldBondWires,
   buildSocketChassisEnclosure,
   buildRainyNeonStreetDiorama,
@@ -38,28 +39,8 @@ export default {
     const pcbTex = createSubstratePCBTexture(THREE, { repeatX: 5, repeatY: 6 });
     const spawnPcbTex = createSubstratePCBTexture(THREE, { repeatX: 2, repeatY: 2 });
 
-    // Upgrade to photorealistic cleanroom wafer & PCB macro textures (non-blocking swap)
-    const texLoader = new THREE.TextureLoader();
-    const waferPhotoTex = texLoader.load('/assets/die-wafer.jpg');
-    waferPhotoTex.colorSpace = THREE.SRGBColorSpace;
-    waferPhotoTex.wrapS = THREE.RepeatWrapping;
-    waferPhotoTex.wrapT = THREE.RepeatWrapping;
-    waferPhotoTex.repeat.set(1.5, 1.5);
-    waferPhotoTex.anisotropy = 8;
-
-    const pcbPhotoTex = texLoader.load('/assets/pcb-macro.jpg');
-    pcbPhotoTex.colorSpace = THREE.SRGBColorSpace;
-    pcbPhotoTex.wrapS = THREE.RepeatWrapping;
-    pcbPhotoTex.wrapT = THREE.RepeatWrapping;
-    pcbPhotoTex.repeat.set(6, 7);
-    pcbPhotoTex.anisotropy = 8;
-
-    const spawnPcbPhotoTex = texLoader.load('/assets/pcb-macro.jpg');
-    spawnPcbPhotoTex.colorSpace = THREE.SRGBColorSpace;
-    spawnPcbPhotoTex.wrapS = THREE.RepeatWrapping;
-    spawnPcbPhotoTex.wrapT = THREE.RepeatWrapping;
-    spawnPcbPhotoTex.repeat.set(2, 2);
-    spawnPcbPhotoTex.anisotropy = 8;
+    // The PR #1 photo JPGs (die-wafer, pcb-macro) were removed: no recorded source or licence. Procedural only.
+    const dieShotTex = createDieShotTexture(THREE);
     const chassisTex = createChassisMetalTexture(THREE);
     const aluTex = createBrushedAluTexture(THREE);
     const asphaltTex = createWetAsphaltTextures(THREE);
@@ -71,12 +52,10 @@ export default {
       createGlyphSignTexture(THREE, { fg: '#ff38b8', accent: '#00f0ff', seed: 61, vertical: false }),
     ];
     const localTextures = [
+      dieShotTex,
       waferTex.map,
       waferTex.roughnessMap,
       waferTex.emissiveMap,
-      waferPhotoTex,
-      pcbPhotoTex,
-      spawnPcbPhotoTex,
       pcbTex.map,
       pcbTex.roughnessMap,
       spawnPcbTex.map,
@@ -89,12 +68,12 @@ export default {
       ...glyphTextures,
     ];
 
-    const iridSiliconMat = createIridescentSiliconMaterial(THREE, b, waferTex, waferPhotoTex);
+    const iridSiliconMat = createIridescentSiliconMaterial(THREE, b, waferTex, dieShotTex);
 
     const substrateMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        map: pcbPhotoTex,
+        color: 0xffffff, // the procedural map is already solder-mask green; a dark tint made it read as black
+        map: pcbTex.map,
         roughnessMap: pcbTex.roughnessMap,
         metalness: 0.16,
         roughness: 0.34,
@@ -105,7 +84,7 @@ export default {
     const spawnSubstrateMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
-        map: spawnPcbPhotoTex,
+        map: spawnPcbTex.map,
         roughnessMap: spawnPcbTex.roughnessMap,
         metalness: 0.16,
         roughness: 0.34,

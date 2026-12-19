@@ -30,6 +30,11 @@ const BASE_FOV = 75;
 const BASE_ASPECT = 16 / 9;
 /** Each arm is authored at full size, then shrunk about its shoulder to sit small in the corner. */
 const ARM_SCALE = 0.74;
+/**
+ * Height of the chassis lip below the lens. The baseline (-0.478) put a full-width bright rail across the bottom
+ * ~9 % of the frame, under the temperature gauge (docs/ART_DIRECTION.md issue 2). Lower = thinner sliver.
+ */
+const LIP_Y = -0.506;
 
 const ORDER_LIP = 10;
 const ORDER_BLACK = 11;
@@ -161,12 +166,12 @@ function buildGeometry(THREE) {
   // ---------------------------------------------------------------- chassis lip
   // A straight machined edge across the bottom of the frame: brushed plate, a raised
   // rail that catches the key light, a shadow gap, screws and status LEDs.
-  const lipM = M(0, -0.478, -0.525, 0.56, 0, 0);
+  const lipM = M(0, LIP_Y, -0.525, 0.56, 0, 0);
   const onLip = (m) => lipM.clone().multiply(m);
 
   box(lipGeos, 1.95, 0.076, 0.19, lipM, TINT.alu, { bevel: 0.2, seg: 2 });
   // raised front rail (bright machined edge)
-  box(lipGeos, 1.95, 0.019, 0.044, onLip(M(0, 0.043, -0.088)), TINT.aluBright, { bevel: 0.34, seg: 2 });
+  box(lipGeos, 1.95, 0.019, 0.044, onLip(M(0, 0.043, -0.088)), TINT.alu, { bevel: 0.34, seg: 2 }); // was aluBright: a hot white band on every frame
   // shadow gap between rail and plate
   box(lipGeos, 1.86, 0.009, 0.013, onLip(M(0, 0.039, -0.055)), TINT.aluShadow, { bevel: 0.3 });
   // machined inlay tracks on the plate sliver that peeks below the rail

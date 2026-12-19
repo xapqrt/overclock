@@ -4,6 +4,67 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  * Mirror-like polished silicon die material with real cleanroom lithography photo map
  * and rainbow thin-film diffraction sheen.
  */
+/**
+ * Procedural die-shot albedo for the mirror silicon (replaces the unlicensed die-wafer.jpg). Silicon reflects
+ * ~35 % (F0 ≈ 0.35), so the base is a mid blue-grey, not near-black: with metalness ~0.9 the albedo *is* the
+ * reflection tint, and a dark map made every die surface read as a black hole.
+ * Layout: a grid of functional blocks (SRAM arrays = fine regular hatch, logic = noisy speckle, analog/IO =
+ * coarse rectangles), separated by lighter routing channels, with a pad ring at the edge.
+ */
+export function createDieShotTexture(THREE) {
+  const S = 1024;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  let seed = 8675309;
+  const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = 'rgb(126,134,150)';
+  g.fillRect(0, 0, S, S);
+  const m = 40;
+  const cols = 6;
+  const rows = 6;
+  const cw = (S - m * 2) / cols;
+  const ch = (S - m * 2) / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let k = 0; k < cols; k++) {
+      const x = m + k * cw + 6, y = m + r * ch + 6, w = cw - 12, h = ch - 12;
+      const kind = Math.floor(R() * 3);
+      const t = 96 + Math.floor(R() * 40);
+      g.fillStyle = `rgb(${t},${t + 6},${t + 22})`;
+      g.fillRect(x, y, w, h);
+      if (kind === 0) {
+        g.fillStyle = `rgba(190,200,225,${0.22 + R() * 0.12})`;
+        for (let i = 2; i < w; i += 3) g.fillRect(x + i, y, 1, h);
+        for (let j = 8; j < h; j += 26) g.fillRect(x, y + j, w, 2);
+      } else if (kind === 1) {
+        for (let n = 0; n < (w * h) / 22; n++) {
+          const v = 70 + R() * 120;
+          g.fillStyle = `rgba(${v},${v + 8},${v + 26},0.5)`;
+          g.fillRect(x + R() * w, y + R() * h, 1 + R() * 2, 1 + R() * 2);
+        }
+      } else {
+        for (let n = 0; n < 8; n++) {
+          const v = 120 + R() * 80;
+          g.fillStyle = `rgba(${v},${v},${v + 20},0.45)`;
+          g.fillRect(x + R() * w * 0.7, y + R() * h * 0.7, 8 + R() * w * 0.3, 8 + R() * h * 0.3);
+        }
+      }
+    }
+  }
+  // pad ring
+  g.fillStyle = 'rgb(205,190,140)';
+  for (let i = m; i < S - m; i += 18) {
+    g.fillRect(i, 12, 10, 16); g.fillRect(i, S - 28, 10, 16);
+    g.fillRect(12, i, 16, 10); g.fillRect(S - 28, i, 16, 10);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.5, 1.5);
+  tex.anisotropy = 8;
+  return tex;
+}
+
 export function createIridescentSiliconMaterial(THREE, b, waferTex, photoMap = null) {
   return b.trackMat(
     new THREE.MeshPhysicalMaterial({
@@ -130,24 +191,34 @@ export function buildSubstrateDecouplingCaps(THREE, b, targetGroup, {
  * instanced cleanly flanking the Silicon Die climb (2 draw calls).
  */
 export function buildCurvedGoldBondWires(THREE, b, targetGroup, { goldMat, solderMat }) {
-  const curve = new THREE.CubicBezierCurve3(
+  // Real wire-bond loop profile (art direction: "real hardware, photographed"): a ball bond on the die pad,
+  // a near-vertical neck, a kink, then a long shallow span down to a flattened wedge bond on the substrate
+  // finger. Baseline wires were thick (r 0.072) symmetric arches that read as croquet hoops
+  // (docs/ART_DIRECTION.md issue 5). Thin wires, denser pitch, small per-wire variation.
+  const loop = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(1.6, 6.2, 0),
-    new THREE.Vector3(5.8, 6.6, 0),
-    new THREE.Vector3(9.0, -2.4, 0)
-  );
-  const wireGeo = b.trackGeo(new THREE.TubeGeometry(curve, 24, 0.072, 10, false));
+    new THREE.Vector3(0.12, 1.6, 0),
+    new THREE.Vector3(0.55, 3.05, 0),
+    new THREE.Vector3(1.6, 3.6, 0),
+    new THREE.Vector3(4.8, 2.3, 0),
+    new THREE.Vector3(7.6, 0.1, 0),
+    new THREE.Vector3(9.0, -2.4, 0),
+  ], false, 'centripetal');
+  const wireGeo = b.trackGeo(new THREE.TubeGeometry(loop, 40, 0.034, 6, false));
 
-  const padA = new THREE.SphereGeometry(0.18, 10, 8);
-  padA.translate(0, 0, 0);
-  const padB = new THREE.SphereGeometry(0.22, 10, 8);
-  padB.translate(9.0, -2.4, 0);
-  const padGeo = mergeGeometries([padA.toNonIndexed(), padB.toNonIndexed()], false);
-  padA.dispose();
-  padB.dispose();
+  // ball bond (die end) + wedge bond (substrate end)
+  const ball = new THREE.SphereGeometry(0.1, 10, 8);
+  ball.scale(1, 0.72, 1);
+  const wedge = new THREE.SphereGeometry(0.16, 10, 6);
+  wedge.scale(1.6, 0.32, 0.8);
+  wedge.translate(9.05, -2.42, 0);
+  const padGeo = mergeGeometries([ball.toNonIndexed(), wedge.toNonIndexed()], false);
+  ball.dispose();
+  wedge.dispose();
   b.trackGeo(padGeo);
 
-  const wireCount = 44;
+  const rows = 40;
+  const wireCount = rows * 2;
   const wireInst = new THREE.InstancedMesh(wireGeo, goldMat, wireCount);
   const padInst = new THREE.InstancedMesh(padGeo, solderMat, wireCount);
   wireInst.castShadow = false;
@@ -155,17 +226,19 @@ export function buildCurvedGoldBondWires(THREE, b, targetGroup, { goldMat, solde
 
   const dummy = new THREE.Object3D();
   let idx = 0;
-  for (let i = 0; i < 22; i++) {
-    const wz = 30 - i * 3.5;
-    const baseY = -1.5 + Math.min(8.5, i * 0.42);
+  let seed = 4242;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < rows; i++) {
+    const wz = 30 - i * (77 / (rows - 1));
+    const baseY = -1.5 + Math.min(8.5, (30 - wz) * 0.12);
     for (const side of [-1, 1]) {
-      dummy.position.set(side * 6.4, baseY, wz);
-      dummy.rotation.set(0, side > 0 ? 0 : Math.PI, 0);
-      const s = 0.92 + (i % 3) * 0.12;
-      dummy.scale.set(s, s, 1);
+      dummy.position.set(side * 6.4, baseY, wz + (rnd() - 0.5) * 0.25);
+      dummy.rotation.set(0, (side > 0 ? 0 : Math.PI) + (rnd() - 0.5) * 0.06, 0);
+      const loopH = 0.85 + rnd() * 0.3; // loop height varies wire to wire, as on a real die
+      dummy.scale.set(0.96 + rnd() * 0.08, loopH, 1);
       dummy.updateMatrix();
       wireInst.setMatrixAt(idx, dummy.matrix);
-      padInst.setMatrixAt(idx, dummy.matrix);
+      padInst.setMatrixAt(idx, dummy.matrix); // same transform so the wedge stays on the wire's end
       idx++;
     }
   }

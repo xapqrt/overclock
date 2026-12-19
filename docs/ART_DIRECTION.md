@@ -11,7 +11,7 @@ Caveat: every baseline frame is the **WebGL2 low path** in a software renderer. 
 | `03-initial-gameplay` | Fan shroud reads instantly as a PC fan, scale is clear | Six UI elements on screen in the first second; zone card overlaps the fan hub; the viewmodel rail cuts the bottom edge |
 | `04-normal-gameplay` | Datacenter bokeh LEDs, background racks | Lower 40 % of frame is a near-uniform grey deck with gold bars in black cut-outs: no weave, no silkscreen, no wear |
 | `05-intense-throttle` | Temperature colour shift and `THERMAL THROTTLE` read well | Throttle effect is mostly a horizontal tear; the world itself (shimmer, warm grade) changes little on the low path |
-| `08a` | — | ~20 s full white flood before the diorama: reads as a crash |
+| `08a` | — | Full white flood before the diorama. In the software renderer it lasted ~20 s, but that is the 3 fps clock: in the code it is ~2.3 s (2.05 → 3.3 s ramp, 1.05 s fade). Still a full-frame white flash: a photosensitivity issue |
 | `08b/08c` | The rain-street diorama is a clever "this is the frame you rendered" pay-off | Its neon style is generic; share card is a large stacked panel; the inset photo has no stated licence |
 | `c4-capture-finale-die` | Gold bond wires, die steps | Bond wires read as croquet hoops (too thick, too regular); exit is a glowing gold torus portal |
 
@@ -33,3 +33,48 @@ Caveat: every baseline frame is the **WebGL2 low path** in a software renderer. 
 
 ## Palette (unchanged from root doc)
 INTAKE cold blue-white key, icy cyan accent · BOARD green/black PCB, gold, amber activity LEDs · FINALE warm white key, rainbow die sheen, white-gold.
+
+
+---
+
+## Milestone 3 results (2026-12-19)
+
+Before/after pairs at identical cameras are in `docs/audit/visuals/` (capture-mode shots frozen with
+`__overclockCapture.seek(t)`, gameplay shots via the debug API; `tools/qa/webkit/visual-bench.json` reproduces
+every frame). All frames are the WebGL2 low path in a software renderer.
+
+| # | Issue | Change | Result seen |
+|---|---|---|---|
+| 1 | Flat foreground decks | `src/render/microSurface.js`: world-space (metres) box-projected grain texture → roughness variation (mould grain, dust specks, smudges) + faint derivative bump. Applied to moulded epoxy/nylon, ceramic, ferrite, rubber, solder mask and the shared PCB boards (kit) | Spawn connector top and street floor now read as moulded plastic / glossy mask with dust instead of a uniform sheen (`g1`, `v1`, `g0`) |
+| 2 | Viewmodel rail across the bottom | Chassis lip lowered (`LIP_Y` −0.478 → −0.506) and its rail no longer the brightest tint | The bright full-width band is now a thin sliver below the gauge (`g1`–`g3`) |
+| 3 | Unlicensed photo JPGs | Removed `die-wafer.jpg`, `pcb-macro.jpg`, `rendered-frame.jpg` (−3.7 MB). Share card and frame reveal now show **the frame the player just watched**: the in-engine diorama is captured to JPEG at the end of the reveal. Finale die uses a new procedural die-shot (`createDieShotTexture`); PCB decks back on the procedural substrate map (with a white tint so the mask colour shows instead of near-black) | `share-card-in-engine-frame.jpg`, `v5`, `v6`, `v4` |
+| 3b | Flash / photosensitivity | Finale white flood capped at 0.85 (0.3 with REDUCE FLASHING); REDUCE FLASHING now also removes the throttle tear strobe and the throttle frame-holding | code-verified; flood timing unchanged |
+| 4 | Hoop bond wires | Real wire-bond loop (ball bond, vertical neck, kink, long span, wedge bond), radius 0.072 → 0.034, 44 → 80 wires with per-wire loop-height variation, still 2 instanced draw calls | `v5`, `v6`: thinner, more technical; still a strong repeated rhythm — needs a look on the Mac |
+| 5 | No perf evidence | F3 overlay adds p50/p95/p99 over 600 frames (incl. hitches), draw calls, triangles; **F4 records 60 s** and copies a JSON summary; `window.__ocPerf()` | numbers below |
+
+### Measurements (software renderer, 1280×800, so only draw calls / triangles are meaningful)
+| Shot | Draw calls before → after | Triangles before → after |
+|---|---|---|
+| board trace dolly | 105 → 105 | 850 k → 850 k |
+| board avenue | 103 → 103 | 849 k → 848 k |
+| intake fan | 184 → 184 | 143 k → 143 k |
+| finale die climb | 98 → 98 | 133 k → 158 k (thinner bond wires have more segments) |
+| finale crown | 74 → 74 | 133 k → 157 k |
+
+The micro-surface adds one texture sample and a few ALU ops per pixel on affected materials. Its GPU cost on the
+M4 is **not measured**; press F4 in BOARD CITY on the Mac before and after toggling the commit if in doubt.
+
+### Not changed (and why)
+- Finale exit torus and halo rings: they are the goal marker; reshaping them needs gameplay readability tests in motion.
+- UI pile-up in the first second (issue 3 of the baseline list): UI work, moved to the quality milestone.
+- Lighting ratios per zone: cannot be judged on the low path; needs WebGPU screenshots from the Mac.
+
+## Visual review checklist (for you, on the Mac, WebGPU high)
+1. Title screen: is the foreground connector readable as black moulded nylon with fine texture, not grey metal?
+2. Walk BOARD CITY spawn → courtyard: do floors and chip tops show variation at 1–3 m without looking like sandpaper?
+3. Bottom edge: is the drone lip a thin sliver that never covers the temperature gauge? Do the arms feel too small?
+4. Overheat to 90 °C with REDUCE FLASHING on and off: tear/strobe only when off.
+5. FRAME COMPLETE climb: do bond wires read as thin gold wires, or still as arches?
+6. Finish the run: the share-card thumbnail and SAVE RENDERED FRAME should show the rainy street you just saw.
+7. F3 + F4 in each zone: paste the three JSON results into `docs/PERFORMANCE_BUDGET.md`.
+8. Any material that shimmers or crawls while moving (TRAA + bump interaction).

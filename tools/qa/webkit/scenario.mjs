@@ -16,6 +16,10 @@ try {
   await req('POST', `/session/${id}/url`, { url: sc.url });
   await sleep(sc.wait || 12000);
   for (const st of sc.steps) {
+    if (st.url) {
+      await req('POST', `/session/${id}/url`, { url: st.url });
+      await sleep(st.loadWait || sc.wait || 12000);
+    }
     if (st.js) {
       try { const v = await req('POST', `/session/${id}/execute/async`, { script: `const done=arguments[arguments.length-1];(async()=>{${st.js}})().then(v=>done(v===undefined?null:v),e=>done('ERR '+(e&&e.stack||e)))`, args: [] }); if (v !== null) console.log(st.shot || 'step', '->', JSON.stringify(v).slice(0, 800)); }
       catch (e) { console.log('js fail', String(e).slice(0, 300)); }

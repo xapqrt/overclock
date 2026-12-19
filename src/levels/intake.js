@@ -52,13 +52,6 @@ export default {
     const stampedFinTex = createStampedFinTexture(THREE);
     const pbtTex = createPBTPlasticTexture(THREE);
     const pcbTex = createSubstratePCBTexture(THREE, { repeatX: 2, repeatY: 2 });
-    const texLoader = new THREE.TextureLoader();
-    const pcbPhotoTex = texLoader.load('/assets/pcb-macro.jpg');
-    pcbPhotoTex.colorSpace = THREE.SRGBColorSpace;
-    pcbPhotoTex.wrapS = THREE.RepeatWrapping;
-    pcbPhotoTex.wrapT = THREE.RepeatWrapping;
-    pcbPhotoTex.repeat.set(2, 2);
-    pcbPhotoTex.anisotropy = 8;
     const thermalPadTex = createThermalPadTexture(THREE);
     const shaftTex = createLightShaftTexture(THREE);
     const fuzzTex = createDustFuzzTexture(THREE);
@@ -69,7 +62,6 @@ export default {
       chassisTex,
       stampedFinTex,
       pbtTex,
-      pcbPhotoTex,
       pcbTex.map,
       pcbTex.roughnessMap,
       thermalPadTex,
@@ -129,8 +121,8 @@ export default {
     const nickelMat = materials.heatPipe;
     const pcbDeckMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        map: pcbPhotoTex,
+        color: 0xffffff, // procedural map carries the mask colour
+        map: pcbTex.map,
         roughnessMap: pcbTex.roughnessMap,
         metalness: 0.14,
         roughness: 0.44,

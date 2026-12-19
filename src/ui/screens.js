@@ -330,9 +330,10 @@ export function createScreens(uiRoot) {
     overlay.classList.add('open');
   }
 
-  function showShareCard({ totalSeconds, peakTemp, tokensCollected, tokensTotal, deaths = 0, splits = [], onRestartRun, onRetryLevel, onTitle }) {
+  function showShareCard({ totalSeconds, peakTemp, tokensCollected, tokensTotal, deaths = 0, splits = [], frameUrl = '', costStr: costIn, onRestartRun, onRetryLevel, onTitle }) {
     const timeStr = formatTimeMs(totalSeconds);
-    const costStr = (totalSeconds * (0.70 / 2400)).toFixed(3);
+    // same figure as the reveal stamp (game.js passes it); fallback keeps old callers working
+    const costStr = costIn ?? (0.047 + totalSeconds * 0.00042).toFixed(3);
     const peakStr = `${peakTemp.toFixed(1)} °C`;
     const tokStr = `${String(tokensCollected).padStart(2, '0')}/${String(tokensTotal).padStart(2, '0')}`;
     const tokRatio = tokensTotal > 0 ? tokensCollected / tokensTotal : 0;
@@ -395,7 +396,9 @@ export function createScreens(uiRoot) {
         </div>
         <div style="display:flex;gap:16px;align-items:stretch;margin:10px 0 12px 0;flex-wrap:wrap">
           <div style="flex:0 0 260px;position:relative;border:1px solid rgba(233,230,220,0.28);overflow:hidden;background:#05080f">
-            <img src="/assets/rendered-frame.jpg" alt="Rendered frame: rainy Tokyo street at night" style="display:block;width:100%;height:146px;object-fit:cover" />
+            ${frameUrl
+              ? `<img src="${frameUrl}" alt="The frame you rendered: a rainy street at night" style="display:block;width:100%;height:146px;object-fit:cover" />`
+              : '<div style="height:146px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-dim);letter-spacing:0.1em">OUTPUT BUFFER NOT READABLE</div>'}
             <div style="position:absolute;bottom:0;left:0;right:0;padding:3px 6px;background:rgba(10,15,12,0.78);font-size:10px;color:var(--ink-dim);letter-spacing:0.08em">
               FRAME 0001 · 1920×1080 · 128 SPP
             </div>
@@ -423,7 +426,8 @@ export function createScreens(uiRoot) {
     const items = [...overlay.querySelectorAll('.oc-menu-item')];
     items[0].addEventListener('click', () => {
       const a = document.createElement('a');
-      a.href = '/assets/rendered-frame.jpg';
+      if (!frameUrl) return;
+      a.href = frameUrl;
       a.download = 'overclock-frame-0001.jpg';
       document.body.appendChild(a);
       a.click();
@@ -460,10 +464,10 @@ export function createScreens(uiRoot) {
    * Full-bleed photorealistic reveal plate for the completed frame (Ken Burns push-in + datasheet stamp).
    * @param {{ costStr: string, timeStr: string, onDone: () => void }} opts
    */
-  function showFrameReveal({ costStr, timeStr, onDone }) {
+  function showFrameReveal({ costStr, timeStr, frameUrl = '', onDone }) {
     overlay.innerHTML = `
       <div class="oc-frame-reveal" data-reveal-plate>
-        <img class="oc-frame-reveal-img" src="/assets/rendered-frame.jpg" alt="Rendered frame output" />
+        ${frameUrl ? `<img class="oc-frame-reveal-img" src="${frameUrl}" alt="The frame you rendered" />` : ''}
         <div class="oc-frame-reveal-rain"></div>
         <div class="oc-frame-reveal-stamp">
           <div>OUTPUT BUFFER // FRAME 0001 · 1920×1080 · 128 SPP · T ${timeStr} · $${costStr}</div>

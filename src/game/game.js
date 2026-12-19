@@ -126,6 +126,7 @@ export async function startGame(ctx) {
   let settings = loadSettings();
   if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
   player.applySettings(settings);
+  ctx.setReduceFlashing?.(settings.reduceFlashing);
 
   /** @type {'loading'|'title'|'playing'|'paused'|'photo'|'upgrade'|'transitioning'|'share'} */
   let state = 'loading';
@@ -345,6 +346,7 @@ export async function startGame(ctx) {
     saveSettings(settings);
     if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
     player.applySettings(settings);
+    ctx.setReduceFlashing?.(settings.reduceFlashing);
   }
 
   function disposeLevelEntities() {
@@ -635,6 +637,17 @@ export async function startGame(ctx) {
       } catch {
         // Proceed even if reveal throws
       }
+      // The share image is the frame the player just watched being rendered: grab the in-engine diorama
+      // (replaces the unlicensed rendered-frame.jpg). Rendering and reading back in the same task keeps the
+      // WebGPU/WebGL drawing buffer valid.
+      let frameUrl = '';
+      try {
+        ctx.render();
+        frameUrl = ctx.renderer.domElement.toDataURL('image/jpeg', 0.92);
+        if (frameUrl.length < 2000) frameUrl = '';
+      } catch {
+        frameUrl = '';
+      }
       ctx.bus.emit('reveal:end', {});
       ctx.bus.emit('narrator:hide');
       state = 'share';
@@ -648,6 +661,7 @@ export async function startGame(ctx) {
       screens.showFrameReveal({
         costStr,
         timeStr,
+        frameUrl,
         onDone: () => {
           screens.showShareCard({
             totalSeconds: runTime,
@@ -656,6 +670,8 @@ export async function startGame(ctx) {
             tokensTotal: totals.total,
             deaths: deathCount,
             splits: runSplits,
+            frameUrl,
+            costStr,
             onRestartRun: () => startFromLevel(0),
             onRetryLevel: () => retryCurrentLevel(),
             onTitle: () => openTitleScreen(),
@@ -895,7 +911,7 @@ export async function startGame(ctx) {
         tokensTotal: runTokenStats.get(levelIndex)?.total ?? 0,
         dashRatio: player.dashCooldownRatio,
       });
-      if (pres.shouldRender) ctx.render();
+      if (pres.shouldRender || settings.reduceFlashing) ctx.render();
       return;
     }
 
@@ -1110,7 +1126,7 @@ export async function startGame(ctx) {
     }
 
     // Presentation stutter when throttled (>= 90°C)
-    if (pres.shouldRender) {
+    if (pres.shouldRender || settings.reduceFlashing) {
       ctx.render();
     }
   });
