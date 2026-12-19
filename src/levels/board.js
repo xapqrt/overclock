@@ -200,20 +200,17 @@ const boardLevel = {
       kit.bake({ src: grp, target: grp });
       grp.position.set(x, top - h / 2, z);
       root.add(grp);
-      // Driven as a gravity-free dynamic body: the player controller stands on (and is carried by) dynamic / velocity
-      // bodies but is blocked when walking on kinematic ones, so the carrier follows its path by velocity.
-      const body = world.createRigidBody(
-        RAPIER.RigidBodyDesc.dynamic().setTranslation(x, top - h / 2, z).setGravityScale(0).lockRotations().setCanSleep(false).setLinearDamping(0),
-      );
-      world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setFriction(0.9).setDensity(2), body);
+      // Kinematic carrier: the player controller carries riders along the queued pose (prePhysicsStep) and keeps
+      // them in its frame through jumps, so a kinematic body gives exact, drift-free riding.
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, top - h / 2, z));
+      world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setFriction(0.9), body);
       bodies.push(body);
       const baseY = top - h / 2;
       return {
-        setPose(nx, nz, vx = 0, vz = 0) {
+        setPose(nx, nz) {
           grp.position.x = nx;
           grp.position.z = nz;
-          const c = body.translation();
-          body.setLinvel({ x: vx + (nx - c.x) * 12, y: (baseY - c.y) * 12, z: vz + (nz - c.z) * 12 }, true);
+          body.setNextKinematicTranslation({ x: nx, y: baseY, z: nz });
         },
       };
     }
@@ -470,9 +467,9 @@ const boardLevel = {
     // 3. HANDLE
     // ================================================================
     function update(dt, t) {
-      ferry1.setPose(0, 16 + Math.sin(t * 0.65) * 8.5, 0, Math.cos(t * 0.65) * 8.5 * 0.65);
-      ferry2.setPose(Math.sin(t * 0.85) * 3.8, -56, Math.cos(t * 0.85) * 3.8 * 0.85, 0);
-      ferry3.setPose(0, -82 + Math.cos(t * 0.75) * 8.2, 0, -Math.sin(t * 0.75) * 8.2 * 0.75);
+      ferry1.setPose(0, 16 + Math.sin(t * 0.65) * 8.5);
+      ferry2.setPose(Math.sin(t * 0.85) * 3.8, -56);
+      ferry3.setPose(0, -82 + Math.cos(t * 0.75) * 8.2);
       motes.update(t);
       backdrop.update?.(dt, t);
     }

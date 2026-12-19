@@ -169,5 +169,51 @@ for (const k of ['static', 'kin-still', 'kin-translate']) walkTest(k);
   check('run + jump off kinematic platform onto static ground', landedStatic, `x=${env.player.position.x.toFixed(2)} y=${env.player.position.y.toFixed(2)}`);
 }
 
+
+// Board ferry: kinematic carrier sliding 8.5 m back and forth (board.js ferry1). Stand 10 s, then jump in place.
+{
+  const env = setup();
+  const h = 0.7, baseY = -h / 2;
+  const body = kinBox(env.world, 0, baseY, 16, 2.3, h / 2, 2.3);
+  const lvl = (t) => body.setNextKinematicTranslation({ x: 0, y: baseY, z: 16 + Math.sin(t * 0.65) * 8.5 });
+  env.player.teleport({ x: 0, y: 0.62 + 0.05, z: 16 });
+  let t = 0, maxDrift = 0, rel0 = null, fell = false;
+  for (let i = 0; i < 600; i++) {
+    t += DT; tick(env, lvl, t);
+    const bz = body.translation().z;
+    if (i === 30) rel0 = env.player.position.z - bz;
+    if (i > 30) maxDrift = Math.max(maxDrift, Math.abs(env.player.position.z - bz - rel0));
+    if (env.player.position.y < -1) fell = true;
+  }
+  check('stand on board ferry 10 s (drift)', !fell && maxDrift < 0.02, `maxDrift=${maxDrift.toFixed(4)} m`);
+  env.input.s.jumpBuf = true; env.input.s.jumpHeld = true;
+  let air = 0, landed = false;
+  for (let i = 0; i < 240; i++) {
+    t += DT; tick(env, lvl, t); env.input.s.jumpBuf = false;
+    if (!env.player.grounded) air++;
+    if (air > 5 && env.player.grounded) { landed = true; break; }
+  }
+  const d = Math.abs(env.player.position.z - body.translation().z - rel0);
+  check('jump in place on board ferry lands back on it', landed && d < 0.3, `air=${air} offset=${d.toFixed(3)}`);
+}
+
+// Walk off a moving kinematic platform: leaves with the platform's momentum, does not snap back.
+{
+  const env = setup();
+  const body = kinBox(env.world, 0, 0, 0, 2, 0.2, 2);
+  const lvl = (t) => body.setNextKinematicTranslation({ x: t * 3, y: 0, z: 0 }); // 3 m/s along +x
+  env.player.teleport({ x: 0, y: 0.9, z: 0 }, Math.PI); // forward = +z
+  let t = 0;
+  for (let i = 0; i < 30; i++) { t += DT; tick(env, lvl, t); }
+  env.input.s.forward = 1;
+  let leftAt = -1, vx = 0;
+  for (let i = 0; i < 120; i++) {
+    t += DT; tick(env, lvl, t);
+    if (leftAt < 0 && !env.player.grounded) { leftAt = i; env.input.s.forward = 0; } // let go of the stick
+    if (leftAt >= 0 && i === leftAt + 4) vx = env.player.velocity.x;
+  }
+  check('walk off moving platform keeps its momentum', leftAt >= 0 && vx > 2.5 && vx < 3.5 && env.player.position.z > 3, `vx=${vx.toFixed(2)} z=${env.player.position.z.toFixed(2)}`);
+}
+
 console.log(failed ? `\n${failed} FAILED` : '\nALL PASS');
 process.exit(failed ? 1 : 0);

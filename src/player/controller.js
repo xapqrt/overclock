@@ -75,6 +75,17 @@ export function createPlayerController(ctx, input, sfx) {
   const relPlatformPos = new THREE.Vector3();
   const platformCarry = new THREE.Vector3();
   const platformVel = new THREE.Vector3();
+  // Air carry: after jumping / stepping off a kinematic platform the player keeps riding the platform's horizontal
+  // frame (translation + rotation) while it is still under them, so a jump on a spinning or sliding platform lands
+  // back where it took off (Mario Galaxy style). Once the platform is no longer below, its point velocity is
+  // converted into ordinary momentum.
+  /** @type {any} */
+  let airBody = null;
+  let airTimer = 0;
+  const AIR_CARRY_MAX = 2.2;
+  const AIR_CARRY_PROBE = 9;
+  const releaseVel = new THREE.Vector3();
+  let lastDt = 1 / 60;
 
   // Camera FX state
   let bobPhase = 0;
@@ -170,6 +181,8 @@ export function createPlayerController(ctx, input, sfx) {
     bitflipTimer = 0;
     airJumpsLeft = maxAirJumps;
     groundBody = null;
+    airBody = null;
+    airTimer = 0;
     platformCarry.set(0, 0, 0);
     platformVel.set(0, 0, 0);
     landDip = 0;
@@ -223,6 +236,7 @@ export function createPlayerController(ctx, input, sfx) {
     dashTimer = 0;
     groundPounding = false;
     grounded = false;
+    airBody = null;
     triggerShake(0.1, 0.22);
   }
 
@@ -232,23 +246,58 @@ export function createPlayerController(ctx, input, sfx) {
    * platform origin) here: the step then moves the player's collider together with the platform and
    * the character controller never sees the platform sliding into the capsule.
    */
-  function prePhysicsStep() {
-    platformCarry.set(0, 0, 0);
-    if (!grounded || !groundBody || groundBody.bodyType() !== KIN_POS) return;
-    const t = groundBody.translation();
-    const r = groundBody.rotation();
-    const nt = groundBody.nextTranslation();
-    const nr = groundBody.nextRotation();
+  /** Displacement this step of the player point riding `body` (a kinematic position body). */
+  function computeCarry(body, out) {
+    const t = body.translation();
+    const r = body.rotation();
+    const nt = body.nextTranslation();
+    const nr = body.nextRotation();
     platformRot.set(r.x, r.y, r.z, r.w);
     nextPlatformRot.set(nr.x, nr.y, nr.z, nr.w);
-    if (platformRot.lengthSq() < 0.0001 || nextPlatformRot.lengthSq() < 0.0001) return;
+    if (platformRot.lengthSq() < 0.0001 || nextPlatformRot.lengthSq() < 0.0001) return false;
     deltaPlatformRot.copy(nextPlatformRot.normalize()).multiply(platformRot.normalize().invert());
     relPlatformPos.set(pos.x - t.x, pos.y - t.y, pos.z - t.z).applyQuaternion(deltaPlatformRot);
     const cx = nt.x + relPlatformPos.x - pos.x;
     const cy = nt.y + relPlatformPos.y - pos.y;
     const cz = nt.z + relPlatformPos.z - pos.z;
-    if (!Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz)) return;
-    platformCarry.set(cx, cy, cz);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(cz)) return false;
+    out.set(cx, cy, cz);
+    return true;
+  }
+
+  function airBodyBelow(body) {
+    const ray = new RAPIER.Ray({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: -1, z: 0 });
+    const hit = world.castRay(ray, AIR_CARRY_PROBE, true, undefined, undefined, collider, rigidBody,
+      (c) => c.parent?.()?.handle === body.handle);
+    return Boolean(hit);
+  }
+
+  function releaseAirBody() {
+    if (!airBody) return;
+    if (airBody.bodyType() === KIN_POS && computeCarry(airBody, releaseVel)) {
+      releaseVel.divideScalar(lastDt);
+      vel.x += releaseVel.x;
+      vel.z += releaseVel.z;
+    }
+    airBody = null;
+    airTimer = 0;
+  }
+
+  function prePhysicsStep() {
+    platformCarry.set(0, 0, 0);
+    if (grounded) {
+      airBody = null;
+      if (!groundBody || groundBody.bodyType() !== KIN_POS) return;
+      if (!computeCarry(groundBody, platformCarry)) return;
+    } else {
+      if (!airBody) return;
+      if (airBody.bodyType() !== KIN_POS || airTimer > AIR_CARRY_MAX || dashTimer > 0 || !airBodyBelow(airBody)) {
+        releaseAirBody();
+        return;
+      }
+      if (!computeCarry(airBody, platformCarry)) return;
+      platformCarry.y = 0; // vertical motion stays the player's own while airborne
+    }
     pos.add(platformCarry);
     rigidBody.setTranslation({ x: pos.x, y: pos.y, z: pos.z }, true);
   }
@@ -260,6 +309,8 @@ export function createPlayerController(ctx, input, sfx) {
    */
   function fixedUpdate(dt, env = {}) {
     const safeDt = Number.isFinite(dt) && dt > 0 ? dt : 1 / 60;
+    lastDt = safeDt;
+    if (airBody) airTimer += safeDt;
     const slowFactor = Number.isFinite(env.slowFactor) ? env.slowFactor : 1;
     let hitstop = 0;
     let dashStarted = false;
@@ -291,8 +342,10 @@ export function createPlayerController(ctx, input, sfx) {
         platformVel.set(0, 0, 0);
       }
     } else if (!grounded && wasGrounded) {
-      vel.x += platformVel.x;
-      vel.z += platformVel.z;
+      if (!airBody) {
+        vel.x += platformVel.x;
+        vel.z += platformVel.z;
+      }
       platformVel.set(0, 0, 0);
     } else {
       platformVel.set(0, 0, 0);
@@ -435,9 +488,15 @@ export function createPlayerController(ctx, input, sfx) {
         if (input.consumeJumpBuffer()) {
           vel.y = JUMP_V1;
           if (grounded) {
-            // Leave the platform with its horizontal momentum (vel is platform-relative while grounded)
-            vel.x += platformVel.x;
-            vel.z += platformVel.z;
+            if (groundBody && groundBody.bodyType() === KIN_POS) {
+              // Keep riding the platform's frame in the air (see airBody); a rising platform adds lift.
+              airBody = groundBody;
+              airTimer = 0;
+            } else {
+              // Leave the platform with its horizontal momentum (vel is platform-relative while grounded)
+              vel.x += platformVel.x;
+              vel.z += platformVel.z;
+            }
             if (platformVel.y > 0) vel.y += Math.min(4, platformVel.y);
           }
           grounded = false;
@@ -529,7 +588,23 @@ export function createPlayerController(ctx, input, sfx) {
         }
       }
     }
+    if (grounded && !nextGroundBody) {
+      // Snap-to-ground and resting contact can report grounded with no collision this step (often at a
+      // platform's edge). Probe straight down so a moving platform keeps carrying the player there.
+      const ray = new RAPIER.Ray({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: -1, z: 0 });
+      const hit = world.castRay(ray, CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS + 0.3, true, undefined, undefined, collider, rigidBody);
+      nextGroundBody = hit ? hit.collider?.parent?.() || null : groundBody;
+    }
+    const prevGroundBody = groundBody;
     groundBody = grounded ? nextGroundBody : null;
+    if (grounded) {
+      airBody = null;
+    } else if (wasGrounded && !airBody && prevGroundBody && prevGroundBody.bodyType() === KIN_POS) {
+      // Walked off the edge: the probe in prePhysicsStep releases it next step with the platform's momentum.
+      airBody = prevGroundBody;
+      airTimer = 0;
+      platformVel.set(0, 0, 0); // momentum is handed over by releaseAirBody(), not added twice
+    }
 
     if (hitCeiling) {
       vel.y = Math.min(0, vel.y);
