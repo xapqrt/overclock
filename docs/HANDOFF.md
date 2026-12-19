@@ -10,7 +10,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. F
 | `610fa4d` | Game feel 2–5 | `tuning.js`, `bindings.js`, `input.js`, `controller.js`, `game.js`, `settings.js`, `screens.js`, `tuningPanel.js` |
 | `d258375` | Visuals | `microSurface.js`, kit mats/core, viewmodel, finale/intake textures, renderer (flood cap, F3/F4), share card |
 | `27b41cb` | Audio | `sfx.js`, `samples.js`, settings volume rows, game.js wiring |
-| (this) | Quality review | loading/compile, BOM camera, narrator timing, controls screen, credits, fonts, styles |
+| `e81cb5c` | Quality review | loading/compile, BOM camera, narrator timing, controls screen, credits, fonts, styles |
 
 ## Run / test
 ```bash
