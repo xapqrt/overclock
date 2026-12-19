@@ -1,0 +1,14 @@
+{"url":"http://127.0.0.1:4180/","wait":14000,"steps":[
+ {"wait":500,"shot":"01-menu"},
+ {"js":"document.querySelector('[data-act=settings]').click()","wait":1200,"shot":"02-settings"},
+ {"js":"const it=[...document.querySelectorAll('.oc-menu-item')];it[it.length-1].click();await window.__overclock.startLevel('intake');return window.__overclock.getState().state","wait":1800,"shot":"03-initial"},
+ {"wait":4000,"shot":"03b-initial-4s"},
+ {"js":"await window.__overclock.startLevel('board');return window.__ocRender.debug()","wait":5500,"shot":"04-normal"},
+ {"js":"window.__overclock.setHeat(96);return window.__overclock.getState().temp","wait":1500,"shot":"05-intense"},
+ {"js":"window.__overclock.setHeat(100)","wait":250,"shot":"06-failure-shutdown"},
+ {"wait":1200,"shot":"06b-after-reboot"},
+ {"js":"window.__overclock.pause();return window.__overclock.getState().state","wait":1200,"shot":"07-pause"},
+ {"js":"window.__overclock.resume();await window.__overclock.startLevel('finale');await new Promise(r=>setTimeout(r,4000));const e=window.__overclock.getState().exit;window.__overclock.teleport(e.x,e.y+0.5,e.z);return e","wait":3000,"shot":"08-completion-reveal"},
+ {"wait":5000,"shot":"08b-completion-later"},
+ {"wait":5000,"shot":"08c-completion-share"}
+]}
