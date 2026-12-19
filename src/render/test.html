@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OVERCLOCK — render test bench</title>
+  <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}
+  #info{position:fixed;right:16px;bottom:12px;font:11px/1.4 ui-monospace,monospace;color:#E9E6DC;text-shadow:0 1px 2px #000a;white-space:pre;pointer-events:none}</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="info"></div>
+  <!-- params: ?zone=intake|board|finale  ?q=low  ?noguard  ?nan=1  ?inf=1  ?heat=0..1  ?dash=0..1  ?cam=0..3 -->
+  <script type="module" src="/src/render/test.js"></script>
+</body>
+</html>

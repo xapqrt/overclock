@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OVERCLOCK // NARRATOR TEST BENCH</title>
+    <style>
+      :root {
+        --bg: #0a0f0c;
+        --panel: #0f1612;
+        --line: #233028;
+        --ink: #e9e6dc;
+        --dim: #8d8a80;
+        --copper: #c9773a;
+        --gold: #d8ae4e;
+        --amber: #ffb020;
+        --therm: #ff3b2f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.45;
+        min-height: 100%;
+      }
+
+      /* Fake world behind the log so the panel is judged in situ. */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(180deg, #060907 0%, #0a0f0c 55%, #050705 100%),
+          repeating-linear-gradient(90deg, transparent 0 63px, rgba(233, 230, 220, 0.03) 63px 64px);
+      }
+
+      #ui {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 1;
+        margin-left: 520px;
+        max-width: 800px;
+        padding: 24px 24px 64px;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 12px;
+        margin-bottom: 20px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+
+      .sub {
+        color: var(--dim);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-top: 4px;
+      }
+
+      .status {
+        text-align: right;
+        font-size: 11px;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status strong {
+        color: var(--ink);
+      }
+
+      section {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        padding: 14px 16px 16px;
+        margin-bottom: 14px;
+      }
+
+      h2 {
+        margin: 0 0 12px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--copper);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      h2 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      button {
+        appearance: none;
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        padding: 7px 12px;
+        font-family: inherit;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-radius: 0;
+        transition: background 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+      }
+
+      button:hover {
+        border-color: var(--copper);
+      }
+
+      button:focus-visible {
+        outline: 1px solid var(--copper);
+        outline-offset: 2px;
+      }
+
+      button.warn {
+        border-color: #5b2522;
+        color: var(--therm);
+      }
+
+      button.warn:hover {
+        border-color: var(--therm);
+      }
+
+      button.gold {
+        border-color: #5b4a22;
+        color: var(--gold);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      th {
+        text-align: left;
+        color: var(--dim);
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 4px 8px 6px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      td {
+        padding: 4px 8px;
+        border-bottom: 1px solid rgba(35, 48, 40, 0.6);
+        vertical-align: top;
+      }
+
+      td.k {
+        color: var(--copper);
+        white-space: nowrap;
+      }
+
+      td.bad {
+        color: var(--therm);
+      }
+
+      td.ok {
+        color: var(--dim);
+      }
+
+      .readout {
+        margin-top: 10px;
+        font-size: 11px;
+        color: var(--dim);
+      }
+
+      @media (max-width: 1080px) {
+        .wrap {
+          margin-left: 0;
+          max-width: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="ui"></div>
+
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>OVERCLOCK // Narrator Test Bench</h1>
+          <div class="sub">AGENT/7B terminal log · bus-driven · 45 chars/s · cooldown 6 s</div>
+        </div>
+        <div class="status">
+          <div>VOICE: <strong id="voice-state">OFF</strong> · KEY: <strong>V</strong></div>
+          <div>LINES VISIBLE: <strong id="line-count">0</strong>/3 · TYPING: <strong id="typing-state">NO</strong></div>
+        </div>
+      </header>
+
+      <section>
+        <h2>Bus events <span>emit through a fake ctx.bus</span></h2>
+
+        <div class="btn-row" style="margin-bottom: 8px">
+          <button data-key="level-start-intake">level:start · intake</button>
+          <button data-key="level-start-board">level:start · board</button>
+          <button data-key="level-start-finale">level:start · finale</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 8px">
+          <button class="gold" data-key="token-1">token 1 (first)</button>
+          <button class="gold" data-key="token-5">token 5</button>
+          <button class="gold" data-key="token-10">token 10</button>
+          <button class="gold" data-key="token-11">token 11 (no line)</button>
+          <button data-key="token-burst">burst tokens 1→12 (cooldown)</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 8px">
+          <button data-key="checkpoint">checkpoint</button>
+          <button data-key="checkpoint-spam">spam checkpoint ×6 (cooldown)</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 8px">
+          <button class="warn" data-key="death-fall">death · fall</button>
+          <button class="warn" data-key="death-shutdown">death · shutdown</button>
+          <button class="warn" data-key="death-enemy">death · enemy</button>
+          <button class="warn" data-key="death-hazard">death · hazard</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 8px">
+          <button class="warn" data-key="throttle">throttle:start</button>
+          <button data-key="event-fan">event:start · FAN SURGE</button>
+          <button data-key="event-brownout">event:start · BROWNOUT</button>
+          <button data-key="event-thermal">event:start · THERMAL RUNAWAY</button>
+        </div>
+
+        <div class="btn-row" style="margin-bottom: 8px">
+          <button data-key="reveal">reveal:start</button>
+          <button data-key="level-complete-intake">level:complete · intake</button>
+          <button data-key="level-complete-board">level:complete · board</button>
+          <button data-key="level-complete-finale">level:complete · finale</button>
+        </div>
+
+        <div class="btn-row">
+          <button data-key="voice">toggle voice (V)</button>
+          <button data-key="three-critical">sequence · 3 critical lines</button>
+          <button data-key="clear">dispose + restart</button>
+        </div>
+
+        <div class="readout">
+          Cooldown: non-critical lines wait 6 s after the previous line finishes; critical lines
+          (level start/complete, death, throttle, set piece, reveal) jump the queue.
+        </div>
+      </section>
+
+      <section>
+        <h2>Story banks <span>src/game/story.js — 3–6 variants each</span></h2>
+        <table id="banks">
+          <thead>
+            <tr>
+              <th style="width: 46%">bank</th>
+              <th style="width: 12%">variants</th>
+              <th>zones / scopes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="readout" id="banks-summary"></div>
+      </section>
+    </div>
+
+    <script type="module">
+      import { injectUIStyles } from './styles.js';
+      import { createBus } from '../core/bus.js';
+      import { startNarrator } from './narrator.js';
+      import { STORY } from '../game/story.js';
+
+      injectUIStyles();
+
+      const uiRoot = document.getElementById('ui');
+      const voiceStateEl = document.getElementById('voice-state');
+      const lineCountEl = document.getElementById('line-count');
+      const typingStateEl = document.getElementById('typing-state');
+
+      /** Fresh fake ctx: the narrator may only touch ui + bus. */
+      let bus = createBus();
+      let narrator = startNarrator({ ui: uiRoot, bus });
+
+      const emit = (event, data) => bus.emit(event, data);
+
+      const ACTIONS = {
+        'level-start-intake': () => emit('level:start', { id: 'intake', title: 'INTAKE' }),
+        'level-start-board': () => emit('level:start', { id: 'board', title: 'BOARD CITY' }),
+        'level-start-finale': () => emit('level:start', { id: 'finale', title: 'FRAME COMPLETE' }),
+
+        'token-1': () => emit('token', { count: 1, total: 12 }),
+        'token-5': () => emit('token', { count: 5, total: 12 }),
+        'token-10': () => emit('token', { count: 10, total: 12 }),
+        'token-11': () => emit('token', { count: 11, total: 12 }),
+        'token-burst': () => {
+          let n = 0;
+          const id = setInterval(() => {
+            n += 1;
+            emit('token', { count: n, total: 12 });
+            if (n >= 12) clearInterval(id);
+          }, 120);
+        },
+
+        checkpoint: () => emit('checkpoint', { index: 1 }),
+        'checkpoint-spam': () => {
+          let n = 0;
+          const id = setInterval(() => {
+            n += 1;
+            emit('checkpoint', { index: n });
+            if (n >= 6) clearInterval(id);
+          }, 300);
+        },
+
+        'death-fall': () => emit('player:death', { cause: 'fall' }),
+        'death-shutdown': () => emit('player:death', { cause: 'shutdown' }),
+        'death-enemy': () => emit('player:death', { cause: 'enemy' }),
+        'death-hazard': () => emit('player:death', { cause: 'hazard' }),
+
+        throttle: () => emit('throttle:start', {}),
+        'event-fan': () => emit('event:start', { name: 'FAN SURGE' }),
+        'event-brownout': () => emit('event:start', { name: 'BROWNOUT' }),
+        'event-thermal': () => emit('event:start', { name: 'THERMAL RUNAWAY' }),
+
+        reveal: () => emit('reveal:start', {}),
+        'level-complete-intake': () => emit('level:complete', { id: 'intake', time: 41.2 }),
+        'level-complete-board': () => emit('level:complete', { id: 'board', time: 96.8 }),
+        'level-complete-finale': () => emit('level:complete', { id: 'finale', time: 161.093 }),
+
+        voice: () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' })),
+        'three-critical': () => {
+          emit('level:start', { id: 'intake', title: 'INTAKE' });
+          setTimeout(() => emit('throttle:start', {}), 1600);
+          setTimeout(() => emit('event:start', { name: 'BROWNOUT' }), 3200);
+        },
+        clear: () => {
+          narrator.dispose();
+          bus = createBus();
+          narrator = startNarrator({ ui: uiRoot, bus });
+          wireButtons();
+        },
+      };
+
+      function wireButtons() {
+        document.querySelectorAll('[data-key]').forEach((btn) => {
+          btn.onclick = () => ACTIONS[btn.dataset.key]?.();
+        });
+      }
+      wireButtons();
+
+      // ------------------------------------------------------------- bank table
+      const tbody = document.querySelector('#banks tbody');
+      let total = 0;
+      let minV = Infinity;
+      let maxV = 0;
+      let bad = 0;
+      const rows = [];
+      for (const [event, bank] of Object.entries(STORY)) {
+        if (Array.isArray(bank)) {
+          const n = bank.length;
+          rows.push([event, n, 'all zones', n >= 3 && n <= 6]);
+        } else {
+          const scopes = Object.keys(bank);
+          const counts = scopes.map((s) => bank[s].length);
+          const n = counts.reduce((a, b) => a + b, 0);
+          rows.push([`${event} (${scopes.join(', ')})`, counts.join(' / '), scopes.join(', '), counts.every((c) => c >= 3 && c <= 6)]);
+        }
+        const nums = Array.isArray(bank) ? [bank.length] : Object.values(bank).map((v) => v.length);
+        for (const c of nums) {
+          total += 1;
+          minV = Math.min(minV, c);
+          maxV = Math.max(maxV, c);
+          if (c < 3 || c > 6) bad += 1;
+        }
+      }
+      for (const [key, n, scopes, ok] of rows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="k">${key}</td><td class="${ok ? 'ok' : 'bad'}">${n}</td><td class="ok">${scopes}</td>`;
+        tbody.appendChild(tr);
+      }
+      document.getElementById('banks-summary').textContent =
+        `${total} banks · variants per bank ${minV}–${maxV} · out of range: ${bad}`;
+
+      // ------------------------------------------------------- panel readouts
+      setInterval(() => {
+        const panel = document.querySelector('.oc-narrator');
+        lineCountEl.textContent = panel ? String(panel.querySelectorAll('.oc-narrator-line').length) : '0';
+        typingStateEl.textContent = document.querySelector('.oc-narrator-caret') ? 'YES' : 'NO';
+        let voice = 'OFF';
+        try {
+          voice = localStorage.getItem('overclock_narrator_voice') === '1' ? 'ON' : 'OFF';
+        } catch {
+          voice = '?';
+        }
+        voiceStateEl.textContent = voice;
+      }, 200);
+
+      window.__narratorTest = {
+        emit,
+        getVoice: () => voiceStateEl.textContent,
+        restart: () => ACTIONS.clear(),
+      };
+    </script>
+  </body>
+</html>

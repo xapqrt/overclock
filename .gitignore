@@ -1,0 +1,5 @@
+node_modules/
+dist/
+tools/qa/node_modules/
+tools/qa/out/
+tools/qa/out-gameplay/

@@ -1,0 +1,113 @@
+import * as THREE from 'three/webgpu';
+import { attribute, time, uv, fract, smoothstep, float, vec3, mix, step, sin, exp, positionView, positionWorld, texture } from 'three/tsl';
+import { createChipAtlas, createSilkAtlas, createSleeveAtlas, createMaskTexture, createStripTexture, createDieTexture, createBrushedTexture } from './atlas.js';
+
+/**
+ * Materials owned by the kit. Shared materials from render/materials.js are used where they exist;
+ * these cover things the shared set does not (atlas-textured parts, solder-mask, LEDs, the die).
+ * Every material / texture is registered with `track` so the level can free them.
+ *
+ * Art direction v2 (ART_DIRECTION.md): real hardware photographed. Matte black epoxy, glossy solder mask,
+ * gold ENIG pads, tiny diegetic status LEDs. No neon, no windows, no glowing roads.
+ */
+export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {}) {
+  const chipAtlas = createChipAtlas(8);
+  const silkAtlas = createSilkAtlas();
+  const sleeveAtlas = createSleeveAtlas();
+  const maskTex = createMaskTexture();
+  const stripTex = createStripTexture();
+  const dieTex = createDieTexture();
+  const brushTex = createBrushedTexture();
+  [chipAtlas.texture, sleeveAtlas.texture, maskTex, stripTex, dieTex, brushTex].forEach((t) => track.tex(t));
+  track.dispose(() => silkAtlas.dispose());
+
+  const std = (opts) => track.mat(new THREE.MeshStandardMaterial({ vertexColors: true, ...opts }));
+
+  // fog attenuation so distant emissives (LEDs) fade with the haze instead of blooming through it
+  const fogAtt = exp(positionView.z.mul(positionView.z).mul(-fogDensity * fogDensity));
+
+  const mats = {
+    // matte black epoxy (chips), ceramic (SMD), ferrite, rubber
+    mold: std({ color: 0x17191e, roughness: 0.56, metalness: 0.1 }),
+    ceramic: std({ color: 0x1b1d21, roughness: 0.6, metalness: 0.08 }),
+    tan: std({ color: 0x6b4c28, roughness: 0.5, metalness: 0.15 }),
+    ferrite: std({ color: 0x3a3c42, roughness: 0.46, metalness: 0.45 }),
+    rubber: std({ color: 0x0c0d10, roughness: 0.82, metalness: 0.0 }),
+    chipTop: std({
+      map: chipAtlas.texture,
+      roughness: 0.5,
+      metalness: 0.15,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+    silk: std({
+      map: silkAtlas.texture,
+      alphaTest: 0.38,
+      roughness: 0.7,
+      metalness: 0.0,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    }),
+    ink: std({ color: 0xe8e4d6, roughness: 0.75, metalness: 0.0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    alu: std({ color: 0xc9d0d6, map: brushTex, roughnessMap: brushTex, roughness: 0.5, metalness: 0.92 }),
+    sleeve: std({ map: sleeveAtlas.texture, roughness: 0.3, metalness: 0.12 }),
+    // glossy solder mask: street floor + raised "under-mask" traces
+    mask: std({ color: 0xc0d2c4, map: maskTex, roughness: 0.46, metalness: 0.1, ...(env ? { envMap: env, envMapIntensity: 0.38 } : {}) }),
+    maskTrace: std({ color: 0x0a2a1f, roughness: 0.34, metalness: 0.25, ...(env ? { envMap: env, envMapIntensity: 0.4 } : {}) }),
+    hole: track.mat(new THREE.MeshBasicMaterial({ color: 0x020304 })),
+    lint: std({ color: 0x8b8a84, roughness: 0.95, metalness: 0.0 }),
+  };
+
+  // --- the die: mirror silicon with a thin-film rainbow sheen and a very faint shimmer ---
+  {
+    const m = track.mat(
+      new THREE.MeshPhysicalNodeMaterial({
+        color: 0x8e9bb8,
+        map: dieTex,
+        metalness: 1.0,
+        roughness: 0.2,
+        iridescence: 0.6,
+        iridescenceIOR: 1.85,
+        iridescenceThicknessMinimum: 220,
+        iridescenceThicknessMaximum: 560,
+      }),
+    );
+    const band = smoothstep(float(0.7), float(1.0), sin(positionWorld.y.mul(0.35).add(positionWorld.x.mul(0.2)).sub(time.mul(0.45))).mul(0.5).add(0.5));
+    // die-shot structure shows faintly, with a slow activity shimmer travelling across it
+    m.emissiveNode = texture(dieTex).rgb.mul(vec3(0.45, 0.7, 1.0)).mul(float(0.34).add(band.mul(0.4)));
+    mats.die = m;
+  }
+
+  // --- the route trace: an exposed copper test strip with a faint travelling glow (gameplay readability) ---
+  {
+    const m = track.mat(new THREE.MeshStandardNodeMaterial({ color: 0x5a3a1c, metalness: 0.95, roughness: 0.28 }));
+    m.vertexColors = true;
+    const pulse = attribute('aPulse', 'vec2');
+    const tint = attribute('color', 'vec3');
+    const period = float(11.0);
+    const ph = fract(uv().x.div(period).sub(time.mul(pulse.y).div(period)).add(pulse.x));
+    const head = smoothstep(0.7, 1.0, ph);
+    const glow = float(0.12).add(head.mul(head).mul(1.9));
+    m.emissiveNode = tint.mul(glow).mul(fogAtt);
+    mats.trace = m;
+  }
+
+  // --- status LEDs: tiny emissive parts, optionally blinking (aPulse = phase, rate Hz; rate 0 = steady) ---
+  const ledMat = (rgb, intensity) => {
+    const m = track.mat(new THREE.MeshStandardNodeMaterial({ color: 0x0a0a0a, roughness: 0.25, metalness: 0.0 }));
+    const p = attribute('aPulse', 'vec2');
+    const on = step(float(0.5), fract(time.mul(p.y).add(p.x)));
+    const blink = mix(float(1.0), float(0.18).add(on.mul(0.82)), step(float(0.01), p.y));
+    m.emissiveNode = vec3(...rgb).mul(blink).mul(intensity).mul(fogAtt);
+    return m;
+  };
+  mats.ledGreen = ledMat([0.12, 1.0, 0.35], 3.4);
+  mats.ledAmber = ledMat([1.0, 0.55, 0.08], 3.4);
+  mats.ledRed = ledMat([1.0, 0.1, 0.06], 3.8);
+  mats.ledCyan = ledMat([0.35, 0.9, 1.0], 3.0);
+
+  return { mats, atlases: { chip: chipAtlas, silk: silkAtlas, sleeve: sleeveAtlas }, stripTex, fogAtt };
+}
+

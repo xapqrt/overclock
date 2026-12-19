@@ -1,0 +1,23 @@
+// Integration entry. Owned by the lead (Claude). Keep thin.
+import * as THREE from 'three/webgpu';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { createRenderer } from './render/renderer.js';
+import { startGame } from './game/game.js';
+import { createBus } from './core/bus.js';
+import { startNarrator } from './ui/narrator.js';
+
+await RAPIER.init();
+const canvas = document.getElementById('c');
+const ui = document.getElementById('ui');
+const gfx = await createRenderer(canvas);
+const world = new RAPIER.World({ x: 0, y: -24, z: 0 });
+
+/** @type {import('./core/contracts.js').GameContext} */
+const ctx = { THREE, RAPIER, world, ui, bus: createBus(), ...gfx };
+if (new URLSearchParams(location.search).has('capture')) {
+  const [{ startCapture }, { LEVELS }] = await Promise.all([import('./capture/index.js'), import('./levels/index.js')]);
+  startCapture(ctx, { LEVELS });
+} else {
+  startNarrator(ctx);
+  startGame(ctx);
+}

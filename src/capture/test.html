@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OVERCLOCK — capture harness</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      #ui { position: fixed; inset: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <!-- Dev-only harness for src/capture. Not part of the build (not referenced by index.html).
+         Open http://localhost:5187/src/capture/test.html?capture=1 -->
+    <canvas id="c"></canvas>
+    <div id="ui"></div>
+    <script type="module" src="./test.js"></script>
+  </body>
+</html>

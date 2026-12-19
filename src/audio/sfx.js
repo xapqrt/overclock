@@ -1,0 +1,543 @@
+/**
+ * WebAudio synthesized sound effects and dynamic GPU fan/coil-whine ambience.
+ * Zero external audio assets; initializes lazily on first user gesture.
+ *
+ * Signal chain:
+ *   SFX / ambience -> sfxBus -> subtle saturation (WaveShaper) ─┐
+ *                  └-> reverbSend -> HPF -> Convolver (IR) ─────┼-> DynamicsCompressor -> master -> destination
+ *
+ * Backward compatible with existing gameplay calls, plus additive getters
+ * (getContext, getMusicDestination, getSpatialDestination) for music.js / spatial.js.
+ */
+
+import {
+  clamp,
+  createImpulseResponse,
+  createNoiseBuffer,
+  createSoftClipCurve,
+  safeDisconnect,
+  safeStop,
+} from './dsp.js';
+
+const MUTE_KEY = 'overclock_muted_v1';
+
+/**
+ * Create the audio controller.
+ * @returns {ReturnType<typeof createAudioController>}
+ */
+export function createAudio() {
+  return createAudioController();
+}
+
+function createAudioController() {
+  /** @type {AudioContext | null} */
+  let ctx = null;
+  /** @type {GainNode | null} */
+  let master = null;
+  /** @type {DynamicsCompressorNode | null} */
+  let compressor = null;
+  /** @type {GainNode | null} */
+  let sfxBus = null;
+  /** @type {GainNode | null} */
+  let reverbSend = null;
+  /** @type {GainNode | null} */
+  let musicBus = null;
+  /** @type {GainNode | null} */
+  let spatialBus = null;
+  /** @type {WaveShaperNode | null} */
+  let saturator = null;
+  /** @type {ConvolverNode | null} */
+  let convolver = null;
+
+  // Ambience nodes
+  /** @type {GainNode | null} */
+  let fanGain = null;
+  /** @type {BiquadFilterNode | null} */
+  let fanFilter = null;
+  /** @type {OscillatorNode | null} */
+  let fanOsc = null;
+  /** @type {OscillatorNode | null} */
+  let fanSubOsc = null;
+  /** @type {OscillatorNode | null} */
+  let whineOsc = null;
+  /** @type {OscillatorNode | null} */
+  let whineOsc2 = null;
+  /** @type {GainNode | null} */
+  let whineGain = null;
+
+  // Reusable noise buffers
+  /** @type {AudioBuffer | null} */
+  let whiteNoise = null;
+  /** @type {AudioBuffer | null} */
+  let pinkNoise = null;
+  /** @type {AudioBuffer | null} */
+  let brownNoise = null;
+
+  let muted = false;
+  try {
+    muted = localStorage.getItem(MUTE_KEY) === '1';
+  } catch {
+    muted = false;
+  }
+
+  let alarmTimer = 0;
+  let pitchScale = 1;
+  let ambienceStarted = false;
+
+  function ensureContext() {
+    if (ctx) {
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return true;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return false;
+    ctx = new AudioCtx();
+
+    // Master output gain (handles mute cleanly with short ramp)
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : 0.50;
+
+    // Master bus compressor for transient glue and peak safety
+    compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -6;
+    compressor.knee.value = 2;
+    compressor.ratio.value = 20.0;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.08;
+
+    // Subtle analog saturation on SFX bus (light drive for punch)
+    sfxBus = ctx.createGain();
+    sfxBus.gain.value = 0.85;
+    saturator = ctx.createWaveShaper();
+    saturator.curve = createSoftClipCurve(1.45, 512);
+    saturator.oversample = 'none';
+
+    // Subtle convolution reverb from synthetic brushed-aluminum chassis IR
+    reverbSend = ctx.createGain();
+    reverbSend.gain.value = 0.24;
+    const revHP = ctx.createBiquadFilter();
+    revHP.type = 'highpass';
+    revHP.frequency.value = 260;
+    convolver = ctx.createConvolver();
+    convolver.buffer = createImpulseResponse(ctx, {
+      duration: 1.55,
+      decay: 3.3,
+      dampHz: 3200,
+      preDelay: 0.009,
+      seed: 10913,
+    });
+    const revWet = ctx.createGain();
+    revWet.gain.value = 0.26;
+
+    // Dedicated additive buses for music.js and spatial.js (share master mute + compressor)
+    musicBus = ctx.createGain();
+    musicBus.gain.value = 0.50;
+    spatialBus = ctx.createGain();
+    spatialBus.gain.value = 0.78;
+    const spatialVerb = ctx.createGain();
+    spatialVerb.gain.value = 0.18;
+
+    sfxBus.connect(saturator);
+    saturator.connect(compressor);
+
+    reverbSend.connect(revHP);
+    revHP.connect(convolver);
+    convolver.connect(revWet);
+    revWet.connect(compressor);
+
+    musicBus.connect(compressor);
+    spatialBus.connect(compressor);
+    spatialBus.connect(spatialVerb);
+    spatialVerb.connect(revHP);
+
+    compressor.connect(master);
+    master.connect(ctx.destination);
+
+    // Reusable deterministic noise buffers
+    whiteNoise = createNoiseBuffer(ctx, 1.5, 'white', 3301);
+    pinkNoise = createNoiseBuffer(ctx, 2.0, 'pink', 6619);
+    brownNoise = createNoiseBuffer(ctx, 2.0, 'brown', 9907);
+
+    startFanAmbience();
+    return true;
+  }
+
+  function startFanAmbience() {
+    if (!ctx || !sfxBus || !pinkNoise || !brownNoise || ambienceStarted) return;
+    ambienceStarted = true;
+
+    // Airflow bed (pink noise shaped by sweeping bandpass)
+    const airSrc = ctx.createBufferSource();
+    airSrc.buffer = pinkNoise;
+    airSrc.loop = true;
+
+    fanFilter = ctx.createBiquadFilter();
+    fanFilter.type = 'bandpass';
+    fanFilter.frequency.value = 180;
+    fanFilter.Q.value = 0.95;
+
+    // Low chassis rumble (brown noise)
+    const rumbleSrc = ctx.createBufferSource();
+    rumbleSrc.buffer = brownNoise;
+    rumbleSrc.loop = true;
+    const rumbleLP = ctx.createBiquadFilter();
+    rumbleLP.type = 'lowpass';
+    rumbleLP.frequency.value = 135;
+    const rumbleGain = ctx.createGain();
+    rumbleGain.gain.value = 0.28;
+
+    fanGain = ctx.createGain();
+    fanGain.gain.value = 0.04;
+
+    // Dual-oscillator brushless motor hum
+    fanOsc = ctx.createOscillator();
+    fanOsc.type = 'triangle';
+    fanOsc.frequency.value = 64;
+    const oscGain = ctx.createGain();
+    oscGain.gain.value = 0.06;
+
+    fanSubOsc = ctx.createOscillator();
+    fanSubOsc.type = 'sine';
+    fanSubOsc.frequency.value = 32;
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.08;
+
+    // Dual-harmonic electrical coil whine rising with GPU heat
+    whineOsc = ctx.createOscillator();
+    whineOsc.type = 'sine';
+    whineOsc.frequency.value = 1150;
+    whineOsc2 = ctx.createOscillator();
+    whineOsc2.type = 'triangle';
+    whineOsc2.frequency.value = 2300;
+    const whine2Gain = ctx.createGain();
+    whine2Gain.gain.value = 0.22;
+
+    whineGain = ctx.createGain();
+    whineGain.gain.value = 0.0;
+
+    airSrc.connect(fanFilter);
+    fanFilter.connect(fanGain);
+    rumbleSrc.connect(rumbleLP);
+    rumbleLP.connect(rumbleGain);
+    rumbleGain.connect(fanGain);
+    fanOsc.connect(oscGain);
+    oscGain.connect(fanGain);
+    fanSubOsc.connect(subGain);
+    subGain.connect(fanGain);
+    fanGain.connect(sfxBus);
+
+    whineOsc.connect(whineGain);
+    whineOsc2.connect(whine2Gain);
+    whine2Gain.connect(whineGain);
+    whineGain.connect(sfxBus);
+
+    airSrc.start();
+    rumbleSrc.start();
+    fanOsc.start();
+    fanSubOsc.start();
+    whineOsc.start();
+    whineOsc2.start();
+  }
+
+  function unlock() {
+    ensureContext();
+  }
+
+  /**
+   * @param {boolean} nextMuted
+   */
+  function setMuted(nextMuted) {
+    muted = Boolean(nextMuted);
+    try {
+      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    } catch {
+      // ignore storage failure
+    }
+    if (master && ctx) {
+      master.gain.setTargetAtTime(muted ? 0 : 0.50, ctx.currentTime, 0.03);
+    }
+  }
+
+  function isMuted() {
+    return muted;
+  }
+
+  /**
+   * Update continuous fan hum, high thermal coil whine, throttle detuning, and thermal alarm.
+   * @param {number} tempC Current GPU temperature in Celsius
+   * @param {number} dt Frame delta seconds
+   * @param {boolean} active Whether gameplay is active
+   */
+  function updateAmbience(tempC, dt, active) {
+    const throttled = tempC >= 90;
+    pitchScale = throttled ? 0.78 : 1.0;
+
+    if (!ctx || !fanGain || !fanFilter || !fanOsc || !fanSubOsc || !whineOsc || !whineOsc2 || !whineGain) {
+      return;
+    }
+    const now = ctx.currentTime;
+    const heatNorm = clamp((tempC - 45) / 55, 0, 1);
+
+    const targetGain = active ? 0.038 + heatNorm * 0.14 : 0.014;
+    fanGain.gain.setTargetAtTime(targetGain, now, 0.12);
+    fanFilter.frequency.setTargetAtTime((160 + heatNorm * 680) * pitchScale, now, 0.15);
+    fanOsc.frequency.setTargetAtTime((62 + heatNorm * 92) * pitchScale, now, 0.15);
+    fanSubOsc.frequency.setTargetAtTime((31 + heatNorm * 46) * pitchScale, now, 0.15);
+
+    const whineTarget = active ? Math.pow(heatNorm, 1.85) * 0.028 : 0;
+    whineGain.gain.setTargetAtTime(whineTarget, now, 0.15);
+    const whineHz = (960 + heatNorm * 2400) * pitchScale;
+    whineOsc.frequency.setTargetAtTime(whineHz, now, 0.15);
+    whineOsc2.frequency.setTargetAtTime(whineHz * 2.004, now, 0.15);
+
+    if (active && tempC >= 85) {
+      const interval = tempC >= 92 ? 0.34 : 0.65;
+      alarmTimer -= dt;
+      if (alarmTimer <= 0) {
+        alarmTimer = interval;
+        playAlarmBeep(throttled);
+      }
+    } else {
+      alarmTimer = 0;
+    }
+  }
+
+  function routeVoice(node, wet = 0) {
+    if (!sfxBus) return;
+    node.connect(sfxBus);
+    if (wet > 0 && reverbSend && ctx) {
+      const send = ctx.createGain();
+      send.gain.value = wet;
+      node.connect(send);
+      send.connect(reverbSend);
+    }
+  }
+
+  function playTone(
+    freqStart,
+    freqEnd,
+    duration,
+    type = 'sine',
+    gainPeak = 0.22,
+    delay = 0,
+    wet = 0.08,
+    attack = 0.004,
+  ) {
+    if (!ensureContext() || !ctx || !sfxBus || muted) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(20, freqStart * pitchScale), t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd * pitchScale), t + duration);
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gainPeak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+    osc.connect(g);
+    routeVoice(g, wet);
+    osc.start(t);
+    osc.stop(t + duration + 0.025);
+  }
+
+  function playNoise(
+    freqStart,
+    freqEnd,
+    filterType,
+    duration,
+    gainPeak = 0.24,
+    q = 1.4,
+    delay = 0,
+    wet = 0.1,
+    usePink = false,
+  ) {
+    const buf = usePink ? pinkNoise : whiteNoise;
+    if (!ensureContext() || !ctx || !sfxBus || !buf || muted) return;
+    const t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(Math.max(40, freqStart * pitchScale), t);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd * pitchScale), t + duration);
+    filter.Q.value = q;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gainPeak, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+    src.connect(filter);
+    filter.connect(g);
+    routeVoice(g, wet);
+    src.start(t, Math.random() * 0.4, duration + 0.025);
+  }
+
+  function playClick(freq = 2800, gainPeak = 0.14, delay = 0) {
+    playNoise(freq, freq * 0.65, 'bandpass', 0.018, gainPeak, 2.8, delay, 0.06);
+  }
+
+  function playJump() {
+    // Crisp servo click + tight chassis thump + airy lift
+    playClick(2600, 0.1, 0);
+    playTone(135, 72, 0.065, 'sine', 0.14, 0, 0.04, 0.002);
+    playTone(230, 540, 0.105, 'triangle', 0.19, 0, 0.1, 0.005);
+    playNoise(1100, 2800, 'bandpass', 0.075, 0.08, 1.8, 0.004, 0.08, true);
+  }
+
+  function playDoubleJump() {
+    // Capacitor discharge chirp + dual-harmonic upward lift
+    playClick(4200, 0.12, 0);
+    playTone(380, 820, 0.095, 'sine', 0.2, 0, 0.16, 0.003);
+    playTone(570, 1180, 0.115, 'triangle', 0.13, 0.022, 0.22, 0.004);
+    playNoise(2400, 5200, 'highpass', 0.09, 0.09, 1.2, 0, 0.18);
+  }
+
+  function playWallJump() {
+    // Metallic aluminum tap + spring push-off
+    playClick(3400, 0.18, 0);
+    playTone(620, 290, 0.045, 'square', 0.075, 0, 0.22, 0.001);
+    playTone(190, 480, 0.085, 'triangle', 0.17, 0.006, 0.12, 0.003);
+    playTone(340, 740, 0.105, 'sine', 0.14, 0.012, 0.14, 0.004);
+  }
+
+  function playDash() {
+    // Pressurized pneumatic whoosh + punchy sub transient + electronic zip
+    playClick(3600, 0.14, 0);
+    playNoise(2600, 320, 'bandpass', 0.19, 0.34, 1.0, 0, 0.22, true);
+    playNoise(5200, 1200, 'highpass', 0.11, 0.16, 0.9, 0, 0.16);
+    playTone(195, 62, 0.13, 'sine', 0.26, 0, 0.08, 0.002);
+    playTone(840, 240, 0.09, 'sawtooth', 0.06, 0.005, 0.15, 0.002);
+  }
+
+  function playPound() {
+    // Heavy sub slam + crunch transient + metallic rattle tail
+    playClick(1600, 0.24, 0);
+    playTone(145, 31, 0.28, 'sine', 0.44, 0, 0.14, 0.002);
+    playTone(280, 58, 0.11, 'triangle', 0.24, 0, 0.12, 0.002);
+    playNoise(520, 82, 'lowpass', 0.22, 0.32, 0.85, 0, 0.22, true);
+    playNoise(2400, 900, 'bandpass', 0.14, 0.1, 3.2, 0.018, 0.28);
+  }
+
+  function playToken() {
+    // ±6% random pitch variation per DESIGN.md; glassy gold chime with shimmer
+    const jitter = 1 + (Math.random() * 2 - 1) * 0.06;
+    playClick(5200, 0.065, 0);
+    playTone(880 * jitter, 892 * jitter, 0.12, 'sine', 0.17, 0, 0.32, 0.003);
+    playTone(1318.5 * jitter, 1326 * jitter, 0.19, 'triangle', 0.16, 0.048, 0.38, 0.003);
+    playTone(2637 * jitter, 2630 * jitter, 0.22, 'sine', 0.075, 0.055, 0.42, 0.004);
+  }
+
+  function playCooler() {
+    // Liquid-nitrogen/coolant hiss + crisp frosty downward/upward shimmer
+    playClick(4600, 0.09, 0);
+    playNoise(5400, 880, 'highpass', 0.36, 0.25, 0.85, 0, 0.3, true);
+    playNoise(2800, 620, 'bandpass', 0.28, 0.18, 1.4, 0.015, 0.28);
+    playTone(587.3, 880, 0.16, 'sine', 0.11, 0.03, 0.32, 0.01);
+    playTone(880, 1174.7, 0.22, 'triangle', 0.08, 0.07, 0.36, 0.01);
+  }
+
+  function playCheckpoint() {
+    // Precision hardware lock chime (fifth + octave shimmer)
+    playClick(3800, 0.08, 0);
+    playTone(523.25, 523.25, 0.13, 'triangle', 0.15, 0, 0.28, 0.004);
+    playTone(783.99, 783.99, 0.22, 'sine', 0.16, 0.07, 0.36, 0.004);
+    playTone(1046.5, 1046.5, 0.28, 'sine', 0.08, 0.12, 0.4, 0.005);
+  }
+
+  function playHurt() {
+    // Electric arc crunch + low drop + brief static crackle
+    playNoise(1800, 260, 'bandpass', 0.18, 0.28, 1.1, 0, 0.18);
+    playTone(185, 52, 0.23, 'sawtooth', 0.24, 0, 0.14, 0.002);
+    playTone(112, 38, 0.19, 'sine', 0.24, 0, 0.08, 0.002);
+    playClick(2900, 0.18, 0.015);
+  }
+
+  function playBitflip() {
+    // Digital telemetry glitch stutter
+    playTone(960, 210, 0.18, 'sawtooth', 0.13, 0, 0.18, 0.002);
+    playTone(240, 1040, 0.18, 'square', 0.07, 0.035, 0.22, 0.002);
+    playTone(1480, 320, 0.11, 'triangle', 0.09, 0.09, 0.24, 0.002);
+    playClick(4800, 0.14, 0.02);
+    playClick(3200, 0.11, 0.075);
+  }
+
+  function playStomp() {
+    // Crisp fault crush + elastic bounce upward
+    playClick(2400, 0.18, 0);
+    playTone(125, 44, 0.12, 'sine', 0.29, 0, 0.1, 0.002);
+    playNoise(1400, 380, 'bandpass', 0.08, 0.16, 1.6, 0, 0.12);
+    playTone(260, 680, 0.13, 'triangle', 0.21, 0.018, 0.16, 0.004);
+  }
+
+  function playAlarmBeep(critical = false) {
+    // Engineering-grade dual-harmonic warning chirp (clear, non-piercing)
+    const f = critical ? 1480 : 1120;
+    const g = critical ? 0.085 : 0.052;
+    playTone(f, f * (critical ? 0.92 : 0.98), 0.07, 'triangle', g, 0, 0.1, 0.003);
+    playTone(f * 1.5, f * 1.5, 0.055, 'sine', g * 0.35, 0.012, 0.14, 0.003);
+  }
+
+  /** @returns {AudioContext | null} */
+  function getContext() {
+    ensureContext();
+    return ctx;
+  }
+
+  /** @returns {AudioNode | null} Shared music bus routed through master compressor & mute. */
+  function getMusicDestination() {
+    ensureContext();
+    return musicBus;
+  }
+
+  /** @returns {AudioNode | null} Shared spatial bus routed through master compressor, subtle IR reverb & mute. */
+  function getSpatialDestination() {
+    ensureContext();
+    return spatialBus;
+  }
+
+  function dispose() {
+    if (!ctx) return;
+    ambienceStarted = false;
+    safeStop(fanOsc);
+    safeStop(fanSubOsc);
+    safeStop(whineOsc);
+    safeStop(whineOsc2);
+    safeDisconnect(sfxBus);
+    safeDisconnect(musicBus);
+    safeDisconnect(spatialBus);
+    safeDisconnect(saturator);
+    safeDisconnect(convolver);
+    safeDisconnect(compressor);
+    safeDisconnect(master);
+    ctx.close().catch(() => {});
+    ctx = null;
+  }
+
+  return {
+    unlock,
+    setMuted,
+    isMuted,
+    updateAmbience,
+    playJump,
+    playDoubleJump,
+    playWallJump,
+    playDash,
+    playPound,
+    playToken,
+    playCooler,
+    playCheckpoint,
+    playHurt,
+    playBitflip,
+    playStomp,
+    playAlarmBeep,
+    getContext,
+    getMusicDestination,
+    getSpatialDestination,
+    dispose,
+  };
+}

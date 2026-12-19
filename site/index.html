@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OVERCLOCK — Document OC-1225</title>
+  <meta name="description" content="First-person platformer. You are a 4 mm repair drone inside a GPU mid-render. Reach the core before 100 °C." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="sheet">
+    <span class="reg reg-tl" aria-hidden="true"></span>
+    <span class="reg reg-tr" aria-hidden="true"></span>
+    <span class="reg reg-bl" aria-hidden="true"></span>
+    <span class="reg reg-br" aria-hidden="true"></span>
+
+    <!-- ── Title block ─────────────────────────────────────────── -->
+    <header class="titleblock">
+      <div class="tb-id">
+        <div class="tb-kicker">DOCUMENT OC-1225 · REV A · DEC 2026</div>
+        <h1 class="wordmark">OVERCLOCK</h1>
+      </div>
+      <dl class="tb-meta">
+        <div class="tb-cell"><dt>ZONES</dt><dd>03</dd></div>
+        <div class="tb-cell"><dt>CORE LIMIT</dt><dd>100 °C</dd></div>
+        <div class="tb-cell"><dt>SHEET</dt><dd>1 / 1</dd></div>
+      </dl>
+      <p class="tb-tag">First-person platformer. You are a 4&nbsp;mm repair drone inside a GPU mid-render. Reach the core before 100&nbsp;°C.</p>
+    </header>
+
+    <div class="ruler" aria-hidden="true"></div>
+
+    <!-- ── Primary action ──────────────────────────────────────── -->
+    <section class="action">
+      <div class="action-main">
+        <a class="play" href="../index.html">PLAY IN BROWSER&nbsp;→</a>
+        <p class="play-note"><span class="note-label">NOTE</span> Chrome or Safari on a Mac recommended. Keyboard + mouse.</p>
+      </div>
+      <dl class="action-meta">
+        <div class="am-row"><dt>BUILD</dt><dd>WEB · NO INSTALL</dd></div>
+        <div class="am-row"><dt>INPUT</dt><dd>KEYBOARD + MOUSE</dd></div>
+        <div class="am-row"><dt>FRAME RATE</dt><dd>60 FPS</dd></div>
+      </dl>
+    </section>
+
+    <!-- ── Demo video ──────────────────────────────────────────── -->
+    <section class="video-block">
+      <h2 class="sec-h"><span class="sec-dot" aria-hidden="true"></span>DEMO REEL<span class="sec-rule" aria-hidden="true"></span></h2>
+      <div class="video-frame">
+        <div class="video-ph" aria-hidden="true">
+          <div class="ph-row">
+            <span>DEMO REEL</span>
+            <span>16 : 9</span>
+          </div>
+          <div class="ph-mark"><span class="ph-tri"></span></div>
+        </div>
+        <video controls preload="metadata" poster="poster.jpg">
+          <source src="demo.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <p class="caption">FIG. 1 — DEMO REEL · SRC demo.mp4 · POSTER poster.jpg · 1920 × 1080 · H.264</p>
+    </section>
+
+    <!-- ── 01 Features ─────────────────────────────────────────── -->
+    <section class="block" id="features">
+      <h2 class="sec-h"><span class="sec-n">01</span>FEATURES<span class="sec-rule" aria-hidden="true"></span></h2>
+      <div class="tablewrap">
+        <table class="ds">
+          <thead>
+            <tr><th scope="col">REF</th><th scope="col">MODULE</th><th scope="col">SPECIFICATION</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="ref">F-01</td>
+              <td class="item">ZONES</td>
+              <td>Three zones: INTAKE (fan + heatsink) → BOARD CITY (circuit board at bug scale) → FRAME COMPLETE (climb the die, reveal the finished frame).</td>
+            </tr>
+            <tr>
+              <td class="ref">F-02</td>
+              <td class="item">THERMAL</td>
+              <td>Heat / throttle timer. Core temperature climbs toward 100 °C; at throttle the frame stutters and the readout flags <span class="t-therm">THERMAL THROTTLE</span>.</td>
+            </tr>
+            <tr>
+              <td class="ref">F-03</td>
+              <td class="item">TRAVERSE</td>
+              <td>First-person platforming: double jump, wall jump, dash, ground pound.</td>
+            </tr>
+            <tr>
+              <td class="ref">F-04</td>
+              <td class="item">HOSTILES</td>
+              <td>Enemies: bugs, memory leaks, bit flips.</td>
+            </tr>
+            <tr>
+              <td class="ref">F-05</td>
+              <td class="item">SPEEDRUN</td>
+              <td>Speedrun splits + ghosts of your best run.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── 02 Controls ─────────────────────────────────────────── -->
+    <section class="block" id="controls">
+      <h2 class="sec-h"><span class="sec-n">02</span>CONTROLS<span class="sec-rule" aria-hidden="true"></span></h2>
+      <div class="tablewrap">
+        <table class="ds ds-pair">
+          <thead>
+            <tr><th scope="col">KEY</th><th scope="col">ACTION</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="ref">W A S D</td><td class="item">MOVE</td></tr>
+            <tr><td class="ref">MOUSE</td><td class="item">LOOK</td></tr>
+            <tr><td class="ref">SPACE</td><td class="item">JUMP</td></tr>
+            <tr><td class="ref">SHIFT</td><td class="item">DASH</td></tr>
+            <tr><td class="ref">CTRL / C</td><td class="item">GROUND POUND</td></tr>
+            <tr><td class="ref">R</td><td class="item">RESTART</td></tr>
+            <tr><td class="ref">ESC</td><td class="item">PAUSE</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── 03 Technical ────────────────────────────────────────── -->
+    <section class="block" id="technical">
+      <h2 class="sec-h"><span class="sec-n">03</span>TECHNICAL<span class="sec-rule" aria-hidden="true"></span></h2>
+      <div class="tablewrap">
+        <table class="ds ds-pair">
+          <thead>
+            <tr><th scope="col">PARAM</th><th scope="col">VALUE</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="ref">RENDERER</td><td class="item">three.js r187 · WebGPU</td></tr>
+            <tr><td class="ref">POST-FX</td><td class="item">TSL: SSR, GTAO, bloom, depth of field, TRAA</td></tr>
+            <tr><td class="ref">PHYSICS</td><td class="item">Rapier</td></tr>
+            <tr><td class="ref">AUDIO</td><td class="item">WebAudio generative score</td></tr>
+            <tr><td class="ref">PERFORMANCE</td><td class="item">60 fps on a fanless laptop</td></tr>
+            <tr><td class="ref">PAYLOAD</td><td class="item">total download under 30 MB</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── 04 Credits ──────────────────────────────────────────── -->
+    <section class="block" id="credits">
+      <h2 class="sec-h"><span class="sec-n">04</span>CREDITS<span class="sec-rule" aria-hidden="true"></span></h2>
+      <div class="tablewrap">
+        <table class="ds">
+          <thead>
+            <tr><th scope="col">ITEM</th><th scope="col">LICENSE</th><th scope="col">SOURCE</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="ref">TEXTURES</td><td>CC0 1.0</td><td>POLY HAVEN</td></tr>
+            <tr><td class="ref">THREE.JS</td><td>MIT</td><td>R187</td></tr>
+            <tr><td class="ref">RAPIER</td><td>APACHE-2.0</td><td>DIMFORGE</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="xref-note">Full asset and code list: <a class="xref" href="../CREDITS.md">CREDITS.md →</a></p>
+    </section>
+
+    <!-- ── Footer ──────────────────────────────────────────────── -->
+    <footer class="doc-foot">
+      <span>OVERCLOCK · OC-1225</span>
+      <span class="foot-mid">END OF DOCUMENT</span>
+      <span>REV A · DEC 2026</span>
+    </footer>
+  </main>
+</body>
+</html>

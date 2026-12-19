@@ -1,0 +1,476 @@
+import { getSharedMaterials } from '../render/materials.js';
+import { createLevelBuilder } from './levelUtils.js';
+import { addServerBackdrop } from './env/backdrop.js';
+import {
+  createSiliconWaferTextures,
+  createSubstratePCBTexture,
+  createChassisMetalTexture,
+  createBrushedAluTexture,
+  createGlyphSignTexture,
+  createWetAsphaltTextures,
+  createSteamMistTexture,
+} from './zones/zoneTextures.js';
+import {
+  createIridescentSiliconMaterial,
+  buildSubstrateDecouplingCaps,
+  buildCurvedGoldBondWires,
+  buildSocketChassisEnclosure,
+  buildRainyNeonStreetDiorama,
+} from './zones/finaleProps.js';
+
+export default {
+  id: 'finale',
+  title: 'FRAME COMPLETE',
+
+  async build(ctx) {
+    const { THREE } = ctx;
+    const V = THREE.Vector3;
+    const { materials } = getSharedMaterials();
+    const b = createLevelBuilder(ctx);
+
+    const backdrop = addServerBackdrop(ctx, {
+      zone: 'finale',
+      center: new V(0, 4, -8),
+      radius: 100,
+    });
+
+    const waferTex = createSiliconWaferTextures(THREE);
+    const pcbTex = createSubstratePCBTexture(THREE, { repeatX: 5, repeatY: 6 });
+    const spawnPcbTex = createSubstratePCBTexture(THREE, { repeatX: 2, repeatY: 2 });
+    const chassisTex = createChassisMetalTexture(THREE);
+    const aluTex = createBrushedAluTexture(THREE);
+    const asphaltTex = createWetAsphaltTextures(THREE);
+    const steamTex = createSteamMistTexture(THREE);
+    const glyphTextures = [
+      createGlyphSignTexture(THREE, { fg: '#00f0ff', accent: '#ff38b8', seed: 11, vertical: true }),
+      createGlyphSignTexture(THREE, { fg: '#ff9e2c', accent: '#00f0ff', seed: 27, vertical: true }),
+      createGlyphSignTexture(THREE, { fg: '#18ff8a', accent: '#ffd24a', seed: 43, vertical: true }),
+      createGlyphSignTexture(THREE, { fg: '#ff38b8', accent: '#00f0ff', seed: 61, vertical: false }),
+    ];
+    const localTextures = [
+      waferTex.map,
+      waferTex.roughnessMap,
+      waferTex.emissiveMap,
+      pcbTex.map,
+      pcbTex.roughnessMap,
+      spawnPcbTex.map,
+      spawnPcbTex.roughnessMap,
+      chassisTex,
+      aluTex,
+      asphaltTex.map,
+      asphaltTex.roughnessMap,
+      steamTex,
+      ...glyphTextures,
+    ];
+
+    const iridSiliconMat = createIridescentSiliconMaterial(THREE, b, waferTex);
+
+    const substrateMat = b.trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0x132b1f,
+        map: pcbTex.map,
+        roughnessMap: pcbTex.roughnessMap,
+        metalness: 0.14,
+        roughness: 0.36,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.18,
+      })
+    );
+    const spawnSubstrateMat = b.trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0x152f22,
+        map: spawnPcbTex.map,
+        roughnessMap: spawnPcbTex.roughnessMap,
+        metalness: 0.14,
+        roughness: 0.36,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.18,
+      })
+    );
+    const chassisMat = b.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3b424a,
+        map: chassisTex,
+        metalness: 0.74,
+        roughness: 0.44,
+      })
+    );
+    const brushedSteelMat = b.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xbac2ca,
+        map: aluTex,
+        metalness: 0.90,
+        roughness: 0.26,
+      })
+    );
+    const enigGoldMat = b.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xd9aa4c,
+        metalness: 0.96,
+        roughness: 0.18,
+      })
+    );
+    const whiteGoldLed = b.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x4d3c18,
+        emissive: new THREE.Color(0xffe096),
+        emissiveIntensity: 1.85,
+        roughness: 0.22,
+      })
+    );
+
+    // Split visual root into gameplay die arena vs. finale rendered-frame diorama
+    const arenaGroup = new THREE.Group();
+    const revealGroup = new THREE.Group();
+    revealGroup.visible = false;
+    b.root.add(arenaGroup, revealGroup);
+
+    // Product-photo atmosphere — warm white key light on mirror silicon, low ambient
+    ctx.scene.background = new THREE.Color(0x0a0d12);
+    ctx.scene.fog = new THREE.FogExp2(0x0b0f16, 0.0078);
+
+    const lights = b.addRigLighting({
+      keyColor: 0xfff3e0,
+      keyIntensity: 3.35,
+      keyPos: [18, 42, 20],
+      keyTarget: [0, 5, -18],
+      shadowBounds: 58,
+      hemiSky: 0x6a7c96,
+      hemiGround: 0x16120c,
+      hemiIntensity: 0.38,
+    });
+
+    // Strictly <= 3 PointLights shared across gameplay arena and reveal diorama
+    const lightA = new THREE.PointLight(0xffe2ad, 28, 56, 1.4);
+    lightA.position.set(0, 17, -42);
+    const lightB = new THREE.PointLight(0xfff0d4, 22, 46, 1.5);
+    lightB.position.set(0, 11, 10);
+    const lightC = new THREE.PointLight(0xaad4ff, 16, 44, 1.5);
+    lightC.position.set(0, 12, -18);
+    b.root.add(lightA, lightB, lightC);
+
+    const moveToArena = (beforeCount) => {
+      while (b.root.children.length > beforeCount) {
+        const child = b.root.children[beforeCount];
+        b.root.remove(child);
+        arenaGroup.add(child);
+      }
+    };
+    const mark = () => b.root.children.length;
+
+    // === 1. SILICON DIE ARENA & ASCENT (z = +36 -> -46) ===
+    const c = mark();
+
+    // Organic dark-green/black GPU package substrate base
+    const pkgGeo = b.trackGeo(new THREE.BoxGeometry(110, 1.0, 140));
+    const pkgMesh = new THREE.Mesh(pkgGeo, substrateMat);
+    pkgMesh.position.set(0, -4.5, -10);
+    pkgMesh.receiveShadow = true;
+    arenaGroup.add(pkgMesh);
+
+    // Enclosing GPU socket ILM retention frame & server bay walls (zero black void sky)
+    buildSocketChassisEnclosure(THREE, b, arenaGroup, {
+      chassisMat,
+      aluMat: brushedSteelMat,
+      solderMat: materials.solder,
+    });
+
+    // Dense neat arrays of 0402/0603 SMD decoupling capacitors & ENIG pads on the substrate
+    buildSubstrateDecouplingCaps(THREE, b, arenaGroup, {
+      goldMat: enigGoldMat,
+      solderMat: materials.solder,
+    });
+
+    // Curved gold bond-wire tubes + solder ball pads flanking the silicon die
+    buildCurvedGoldBondWires(THREE, b, arenaGroup, {
+      goldMat: enigGoldMat,
+      solderMat: materials.solder,
+    });
+
+    // Helper: add a real-surface die/substrate deck with thin perimeter edge rails only (never covering the top!)
+    const addDieDeck = ({ x, z, topY, w, h, d, material, edgeMat = enigGoldMat, edgeH = 0.06, edgeT = 0.08 }) => {
+      const res = b.addPlatform({ x, z, topY, w, h, d, material, trimMaterial: null });
+      if (edgeMat) {
+        const frontEdge = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(w + 0.02, edgeH, edgeT)), edgeMat);
+        frontEdge.position.set(x, topY - edgeH * 0.5 + 0.004, z - d * 0.5 + edgeT * 0.5 - 0.01);
+        const backEdge = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(w + 0.02, edgeH, edgeT)), edgeMat);
+        backEdge.position.set(x, topY - edgeH * 0.5 + 0.004, z + d * 0.5 - edgeT * 0.5 + 0.01);
+        b.root.add(frontEdge, backEdge);
+      }
+      return res;
+    };
+
+    // 1a. Organic Package Substrate Spawn Deck (z = 36.0, topY = 0)
+    addDieDeck({
+      x: 0, z: 36.0, topY: 0, w: 10.4, h: 2.0, d: 8.4,
+      material: spawnSubstrateMat, edgeMat: enigGoldMat,
+    });
+
+    // 1b. I/O Controller Ring Step (mirror silicon, z = 27.6, topY = 1.25 -> single jump)
+    addDieDeck({
+      x: 0, z: 27.6, topY: 1.25, w: 8.8, h: 2.4, d: 4.6,
+      material: iridSiliconMat, edgeMat: enigGoldMat,
+    });
+
+    // 1c. L3 Cache Terrace (z = 19.6, topY = 2.45 -> single jump)
+    addDieDeck({
+      x: 0, z: 19.6, topY: 2.45, w: 8.6, h: 3.2, d: 6.2,
+      material: iridSiliconMat, edgeMat: enigGoldMat,
+    });
+
+    // 1d. L2 Cache Tier (z = 11.4, topY = 4.25 -> double jump +1.8 m)
+    addDieDeck({
+      x: 0, z: 11.4, topY: 4.25, w: 8.0, h: 4.2, d: 5.4,
+      material: iridSiliconMat, edgeMat: enigGoldMat,
+    });
+
+    // 1e. Core Clock Kinematic Lift (z = 4.0, y oscillates 3.9 <-> 7.8)
+    const coreLift = b.addKinematicBox({
+      x: 0, y: 3.9, z: 4.0, w: 4.8, h: 0.8, d: 4.8,
+      material: chassisMat, trimMaterial: null,
+    });
+
+    // 1f. L1 Cache Terrace + Checkpoint 1 (z = -4.2, topY = 7.8)
+    addDieDeck({
+      x: 0, z: -4.2, topY: 7.8, w: 9.6, h: 3.2, d: 7.8,
+      material: iridSiliconMat, edgeMat: enigGoldMat,
+    });
+
+    // 1g. Gold Bond-Wire Bus Bridges (z = -13.8 -> -30.4)
+    addDieDeck({
+      x: -2.3, z: -13.8, topY: 8.9, w: 3.6, h: 1.0, d: 6.8,
+      material: enigGoldMat, edgeMat: whiteGoldLed,
+    });
+    b.addCylinderPlatform({
+      x: 0, z: -22.2, topY: 9.8, radius: 2.8, height: 14.0,
+      material: chassisMat, capMaterial: enigGoldMat, trimMaterial: whiteGoldLed,
+    });
+    addDieDeck({
+      x: 2.3, z: -30.4, topY: 10.6, w: 3.6, h: 1.0, d: 6.8,
+      material: enigGoldMat, edgeMat: whiteGoldLed,
+    });
+
+    // 1h. Core Socket Crown (z = -42.0, topY = 11.4)
+    addDieDeck({
+      x: 0, z: -42.0, topY: 11.4, w: 12.0, h: 2.8, d: 12.4,
+      material: iridSiliconMat, edgeMat: enigGoldMat,
+    });
+
+    // Subtle white-gold micro status LEDs at step edges (rare emissive cues)
+    const stepLedGeos = [];
+    for (const [lx, ly, lz] of [
+      [-2.2, 0.04, 32.0], [2.2, 0.04, 32.0],
+      [-2.0, 1.29, 25.4], [2.0, 1.29, 25.4],
+      [-2.0, 2.49, 16.6], [2.0, 2.49, 16.6],
+      [-2.0, 4.29, 8.8], [2.0, 4.29, 8.8],
+    ]) {
+      const lg = new THREE.BoxGeometry(0.28, 0.05, 0.14);
+      lg.translate(lx, ly, lz);
+      stepLedGeos.push(lg);
+    }
+    b.addMergedGroup(stepLedGeos, whiteGoldLed, { castShadow: false, receiveShadow: false });
+
+    // Rotating Core Socket Retention Collar around the Exit (z = -46.5)
+    const haloOuter = new THREE.Mesh(
+      b.trackGeo(new THREE.TorusGeometry(4.9, 0.24, 10, 40)),
+      enigGoldMat
+    );
+    haloOuter.position.set(0, 14.8, -46.5);
+    const haloInner = new THREE.Mesh(
+      b.trackGeo(new THREE.TorusGeometry(3.6, 0.14, 8, 36)),
+      whiteGoldLed
+    );
+    haloInner.position.set(0, 14.8, -46.5);
+    b.root.add(haloOuter, haloInner);
+
+    moveToArena(c);
+
+    // === 2. FINALE REVEAL DIORAMA: PROCEDURAL RAINY NEON NIGHT STREET ===
+    const diorama = buildRainyNeonStreetDiorama(THREE, b, revealGroup, {
+      materials,
+      asphaltTex,
+      glyphTextures,
+      steamTex,
+    });
+
+    // Subtle rising heat-haze / dust particles over the mirror silicon die
+    const motes = b.addFloatingMotes({
+      count: 180,
+      bounds: { minX: -14, maxX: 14, minY: 0, maxY: 18, minZ: -52, maxZ: 36 },
+      color: 0xffe4aa,
+      size: 0.042,
+    });
+
+    // === 3. REVEAL CINEMATIC STATE (driven cleanly via update() during state === 'transitioning') ===
+    let revealActive = false;
+    let revealTime = 0;
+    let revealSwapped = false;
+    let revealResolver = null;
+    const REVEAL_DURATION = 7.4;
+
+    function reveal() {
+      if (revealActive) return Promise.resolve();
+      revealActive = true;
+      revealTime = 0;
+      revealSwapped = false;
+      ctx.setHeat(0);
+      ctx.setThrottle(0);
+      return new Promise((resolve) => {
+        revealResolver = resolve;
+      });
+    }
+
+    function update(dt, t) {
+      if (!revealSwapped) {
+        const liftY = 5.85 + Math.sin(t * 0.9) * 1.95;
+        coreLift.setPose(0, liftY, 4.0);
+        const haloBoost = revealActive ? 1.0 + revealTime * 1.4 : 1.0;
+        haloOuter.rotation.z = t * 0.45 * haloBoost;
+        haloInner.rotation.z = -t * 0.85 * haloBoost;
+        haloInner.rotation.x = Math.sin(t * 0.6) * 0.25;
+      } else {
+        diorama.updateDiorama(t);
+      }
+
+      motes.update(t);
+      backdrop.update(dt, t);
+
+      // Drive the Frame Complete reveal cinematic
+      if (revealActive) {
+        revealTime += dt;
+        const p = Math.min(1, revealTime / REVEAL_DURATION);
+        const ctrl = ctx.scene.userData.renderCtrl;
+
+        if (revealTime < 3.3) {
+          // Phase 1 & 2: Pull-back over mirror silicon die & gold bond wires, then white-gold light flood
+          const k = revealTime / 3.3;
+          const ease = k * k * (3 - 2 * k);
+          ctx.camera.position.set(
+            ease * 5.2,
+            13.2 + ease * 11.2,
+            -38.5 + ease * 24.0
+          );
+          ctx.camera.lookAt(0, 10.5 - ease * 2.5, -45.5);
+          ctrl?.setBloom(0.75 + ease * 1.25, 0.58);
+          ctrl?.setDoF(14.0, 26.0 - ease * 14.0, 1.4 + ease * 1.8);
+          const flood = Math.max(0, (revealTime - 2.05) / 1.25);
+          ctrl?.setWhiteFlood(flood * flood);
+        } else {
+          // Phase 3: Swap behind peak flood to the Rainy Neon Street, hold ~3.2 s with slow push-in
+          if (!revealSwapped) {
+            revealSwapped = true;
+            arenaGroup.visible = false;
+            revealGroup.visible = true;
+            if (backdrop?.root) backdrop.root.visible = false;
+            ctx.scene.background = new THREE.Color(0x02040a);
+            ctx.scene.fog = new THREE.FogExp2(0x030610, 0.0085);
+            ctx.scene.environmentIntensity = 0.12;
+            lights.dir.color.setHex(0x6daeff);
+            lights.dir.intensity = 0.85;
+            lights.hemi.intensity = 0.35;
+
+            lightA.color.setHex(0xffaa44);
+            lightA.intensity = 34;
+            lightA.distance = 36;
+            lightA.position.set(-4.2, 4.4, -2.0);
+
+            lightB.color.setHex(0x00e5ff);
+            lightB.intensity = 34;
+            lightB.distance = 40;
+            lightB.position.set(4.2, 5.0, -16.0);
+
+            lightC.color.setHex(0xff38b8);
+            lightC.intensity = 22;
+            lightC.distance = 42;
+            lightC.position.set(-3.8, 4.8, -28.0);
+          }
+
+          const k2 = Math.min(1, (revealTime - 3.3) / (REVEAL_DURATION - 3.3));
+          const easeOut = 1 - Math.pow(1 - k2, 3);
+          const floodDown = Math.max(0, 1 - (revealTime - 3.3) / 1.05);
+
+          ctrl?.setWhiteFlood(floodDown * floodDown);
+          ctrl?.setBloom(0.55, 0.38);
+          ctrl?.setDoF(18.0, 140.0, 0.25);
+
+          ctx.camera.position.set(
+            0.45 - easeOut * 0.45,
+            2.35 - easeOut * 0.35,
+            16.5 - easeOut * 8.0
+          );
+          ctx.camera.lookAt(0, 3.2, -28.0);
+        }
+
+        if (p >= 1 && revealResolver) {
+          const done = revealResolver;
+          revealResolver = null;
+          revealActive = false;
+          done();
+        }
+      }
+    }
+
+    return {
+      id: 'finale',
+      title: 'FRAME COMPLETE',
+      spawn: new V(0, 0.85, 36.0),
+      spawnYaw: 0,
+      killY: -10,
+      tokens: [
+        new V(0, 2.15, 27.6),
+        new V(0, 3.35, 19.6),
+        new V(-2.2, 5.15, 11.4),
+        new V(2.2, 5.15, 11.4),
+        new V(0, 8.7, 4.0),
+        new V(0, 8.75, -4.2),
+        new V(-2.3, 9.85, -13.8),
+        new V(2.3, 11.55, -30.4),
+        new V(0, 12.4, -39.2),
+      ],
+      coolers: [
+        new V(0, 5.15, 10.6),
+        new V(2.8, 8.7, -4.2),
+        new V(-3.2, 12.3, -41.0),
+      ],
+      checkpoints: [
+        new V(0, 8.25, -4.2),
+      ],
+      enemySpawns: [
+        {
+          type: 'bug',
+          position: new V(0, 2.45, 19.6),
+          patrol: [new V(-2.8, 2.45, 19.6), new V(2.8, 2.45, 19.6)],
+        },
+        {
+          type: 'leak',
+          position: new V(-2.2, 7.8, -4.2),
+        },
+        {
+          type: 'bitflip',
+          position: new V(0, 9.8, -22.2),
+        },
+        {
+          type: 'bug',
+          position: new V(0, 11.4, -41.5),
+          patrol: [new V(-3.8, 11.4, -41.5), new V(3.8, 11.4, -41.5)],
+        },
+      ],
+      exit: { position: new V(0, 11.9, -45.5), radius: 2.2 },
+      heatRate: 1.5,
+      update,
+      reveal,
+      dispose: () => {
+        if (backdrop?.root) backdrop.root.visible = true;
+        backdrop.dispose();
+        ctx.scene.environmentIntensity = 0.85;
+        ctx.scene.userData.renderCtrl?.resetCinematics();
+        if (revealResolver) {
+          revealResolver();
+          revealResolver = null;
+        }
+        for (const tex of localTextures) tex.dispose();
+        b.dispose();
+      },
+    };
+  },
+};

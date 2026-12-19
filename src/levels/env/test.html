@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}canvas{width:100vw;height:100vh;display:block}</style></head>
+<body><canvas id="c"></canvas><script type="module">
+import * as THREE from 'three/webgpu';
+import { createRenderer } from '/src/render/renderer.js';
+import { applyZoneLook } from '/src/render/zoneLook.js';
+import { addServerBackdrop } from '/src/levels/env/backdrop.js';
+const params = new URLSearchParams(location.search);
+const zone = params.get('zone') || 'board';
+const view = params.get('view') || 'front';
+const gfx = await createRenderer(document.getElementById('c'));
+const ctx = { THREE, ...gfx };
+applyZoneLook(ctx, zone);
+const pcb = new THREE.Mesh(new THREE.BoxGeometry(160, 2, 220), new THREE.MeshPhysicalMaterial({ color: 0x0d2a1c, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.2 }));
+pcb.position.set(0, -1, -40); gfx.scene.add(pcb);
+for (let i = 0; i < 8; i++) { const chip = new THREE.Mesh(new THREE.BoxGeometry(14, 2.5, 12), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.55 })); chip.position.set(-30 + (i % 4) * 20, 1.2, -20 - Math.floor(i / 4) * 30); gfx.scene.add(chip); }
+const key = new THREE.DirectionalLight(zone === 'finale' ? 0xffe8c8 : 0xdbeeff, 3); key.position.set(-20, 40, -80); gfx.scene.add(key);
+gfx.scene.add(new THREE.HemisphereLight(0x8899aa, 0x080808, 0.45));
+const bd = addServerBackdrop(ctx, { zone, center: new THREE.Vector3(0, 0, -40), radius: 100, floorY: -2 });
+// disable extreme macro blur on standalone backdrop test if ?dof=far, otherwise match real game look
+if (params.get('dof') === 'far') gfx.renderCtrl.setDoF(140, 220, 0.5);
+const views = {
+  front: [[0, 6, 20], [0, 12, -160]],
+  left: [[25, 12, 10], [-100, 14, -55]],
+  right: [[-25, 12, -10], [100, 14, -15]],
+  rear: [[0, 10, -40], [0, 12, 140]],
+  fan: [[18, 20, -108], [-12, 22, -162]],
+  wide: [[0, 18, 52], [0, 16, -170]],
+};
+const [cp, cl] = views[view] || views.front;
+gfx.camera.position.set(cp[0], cp[1], cp[2]);
+gfx.camera.lookAt(cl[0], cl[1], cl[2]);
+let last = performance.now();
+let frames = 0;
+gfx.renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  bd.update(dt, now / 1000);
+  gfx.render();
+  if (++frames === 20) {
+    const ri = gfx.renderer.info;
+    window.__stats = { backdropMeshes: bd.root.userData.drawCalls, calls: ri.render?.calls, triangles: ri.render?.triangles };
+    console.info('[backdrop-stats]', JSON.stringify(window.__stats));
+  }
+});
+window.__ready = true;
+</script></body></html>

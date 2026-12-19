@@ -1,0 +1,520 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/**
+ * Mirror-like polished silicon die material with rainbow thin-film diffraction sheen.
+ */
+export function createIridescentSiliconMaterial(THREE, b, waferTex) {
+  return b.trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0x0b1220,
+      map: waferTex.map,
+      roughnessMap: waferTex.roughnessMap,
+      emissive: new THREE.Color(0xffdfa0),
+      emissiveMap: waferTex.emissiveMap,
+      emissiveIntensity: 0.09,
+      metalness: 0.96,
+      roughness: 0.06,
+      iridescence: 1.0,
+      iridescenceIOR: 1.38,
+      iridescenceThicknessMinimum: 220,
+      iridescenceThicknessMaximum: 680,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+    })
+  );
+}
+
+/**
+ * Dense neat arrays of realistic 0402/0603 SMD ceramic decoupling capacitors
+ * (beige/brown ceramic body + silver-tin solder end-caps) on the GPU package substrate,
+ * plus subtle TSV gold micro-pads along the die border. (3 InstancedMesh draw calls)
+ */
+export function buildSubstrateDecouplingCaps(THREE, b, targetGroup, {
+  goldMat,
+  solderMat,
+}) {
+  // 1. Ceramic MLCC body (tan/brown dielectric)
+  const capBodyGeo = b.trackGeo(new THREE.BoxGeometry(0.68, 0.42, 0.46));
+  const ceramicMat = b.trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x9b7852,
+      roughness: 0.46,
+      metalness: 0.06,
+    })
+  );
+
+  // 2. Pair of silver-tin solder end-caps per MLCC capacitor
+  const endL = new THREE.BoxGeometry(0.22, 0.46, 0.50);
+  endL.translate(-0.38, 0.01, 0);
+  const endR = new THREE.BoxGeometry(0.22, 0.46, 0.50);
+  endR.translate(0.38, 0.01, 0);
+  const capEndsGeo = mergeGeometries([endL.toNonIndexed(), endR.toNonIndexed()], false);
+  endL.dispose();
+  endR.dispose();
+  b.trackGeo(capEndsGeo);
+
+  const capPlacements = [];
+  // Dense neat arrays flanking both sides of the silicon die (x = ±7.2 .. ±24)
+  for (let row = 0; row < 28; row++) {
+    const cz = 34 - row * 3.0;
+    for (const side of [-1, 1]) {
+      for (let col = 0; col < 5; col++) {
+        if (col === 2 && row % 3 === 0) continue; // routing corridor gap
+        const cx = side * (8.2 + col * 2.1);
+        capPlacements.push({ x: cx, y: -3.79, z: cz, rotY: col % 2 === 0 ? 0 : Math.PI * 0.5, scale: 0.9 + (col % 2) * 0.25 });
+      }
+    }
+  }
+  // Additional decoupling cap ring right on the die perimeter edge (just outside the bond pads)
+  for (let row = 0; row < 14; row++) {
+    const cz = 30 - row * 5.2;
+    for (const side of [-1, 1]) {
+      capPlacements.push({ x: side * 5.8, y: -3.79, z: cz, rotY: Math.PI * 0.5, scale: 0.78 });
+    }
+  }
+  // Neat arrays of 0402 SMD decoupling caps flanking the Spawn PCB deck edges (visible on frame 1)
+  for (let row = 0; row < 7; row++) {
+    const cz = 39.2 - row * 1.1;
+    for (const side of [-1, 1]) {
+      capPlacements.push({ x: side * 4.15, y: 0.14, z: cz, rotY: 0, scale: 0.65 });
+      capPlacements.push({ x: side * 4.75, y: 0.14, z: cz, rotY: 0, scale: 0.65 });
+    }
+  }
+
+  const bodyInst = new THREE.InstancedMesh(capBodyGeo, ceramicMat, capPlacements.length);
+  const endsInst = new THREE.InstancedMesh(capEndsGeo, solderMat, capPlacements.length);
+  bodyInst.castShadow = true;
+  bodyInst.receiveShadow = true;
+  endsInst.receiveShadow = true;
+
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < capPlacements.length; i++) {
+    const p = capPlacements[i];
+    dummy.position.set(p.x, p.y, p.z);
+    dummy.rotation.set(0, p.rotY, 0);
+    dummy.scale.setScalar(p.scale);
+    dummy.updateMatrix();
+    bodyInst.setMatrixAt(i, dummy.matrix);
+    endsInst.setMatrixAt(i, dummy.matrix);
+  }
+  bodyInst.instanceMatrix.needsUpdate = true;
+  endsInst.instanceMatrix.needsUpdate = true;
+  targetGroup.add(bodyInst, endsInst);
+
+  // 3. Gold ENIG contact pads & TSV micro-bumps lining the die substrate perimeter
+  const padGeo = b.trackGeo(new THREE.CylinderGeometry(0.24, 0.26, 0.08, 8));
+  const padPositions = [];
+  for (let row = 0; row < 28; row++) {
+    const bz = 34 - row * 2.8;
+    for (const side of [-1, 1]) {
+      padPositions.push([side * 6.4, -3.96, bz]);
+      padPositions.push([side * 15.8, -3.96, bz]);
+    }
+  }
+  const padInst = new THREE.InstancedMesh(padGeo, goldMat, padPositions.length);
+  for (let i = 0; i < padPositions.length; i++) {
+    const [px, py, pz] = padPositions[i];
+    dummy.position.set(px, py, pz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    padInst.setMatrixAt(i, dummy.matrix);
+  }
+  padInst.instanceMatrix.needsUpdate = true;
+  targetGroup.add(padInst);
+}
+
+/**
+ * Curved gold bond wires (TubeGeometry along cubic Bezier arches) + solder ball pads,
+ * instanced cleanly flanking the Silicon Die climb (2 draw calls).
+ */
+export function buildCurvedGoldBondWires(THREE, b, targetGroup, { goldMat, solderMat }) {
+  const curve = new THREE.CubicBezierCurve3(
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(1.6, 6.2, 0),
+    new THREE.Vector3(5.8, 6.6, 0),
+    new THREE.Vector3(9.0, -2.4, 0)
+  );
+  const wireGeo = b.trackGeo(new THREE.TubeGeometry(curve, 22, 0.14, 8, false));
+
+  const padA = new THREE.SphereGeometry(0.26, 10, 8);
+  padA.translate(0, 0, 0);
+  const padB = new THREE.SphereGeometry(0.30, 10, 8);
+  padB.translate(9.0, -2.4, 0);
+  const padGeo = mergeGeometries([padA.toNonIndexed(), padB.toNonIndexed()], false);
+  padA.dispose();
+  padB.dispose();
+  b.trackGeo(padGeo);
+
+  const wireCount = 44;
+  const wireInst = new THREE.InstancedMesh(wireGeo, goldMat, wireCount);
+  const padInst = new THREE.InstancedMesh(padGeo, solderMat, wireCount);
+  wireInst.castShadow = false;
+  wireInst.receiveShadow = true;
+
+  const dummy = new THREE.Object3D();
+  let idx = 0;
+  for (let i = 0; i < 22; i++) {
+    const wz = 30 - i * 3.5;
+    const baseY = -1.5 + Math.min(8.5, i * 0.42);
+    for (const side of [-1, 1]) {
+      dummy.position.set(side * 6.4, baseY, wz);
+      dummy.rotation.set(0, side > 0 ? 0 : Math.PI, 0);
+      const s = 0.92 + (i % 3) * 0.12;
+      dummy.scale.set(s, s, 1);
+      dummy.updateMatrix();
+      wireInst.setMatrixAt(idx, dummy.matrix);
+      padInst.setMatrixAt(idx, dummy.matrix);
+      idx++;
+    }
+  }
+  wireInst.instanceMatrix.needsUpdate = true;
+  padInst.instanceMatrix.needsUpdate = true;
+  targetGroup.add(wireInst, padInst);
+}
+
+/**
+ * Enclosing GPU socket retention bracket + server chassis bay walls around the die
+ * so no black void sky is visible.
+ */
+export function buildSocketChassisEnclosure(THREE, b, arenaGroup, {
+  chassisMat,
+  aluMat,
+  solderMat,
+}) {
+  const wallGeos = [];
+  const bracketGeos = [];
+  const screwGeos = [];
+
+  for (const side of [-1, 1]) {
+    const sideWall = new THREE.BoxGeometry(6, 26, 176);
+    sideWall.translate(side * 42, 6, -12);
+    wallGeos.push(sideWall);
+
+    // Stamped steel ILM retention bracket bars flanking the package substrate
+    const bar = new THREE.BoxGeometry(2.6, 2.2, 110);
+    bar.translate(side * 25.5, -2.9, -10);
+    bracketGeos.push(bar);
+
+    for (let sz = 36; sz >= -54; sz -= 18) {
+      const sc = new THREE.CylinderGeometry(0.65, 0.65, 0.6, 6);
+      sc.translate(side * 25.5, -1.65, sz);
+      screwGeos.push(sc);
+    }
+  }
+
+  // Rear perforated server backplane & overhead GPU shroud plate (with light gap)
+  const rearWall = new THREE.BoxGeometry(92, 28, 6);
+  rearWall.translate(0, 7, -76);
+  wallGeos.push(rearWall);
+
+  const frontCeil = new THREE.BoxGeometry(92, 1.5, 42);
+  frontCeil.translate(0, 22, 34);
+  wallGeos.push(frontCeil);
+
+  const rearCeil = new THREE.BoxGeometry(92, 1.5, 48);
+  rearCeil.translate(0, 22, -52);
+  wallGeos.push(rearCeil);
+
+  const wallMesh = b.addMergedGroup(wallGeos, chassisMat, { castShadow: false, receiveShadow: true });
+  const bracketMesh = b.addMergedGroup(bracketGeos, aluMat, { castShadow: true, receiveShadow: true });
+  const screwMesh = b.addMergedGroup(screwGeos, solderMat, { castShadow: false, receiveShadow: true });
+  for (const m of [wallMesh, bracketMesh, screwMesh]) {
+    if (m) {
+      b.root.remove(m);
+      arenaGroup.add(m);
+    }
+  }
+}
+
+/**
+ * Procedural "Rendered Frame" diorama: Rainy Neon Street at Night.
+ * Features wet reflective puddle-mapped asphalt, procedural made-up glyph signs,
+ * animated rain streaks, expanding splash ripples, rising street-vent steam,
+ * monorail cyber-tram, and distant city skyline bokeh.
+ */
+export function buildRainyNeonStreetDiorama(THREE, b, revealGroup, {
+  materials,
+  asphaltTex,
+  glyphTextures,
+  steamTex,
+}) {
+  const roadMat = b.trackMat(
+    new THREE.MeshPhysicalMaterial({
+      color: 0x05080f,
+      map: asphaltTex.map,
+      roughnessMap: asphaltTex.roughnessMap,
+      metalness: 0.65,
+      roughness: 0.28,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.12,
+    })
+  );
+  const road = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(24, 0.4, 96)), roadMat);
+  road.position.set(0, -0.2, -18);
+  road.receiveShadow = true;
+  revealGroup.add(road);
+
+  const curbGeos = [];
+  for (const side of [-1, 1]) {
+    const sw = new THREE.BoxGeometry(7.5, 0.36, 96);
+    sw.translate(side * 9.5, 0.18, -18);
+    curbGeos.push(sw);
+  }
+  const curbMesh = b.addMergedGroup(curbGeos, materials.darkChassis, { castShadow: false, receiveShadow: true });
+  if (curbMesh) {
+    b.root.remove(curbMesh);
+    revealGroup.add(curbMesh);
+  }
+
+  const bldgMat = b.trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x0d121c,
+      roughness: 0.52,
+      metalness: 0.38,
+    })
+  );
+  const bldgGeos = [];
+  const trimDetailGeos = [];
+  for (let i = 0; i < 9; i++) {
+    const bz = 14 - i * 9.2;
+    for (const side of [-1, 1]) {
+      const bh = 12 + ((i * 5 + (side > 0 ? 3 : 0)) % 11);
+      const bg = new THREE.BoxGeometry(8.0, bh, 8.2);
+      bg.translate(side * 11.2, bh * 0.5, bz);
+      bldgGeos.push(bg);
+
+      const aw = new THREE.BoxGeometry(2.2, 0.22, 6.8);
+      aw.rotateZ(side * 0.18);
+      aw.translate(side * 6.5, 3.05, bz);
+      trimDetailGeos.push(aw);
+
+      if (i % 2 === 0) {
+        const ac = new THREE.BoxGeometry(0.9, 0.85, 1.3);
+        ac.translate(side * 6.9, 5.4, bz + 2.2);
+        trimDetailGeos.push(ac);
+      }
+    }
+  }
+
+  for (let k = 0; k < 5; k++) {
+    const cz = 6 - k * 11.5;
+    const hy = 7.4 + (k % 2) * 1.1;
+    const cableCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-7.4, hy, cz),
+      new THREE.Vector3(-2.4, hy - 0.75, cz - 0.4),
+      new THREE.Vector3(2.4, hy - 0.75, cz + 0.4),
+      new THREE.Vector3(7.4, hy, cz),
+    ]);
+    trimDetailGeos.push(new THREE.TubeGeometry(cableCurve, 14, 0.045, 5, false));
+  }
+
+  const bldgMesh = b.addMergedGroup(bldgGeos, bldgMat, { castShadow: false, receiveShadow: true });
+  if (bldgMesh) { b.root.remove(bldgMesh); revealGroup.add(bldgMesh); }
+  const detailMesh = b.addMergedGroup(trimDetailGeos, materials.brushedAlu, { castShadow: false, receiveShadow: true });
+  if (detailMesh) { b.root.remove(detailMesh); revealGroup.add(detailMesh); }
+
+  const signMaterials = glyphTextures.map((tex) =>
+    b.trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x05080f,
+        map: tex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: tex,
+        emissiveIntensity: 2.35,
+        roughness: 0.25,
+        metalness: 0.1,
+      })
+    )
+  );
+
+  for (let i = 0; i < 8; i++) {
+    const sz = 8 - i * 7.8;
+    const side = i % 2 === 0 ? -1 : 1;
+    const smat = signMaterials[i % signMaterials.length];
+
+    const bladeH = 4.0 + (i % 3) * 0.8;
+    const blade = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(0.18, bladeH, 1.05)), smat);
+    blade.position.set(side * 6.05, 4.7 + (i % 2) * 1.1, sz);
+    revealGroup.add(blade);
+
+    const winMat = i % 2 === 0 ? materials.neonAmber : materials.neonCyan;
+    const win = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(0.16, 1.75, 3.8)), winMat);
+    win.position.set(-side * 7.1, 1.55, sz - 1.4);
+    revealGroup.add(win);
+
+    if (i % 2 === 1) {
+      const marquee = new THREE.Mesh(
+        b.trackGeo(new THREE.BoxGeometry(0.16, 1.1, 3.4)),
+        signMaterials[(i + 1) % signMaterials.length]
+      );
+      marquee.position.set(side * 6.95, 3.7, sz);
+      revealGroup.add(marquee);
+    }
+  }
+
+  const poleGeos = [];
+  const lampGeos = [];
+  for (let i = 0; i < 6; i++) {
+    const lz = 7 - i * 10.5;
+    const side = i % 2 === 0 ? -1 : 1;
+    const pg = new THREE.CylinderGeometry(0.075, 0.1, 3.6, 8);
+    pg.translate(side * 5.7, 1.8, lz);
+    poleGeos.push(pg);
+    const lg = new THREE.BoxGeometry(0.65, 0.14, 0.28);
+    lg.translate(side * 5.35, 3.62, lz);
+    lampGeos.push(lg);
+  }
+  const poleMesh = b.addMergedGroup(poleGeos, materials.brushedAlu, { castShadow: false, receiveShadow: false });
+  const lampMesh = b.addMergedGroup(lampGeos, materials.neonGold, { castShadow: false, receiveShadow: false });
+  if (poleMesh) { b.root.remove(poleMesh); revealGroup.add(poleMesh); }
+  if (lampMesh) { b.root.remove(lampMesh); revealGroup.add(lampMesh); }
+
+  const bridge = new THREE.Mesh(
+    b.trackGeo(new THREE.BoxGeometry(34, 1.4, 3.8)),
+    materials.darkChassis
+  );
+  bridge.position.set(0, 8.6, -30);
+  revealGroup.add(bridge);
+
+  const tramGroup = new THREE.Group();
+  const tramBody = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(12, 1.45, 1.55)), materials.brushedAlu);
+  const tramWin = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(10.6, 0.46, 1.6)), materials.neonCyan);
+  tramWin.position.y = 0.2;
+  const tramHeadlight = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(0.2, 0.35, 1.2)), materials.neonAmber);
+  tramHeadlight.position.set(6.02, -0.2, 0);
+  tramGroup.add(tramBody, tramWin, tramHeadlight);
+  tramGroup.position.set(-16, 10.1, -30);
+  revealGroup.add(tramGroup);
+
+  const bokehGeo = b.trackGeo(new THREE.SphereGeometry(0.42, 8, 8));
+  const bokehInst = new THREE.InstancedMesh(bokehGeo, materials.neonMagenta, 32);
+  const dmy = new THREE.Object3D();
+  for (let i = 0; i < 32; i++) {
+    dmy.position.set(((i * 7.3) % 36) - 18, 2.5 + ((i * 3.7) % 16), -54 - (i % 5) * 4.5);
+    dmy.scale.setScalar(0.55 + (i % 3) * 0.48);
+    dmy.updateMatrix();
+    bokehInst.setMatrixAt(i, dmy.matrix);
+  }
+  bokehInst.instanceMatrix.needsUpdate = true;
+  revealGroup.add(bokehInst);
+
+  const rainCount = 420;
+  const rainGeo = b.trackGeo(new THREE.BoxGeometry(0.024, 1.25, 0.024));
+  const rainMat = b.trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xcceeff,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const rainInst = new THREE.InstancedMesh(rainGeo, rainMat, rainCount);
+  rainInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  revealGroup.add(rainInst);
+
+  const rainSeeds = [];
+  for (let i = 0; i < rainCount; i++) {
+    rainSeeds.push({
+      x: ((i * 19.7) % 18) - 9,
+      y0: (i * 5.3) % 16,
+      z: 18 - ((i * 11.3) % 52),
+      speed: 22 + (i % 7) * 2.2,
+    });
+  }
+
+  const splashCount = 44;
+  const splashGeo = b.trackGeo(new THREE.RingGeometry(0.14, 0.19, 14));
+  splashGeo.rotateX(-Math.PI / 2);
+  const splashMat = b.trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0x8be4ff,
+      transparent: true,
+      opacity: 0.35,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const splashInst = new THREE.InstancedMesh(splashGeo, splashMat, splashCount);
+  splashInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  revealGroup.add(splashInst);
+
+  const splashSeeds = [];
+  for (let i = 0; i < splashCount; i++) {
+    splashSeeds.push({
+      x: ((i * 7.9) % 10) - 5,
+      z: 14 - ((i * 8.7) % 42),
+      phase: (i * 0.37) % 1.0,
+      rate: 1.4 + (i % 4) * 0.35,
+    });
+  }
+
+  const steamCount = 16;
+  const steamGeo = b.trackGeo(new THREE.PlaneGeometry(3.4, 2.6));
+  const steamMat = b.trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0x7ab8dc,
+      map: steamTex,
+      transparent: true,
+      opacity: 0.18,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  const steamInst = new THREE.InstancedMesh(steamGeo, steamMat, steamCount);
+  steamInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  revealGroup.add(steamInst);
+
+  const steamSeeds = [];
+  for (let i = 0; i < steamCount; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    steamSeeds.push({
+      x: side * (4.8 + (i % 3) * 0.7),
+      z: 8 - (i * 3.2),
+      phase: i * 0.45,
+    });
+  }
+
+  function updateDiorama(t) {
+    tramGroup.position.x = -24 + ((t * 5.8) % 48);
+
+    for (let i = 0; i < rainCount; i++) {
+      const r = rainSeeds[i];
+      const y = 16 - ((r.y0 + t * r.speed) % 16.5);
+      dmy.position.set(r.x + y * 0.04, y, r.z);
+      dmy.rotation.set(0, 0, -0.05);
+      dmy.scale.set(1, 1, 1);
+      dmy.updateMatrix();
+      rainInst.setMatrixAt(i, dmy.matrix);
+    }
+    rainInst.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < splashCount; i++) {
+      const s = splashSeeds[i];
+      const life = (t * s.rate + s.phase) % 1.0;
+      const scale = 0.25 + life * 1.9;
+      dmy.position.set(s.x, 0.03, s.z);
+      dmy.rotation.set(0, 0, 0);
+      dmy.scale.set(scale, 1, scale);
+      dmy.updateMatrix();
+      splashInst.setMatrixAt(i, dmy.matrix);
+    }
+    splashInst.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < steamCount; i++) {
+      const st = steamSeeds[i];
+      const life = (t * 0.22 + st.phase) % 1.0;
+      const sy = 0.8 + life * 2.8;
+      const sc = 0.7 + life * 0.9;
+      dmy.position.set(st.x, sy, st.z);
+      dmy.rotation.set(0, 0, 0);
+      dmy.scale.set(sc, sc, 1);
+      dmy.updateMatrix();
+      steamInst.setMatrixAt(i, dmy.matrix);
+    }
+    steamInst.instanceMatrix.needsUpdate = true;
+  }
+
+  return { updateDiorama };
+}

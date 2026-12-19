@@ -1,0 +1,545 @@
+/* ============================================================
+   OVERCLOCK — submission page
+   Datasheet styling per DESIGN.md §1 ("the datasheet").
+   - Two families only: IBM Plex Mono (numbers) + Barlow Condensed (labels)
+   - Fixed size scale: 11 / 13 / 16 / 22 / 32 / 64 px
+   - Strict palette, 1 px hairlines, square corners, tick marks,
+     registration crosses. No gradients, glow, blur or pills.
+   ============================================================ */
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../public/fonts/ibm-plex-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../public/fonts/ibm-plex-mono-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../public/fonts/ibm-plex-mono-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../public/fonts/barlow-condensed-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../public/fonts/barlow-condensed-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../public/fonts/barlow-condensed-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ink: #E9E6DC;
+  --ink-dim: #8D8A80;
+  --mask: #0A0F0C;
+  --mask-70: rgba(10, 15, 12, 0.70);
+  --copper: #C9773A;
+  --gold: #D8AE4E;
+  --amber: #FFB020;
+  --therm: #FF3B2F;
+  --hair: rgba(233, 230, 220, 0.32);
+  --hair-dim: rgba(233, 230, 220, 0.14);
+}
+
+* { box-sizing: border-box; }
+
+html { background: #000; }
+
+body {
+  margin: 0;
+  background: #000;
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--copper); }
+a:focus-visible,
+.play:focus-visible {
+  outline: 1px solid var(--copper);
+  outline-offset: 3px;
+}
+
+/* ── Sheet (the page) ───────────────────────────────────────── */
+
+.sheet {
+  position: relative;
+  max-width: 1080px;
+  margin: 34px auto;
+  background: var(--mask-70);
+  border: 1px solid var(--hair);
+}
+
+/* Registration crosses at the sheet corners */
+.reg {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+}
+.reg::before,
+.reg::after {
+  content: '';
+  position: absolute;
+  background: var(--ink-dim);
+}
+.reg::before { left: 6px; top: 0; width: 1px; height: 13px; }
+.reg::after { top: 6px; left: 0; height: 1px; width: 13px; }
+.reg-tl { top: -7px; left: -7px; }
+.reg-tr { top: -7px; right: -7px; }
+.reg-bl { bottom: -7px; left: -7px; }
+.reg-br { bottom: -7px; right: -7px; }
+
+/* ── Title block ────────────────────────────────────────────── */
+
+.titleblock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.tb-id {
+  padding: 24px 28px 22px;
+  border-right: 1px solid var(--hair);
+}
+
+.tb-kicker {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-bottom: 8px;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 0.94;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.tb-meta {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tb-cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--hair-dim);
+}
+.tb-cell:last-child { border-bottom: 0; }
+
+.tb-cell dt {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.tb-cell dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.tb-tag {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 14px 28px;
+  border-top: 1px solid var(--hair);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+/* ── Ruler strip (tick marks) ───────────────────────────────── */
+
+.ruler {
+  height: 9px;
+  border-top: 1px solid var(--hair-dim);
+  border-bottom: 1px solid var(--hair-dim);
+  background-image:
+    repeating-linear-gradient(to right, var(--hair) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(to right, var(--hair-dim) 0 1px, transparent 1px 8px);
+  background-size: 100% 9px, 100% 4px;
+  background-repeat: no-repeat;
+  background-position: 0 0, 0 0;
+}
+
+/* ── Section headings ───────────────────────────────────────── */
+
+.sec-h {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 16px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.sec-n {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--copper);
+}
+
+.sec-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--copper);
+  flex: 0 0 auto;
+}
+
+.sec-rule {
+  flex: 1;
+  height: 0;
+  border-top: 1px solid var(--hair);
+}
+
+/* ── Primary action ─────────────────────────────────────────── */
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 28px;
+  border-top: 1px solid var(--hair);
+}
+
+.action-main { min-width: 0; }
+
+.play {
+  display: inline-block;
+  padding: 11px 22px 11px 19px;
+  border: 1px solid var(--ink);
+  border-left: 3px solid var(--copper);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+.play:hover {
+  background: var(--ink);
+  color: var(--mask);
+}
+
+.play-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+.note-label {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--hair-dim);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--ink-dim);
+  vertical-align: 1px;
+}
+
+.action-meta {
+  margin: 0;
+  border: 1px solid var(--hair-dim);
+}
+
+.am-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--hair-dim);
+}
+.am-row:last-child { border-bottom: 0; }
+
+.am-row dt {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.am-row dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* ── Demo video ─────────────────────────────────────────────── */
+
+.video-block {
+  padding: 26px 28px;
+  border-top: 1px solid var(--hair);
+}
+
+.video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--hair);
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+/* Placeholder frame drawn in CSS — visible until video/poster paint */
+.video-ph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 14px;
+}
+
+.ph-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.ph-mark {
+  position: relative;
+  align-self: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--hair);
+}
+/* corner brackets */
+.ph-mark::before,
+.ph-mark::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+}
+.ph-mark::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid var(--ink-dim);
+  border-left: 1px solid var(--ink-dim);
+}
+.ph-mark::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid var(--ink-dim);
+  border-right: 1px solid var(--ink-dim);
+}
+.ph-tri {
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  transform: translate(-50%, -50%);
+  width: 0;
+  height: 0;
+  border-top: 11px solid transparent;
+  border-bottom: 11px solid transparent;
+  border-left: 17px solid var(--ink-dim);
+}
+
+.video-frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent; /* missing file → placeholder shows through */
+  object-fit: contain;
+}
+
+.caption {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-dim);
+}
+
+/* ── Blocks + tables ────────────────────────────────────────── */
+
+.block {
+  padding: 26px 28px;
+  border-top: 1px solid var(--hair);
+}
+
+.tablewrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+table.ds {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+table.ds th {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--ink-dim);
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--hair);
+  white-space: nowrap;
+}
+
+table.ds td {
+  padding: 11px 10px 11px 0;
+  border-bottom: 1px solid var(--hair-dim);
+  vertical-align: top;
+}
+
+table.ds tbody tr:last-child td { border-bottom: 0; }
+table.ds tbody tr:hover td { background: rgba(233, 230, 220, 0.035); }
+
+/* Two-column sheets: keep the key column narrow so values sit close */
+.ds-pair th:first-child,
+.ds-pair td:first-child { width: 32%; }
+
+td.ref,
+th:first-child {
+  color: var(--copper);
+  font-weight: 500;
+  white-space: nowrap;
+  padding-right: 22px;
+}
+
+td.item { color: var(--ink); }
+
+td .t-therm { color: var(--therm); }
+
+.xref-note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+.xref {
+  color: var(--copper);
+  text-decoration: none;
+  border-bottom: 1px solid var(--copper);
+  transition: color 140ms ease-out, border-color 140ms ease-out;
+}
+.xref:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+/* ── Footer ─────────────────────────────────────────────────── */
+
+.doc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--hair);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.foot-mid { color: var(--copper); }
+
+/* ── Responsive ─────────────────────────────────────────────── */
+
+@media (max-width: 760px) {
+  .titleblock { grid-template-columns: minmax(0, 1fr); }
+  .tb-id { border-right: 0; border-bottom: 1px solid var(--hair); }
+  .tb-meta { flex-direction: row; flex-wrap: wrap; }
+  .tb-cell {
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    border-bottom: 0;
+    border-right: 1px solid var(--hair-dim);
+    padding: 10px 20px;
+  }
+  .tb-cell:last-child { border-right: 0; }
+}
+
+@media (max-width: 560px) {
+  .sheet { margin: 22px 12px; }
+  .reg-tl, .reg-tr { top: -7px; }
+  .wordmark { font-size: 32px; }
+  .tb-id { padding: 18px 16px 16px; }
+  .tb-tag { padding: 12px 16px; font-size: 16px; }
+  .tb-cell { padding: 10px 16px; }
+  .action { padding: 20px 16px; }
+  .action-meta { width: 100%; }
+  .video-block, .block { padding: 20px 16px; }
+  .doc-foot { padding: 12px 16px; }
+  .sec-h { font-size: 16px; gap: 10px; }
+  .play { font-size: 16px; padding: 9px 16px 9px 13px; }
+  .foot-mid { order: 3; width: 100%; }
+}

@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OVERCLOCK // AUDIO TEST BENCH</title>
+    <style>
+      :root {
+        --bg: #0a0f0c;
+        --panel: #0f1612;
+        --line: #233028;
+        --ink: #e9e6dc;
+        --dim: #8d8a80;
+        --copper: #c9773a;
+        --gold: #d8ae4e;
+        --amber: #ffb020;
+        --therm: #ff3b2f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      .wrap {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 28px 20px 60px;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 12px;
+        margin-bottom: 22px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: 0.14em;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+
+      .sub {
+        color: var(--dim);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-top: 4px;
+      }
+
+      .status {
+        text-align: right;
+        font-size: 11px;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .status strong {
+        color: var(--ink);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      @media (max-width: 720px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      section {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        padding: 16px;
+      }
+
+      section.full {
+        grid-column: 1 / -1;
+      }
+
+      h2 {
+        margin: 0 0 12px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--copper);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      h2 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      button {
+        appearance: none;
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        padding: 7px 12px;
+        font-family: inherit;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-radius: 1px;
+        transition: background 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+      }
+
+      button:hover {
+        border-color: var(--copper);
+      }
+
+      button:focus-visible {
+        outline: 1px solid var(--copper);
+        outline-offset: 2px;
+      }
+
+      button.active {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+
+      button.warn {
+        border-color: #5b2522;
+        color: var(--therm);
+      }
+
+      button.warn:hover {
+        border-color: var(--therm);
+      }
+
+      button.gold {
+        border-color: #5b4a22;
+        color: var(--gold);
+      }
+
+      .control {
+        margin-top: 14px;
+      }
+
+      .control label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-bottom: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .control label strong {
+        color: var(--ink);
+      }
+
+      input[type='range'] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 2px;
+        background: var(--line);
+        outline: none;
+      }
+
+      input[type='range']::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 12px;
+        height: 16px;
+        background: var(--copper);
+        border: 1px solid var(--ink);
+        cursor: pointer;
+      }
+
+      input[type='range']::-moz-range-thumb {
+        width: 12px;
+        height: 16px;
+        background: var(--copper);
+        border: 1px solid var(--ink);
+        border-radius: 0;
+        cursor: pointer;
+      }
+
+      .spatial-layout {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+
+      @media (max-width: 600px) {
+        .spatial-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .radar {
+        position: relative;
+        width: 220px;
+        height: 220px;
+        border: 1px solid var(--line);
+        background:
+          linear-gradient(to right, transparent 49.6%, #1a241e 49.6%, #1a241e 50.4%, transparent 50.4%),
+          linear-gradient(to bottom, transparent 49.6%, #1a241e 49.6%, #1a241e 50.4%, transparent 50.4%),
+          radial-gradient(circle, transparent 32%, #1a241e 32.5%, transparent 33%, transparent 65%, #1a241e 65.5%, transparent 66%),
+          #080c09;
+        cursor: crosshair;
+        touch-action: none;
+        user-select: none;
+      }
+
+      .listener-dot {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 10px;
+        height: 10px;
+        margin: -5px 0 0 -5px;
+        border: 1px solid var(--ink);
+        background: var(--bg);
+        pointer-events: none;
+      }
+
+      .listener-dot::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: -8px;
+        width: 1px;
+        height: 7px;
+        background: var(--ink);
+        transform: translateX(-50%);
+      }
+
+      .source-dot {
+        position: absolute;
+        left: 50%;
+        top: 25%;
+        width: 12px;
+        height: 12px;
+        margin: -6px 0 0 -6px;
+        background: var(--copper);
+        border: 1px solid var(--ink);
+        pointer-events: none;
+      }
+
+      .meter-bar {
+        height: 8px;
+        border: 1px solid var(--line);
+        background: #060907;
+        margin-top: 12px;
+        overflow: hidden;
+      }
+
+      .meter-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--copper);
+        transition: width 40ms linear;
+      }
+
+      .readout {
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>OVERCLOCK // Audio Test Bench</h1>
+          <div class="sub">Procedural WebAudio · Zero External Assets · HRTF Spatial</div>
+        </div>
+        <div class="status">
+          <div>CTX: <strong id="ctx-state">IDLE</strong> · SR: <strong id="ctx-sr">—</strong></div>
+          <div>ZONE: <strong id="zone-readout">STOPPED</strong></div>
+        </div>
+      </header>
+
+      <div class="grid">
+        <section>
+          <h2>Adaptive Score <span>music.js</span></h2>
+          <div class="btn-row">
+            <button data-zone="intake">Intake (104 D-min)</button>
+            <button data-zone="board">Board (124 C-min)</button>
+            <button data-zone="finale">Finale (116 F-min)</button>
+            <button id="btn-stop">Stop</button>
+            <button id="btn-mute">Mute</button>
+          </div>
+
+          <div class="control">
+            <label for="intensity">
+              <span>Heat Intensity</span>
+              <strong id="intensity-val">0.35 (64.3 °C)</strong>
+            </label>
+            <input id="intensity" type="range" min="0" max="1" step="0.01" value="0.35" />
+          </div>
+
+          <div class="control">
+            <label for="throttle">
+              <span>Thermal Throttle (Tape-Stop / Wobble)</span>
+              <strong id="throttle-val">0.00</strong>
+            </label>
+            <input id="throttle" type="range" min="0" max="1" step="0.01" value="0" />
+          </div>
+
+          <div class="meter-bar"><div class="meter-fill" id="meter-fill"></div></div>
+          <div class="readout" id="section-readout">SECTION: —</div>
+          <div class="readout" id="meter-readout">PEAK: -inf dBFS · AMB: OFF</div>
+          <div class="btn-row" style="margin-top:12px">
+            <button id="btn-offline">Bounce 30 s / Zone</button>
+          </div>
+          <div class="readout" id="offline-readout">OFFLINE: —</div>
+        </section>
+
+        <section>
+          <h2>Stingers <span>zone-keyed</span></h2>
+          <div class="btn-row">
+            <button data-stinger="checkpoint">Checkpoint</button>
+            <button class="gold" data-stinger="token">Token</button>
+            <button class="gold" data-stinger="reveal">Reveal (Riser + Chord)</button>
+            <button class="warn" data-stinger="fail">Fail</button>
+          </div>
+
+          <h2 style="margin-top: 20px">Ambience Bed <span>sfx.js</span></h2>
+          <div class="btn-row">
+            <button id="btn-ambience">Toggle Fan / Coil Bed</button>
+          </div>
+          <div class="control">
+            <label for="amb-temp">
+              <span>Ambience Temp Preview</span>
+              <strong id="amb-temp-val">62 °C</strong>
+            </label>
+            <input id="amb-temp" type="range" min="45" max="100" step="1" value="62" />
+          </div>
+        </section>
+
+        <section class="full">
+          <h2>Spatial HRTF Loops <span>spatial.js</span></h2>
+          <div class="spatial-layout">
+            <div>
+              <div class="radar" id="radar" title="Drag to move source in X/Z plane">
+                <div class="listener-dot"></div>
+                <div class="source-dot" id="source-dot"></div>
+              </div>
+              <div class="readout" id="pos-readout">POS: (0.0, 0.0, -4.0) m</div>
+            </div>
+            <div>
+              <div class="btn-row">
+                <button data-spatial="fan">Fan Whoosh</button>
+                <button data-spatial="coil">Coil Whine</button>
+                <button data-spatial="bug">Bug Skitter</button>
+                <button data-spatial="packet">Data Packet</button>
+                <button id="btn-spatial-stop">Clear Spatial</button>
+                <button id="btn-orbit">Orbit Off</button>
+              </div>
+              <div class="control">
+                <label for="spatial-param">
+                  <span>Source Param (Speed / Load / Rate)</span>
+                  <strong id="spatial-param-val">0.65</strong>
+                </label>
+                <input id="spatial-param" type="range" min="0" max="1" step="0.01" value="0.65" />
+              </div>
+              <div class="readout" style="margin-top: 12px">
+                Drag inside the radar pad to move the active 3D emitter around the listener (top = forward -Z, right = +X). Use headphones for full HRTF depth.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="full">
+          <h2>SFX Triggers <span>sfx.js (layered + saturation + IR reverb)</span></h2>
+          <div class="btn-row">
+            <button data-sfx="playJump">Jump</button>
+            <button data-sfx="playDoubleJump">Double Jump</button>
+            <button data-sfx="playWallJump">Wall Jump</button>
+            <button data-sfx="playDash">Dash</button>
+            <button data-sfx="playPound">Pound</button>
+            <button class="gold" data-sfx="playToken">Token</button>
+            <button data-sfx="playCooler">Cooler</button>
+            <button data-sfx="playCheckpoint">Checkpoint</button>
+            <button class="warn" data-sfx="playHurt">Hurt</button>
+            <button class="warn" data-sfx="playBitflip">Bitflip</button>
+            <button data-sfx="playStomp">Stomp</button>
+            <button class="warn" data-sfx="playAlarmBeep">Alarm Beep</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script type="module">
+      import { createAudio } from './sfx.js';
+      import { createMusic } from './music.js';
+      import { createSpatialSource, updateListener } from './spatial.js';
+
+      const sfx = createAudio();
+      let music = null;
+      let analyser = null;
+      let meterBuf = null;
+      let ambienceOn = false;
+      let orbitOn = false;
+      let orbitAngle = 0;
+
+      const activeSpatial = new Map();
+      const sourcePos = { x: 0, y: 0, z: -4 };
+
+      const ctxStateEl = document.getElementById('ctx-state');
+      const ctxSrEl = document.getElementById('ctx-sr');
+      const zoneReadoutEl = document.getElementById('zone-readout');
+      const meterFillEl = document.getElementById('meter-fill');
+      const meterReadoutEl = document.getElementById('meter-readout');
+      const sectionReadoutEl = document.getElementById('section-readout');
+      const offlineReadoutEl = document.getElementById('offline-readout');
+      const intensityEl = document.getElementById('intensity');
+      const intensityValEl = document.getElementById('intensity-val');
+      const throttleEl = document.getElementById('throttle');
+      const throttleValEl = document.getElementById('throttle-val');
+      const ambTempEl = document.getElementById('amb-temp');
+      const ambTempValEl = document.getElementById('amb-temp-val');
+      const spatialParamEl = document.getElementById('spatial-param');
+      const spatialParamValEl = document.getElementById('spatial-param-val');
+      const radarEl = document.getElementById('radar');
+      const sourceDotEl = document.getElementById('source-dot');
+      const posReadoutEl = document.getElementById('pos-readout');
+
+      function ensureEngine() {
+        sfx.unlock();
+        const ctx = sfx.getContext();
+        if (!ctx) return null;
+        if (!music) {
+          music = createMusic(ctx, sfx.getMusicDestination());
+          music.setIntensity(Number(intensityEl.value));
+          music.setThrottle(Number(throttleEl.value));
+          updateListener({
+            position: { x: 0, y: 0, z: 0 },
+            quaternion: { x: 0, y: 0, z: 0, w: 1 },
+          }, ctx);
+        }
+        if (!analyser) {
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          meterBuf = new Float32Array(analyser.fftSize);
+          sfx.getMusicDestination()?.connect(analyser);
+          sfx.getSpatialDestination()?.connect(analyser);
+        }
+        ctxStateEl.textContent = ctx.state.toUpperCase();
+        ctxSrEl.textContent = `${ctx.sampleRate} Hz`;
+        return ctx;
+      }
+
+      function setZoneActiveButton(zoneId) {
+        document.querySelectorAll('[data-zone]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.zone === zoneId);
+        });
+        zoneReadoutEl.textContent = zoneId ? zoneId.toUpperCase() : 'STOPPED';
+      }
+
+      document.querySelectorAll('[data-zone]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!ensureEngine() || !music) return;
+          const z = btn.dataset.zone;
+          music.start(z);
+          setZoneActiveButton(z);
+        });
+      });
+
+      document.getElementById('btn-stop').addEventListener('click', () => {
+        music?.stop();
+        setZoneActiveButton(null);
+      });
+
+      document.getElementById('btn-offline').addEventListener('click', async () => {
+        const activeZone = music?.zoneId || 'intake';
+        offlineReadoutEl.textContent = `OFFLINE: rendering ${activeZone}…`;
+        const ctx = new OfflineAudioContext(2, 44100 * 30, 44100);
+        const bounce = createMusic(ctx, ctx.destination);
+        bounce.start(activeZone);
+        bounce.setIntensity(0.65);
+        bounce.setThrottle(0);
+        bounce.renderOffline(30);
+        try {
+          const rendered = await ctx.startRendering();
+          let peak = 0;
+          let sum = 0;
+          let count = 0;
+          for (let ch = 0; ch < rendered.numberOfChannels; ch++) {
+            const data = rendered.getChannelData(ch);
+            for (let i = 0; i < data.length; i++) {
+              const x = data[i];
+              const ax = Math.abs(x);
+              if (ax > peak) peak = ax;
+              sum += x * x;
+              count++;
+            }
+          }
+          const rms = count ? Math.sqrt(sum / count) : 0;
+          const peakDb = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
+          const rmsDb = rms > 0 ? 20 * Math.log10(rms) : -Infinity;
+          offlineReadoutEl.textContent =
+            `OFFLINE ${activeZone}: peak ${peakDb.toFixed(1)} dBFS · rms ${rmsDb.toFixed(1)} dBFS`;
+        } catch (err) {
+          offlineReadoutEl.textContent = `OFFLINE: ${err?.message || 'render failed'}`;
+        }
+        bounce.dispose();
+      });
+
+      const muteBtn = document.getElementById('btn-mute');
+      function refreshMuteBtn() {
+        muteBtn.classList.toggle('active', sfx.isMuted());
+        muteBtn.textContent = sfx.isMuted() ? 'Unmute' : 'Mute';
+      }
+      refreshMuteBtn();
+      muteBtn.addEventListener('click', () => {
+        ensureEngine();
+        sfx.setMuted(!sfx.isMuted());
+        refreshMuteBtn();
+      });
+
+      intensityEl.addEventListener('input', () => {
+        const v = Number(intensityEl.value);
+        const temp = 45 + v * 55;
+        intensityValEl.textContent = `${v.toFixed(2)} (${temp.toFixed(1)} °C)`;
+        music?.setIntensity(v);
+        if (ambienceOn) {
+          ambTempEl.value = String(Math.round(temp));
+          ambTempValEl.textContent = `${Math.round(temp)} °C`;
+        }
+      });
+
+      throttleEl.addEventListener('input', () => {
+        const v = Number(throttleEl.value);
+        throttleValEl.textContent = v.toFixed(2);
+        music?.setThrottle(v);
+      });
+
+      document.querySelectorAll('[data-stinger]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!ensureEngine() || !music) return;
+          music.stinger(btn.dataset.stinger);
+        });
+      });
+
+      const ambBtn = document.getElementById('btn-ambience');
+      ambBtn.addEventListener('click', () => {
+        ensureEngine();
+        ambienceOn = !ambienceOn;
+        ambBtn.classList.toggle('active', ambienceOn);
+        sfx.updateAmbience(Number(ambTempEl.value), 0.016, ambienceOn);
+      });
+
+      ambTempEl.addEventListener('input', () => {
+        const t = Number(ambTempEl.value);
+        ambTempValEl.textContent = `${t} °C`;
+        if (ambienceOn) sfx.updateAmbience(t, 0.016, true);
+      });
+
+      document.querySelectorAll('[data-sfx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ensureEngine();
+          const fn = btn.dataset.sfx;
+          if (typeof sfx[fn] === 'function') sfx[fn]();
+        });
+      });
+
+      function updateSourceDot() {
+        const px = 50 + (sourcePos.x / 8) * 44;
+        const py = 50 + (sourcePos.z / 8) * 44;
+        sourceDotEl.style.left = `${Math.max(4, Math.min(96, px))}%`;
+        sourceDotEl.style.top = `${Math.max(4, Math.min(96, py))}%`;
+        posReadoutEl.textContent = `POS: (${sourcePos.x.toFixed(1)}, ${sourcePos.y.toFixed(1)}, ${sourcePos.z.toFixed(1)}) m`;
+        for (const src of activeSpatial.values()) {
+          src.setPosition(sourcePos);
+        }
+      }
+
+      document.querySelectorAll('[data-spatial]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ctx = ensureEngine();
+          if (!ctx) return;
+          const kind = btn.dataset.spatial;
+          if (activeSpatial.has(kind)) {
+            activeSpatial.get(kind).dispose();
+            activeSpatial.delete(kind);
+            btn.classList.remove('active');
+          } else {
+            const src = createSpatialSource(ctx, kind, sfx.getSpatialDestination());
+            src.setPosition(sourcePos);
+            src.setParam(Number(spatialParamEl.value));
+            activeSpatial.set(kind, src);
+            btn.classList.add('active');
+          }
+        });
+      });
+
+      document.getElementById('btn-spatial-stop').addEventListener('click', () => {
+        for (const src of activeSpatial.values()) src.dispose();
+        activeSpatial.clear();
+        document.querySelectorAll('[data-spatial]').forEach((b) => b.classList.remove('active'));
+      });
+
+      const orbitBtn = document.getElementById('btn-orbit');
+      orbitBtn.addEventListener('click', () => {
+        orbitOn = !orbitOn;
+        orbitBtn.classList.toggle('active', orbitOn);
+        orbitBtn.textContent = orbitOn ? 'Orbit On' : 'Orbit Off';
+      });
+
+      spatialParamEl.addEventListener('input', () => {
+        const v = Number(spatialParamEl.value);
+        spatialParamValEl.textContent = v.toFixed(2);
+        for (const src of activeSpatial.values()) src.setParam(v);
+      });
+
+      let dragging = false;
+      function moveFromPointer(ev) {
+        const rect = radarEl.getBoundingClientRect();
+        const nx = ((ev.clientX - rect.left) / rect.width - 0.5) * 2;
+        const nz = ((ev.clientY - rect.top) / rect.height - 0.5) * 2;
+        sourcePos.x = Math.max(-8, Math.min(8, nx * 8));
+        sourcePos.z = Math.max(-8, Math.min(8, nz * 8));
+        updateSourceDot();
+      }
+      radarEl.addEventListener('pointerdown', (ev) => {
+        dragging = true;
+        radarEl.setPointerCapture(ev.pointerId);
+        moveFromPointer(ev);
+      });
+      radarEl.addEventListener('pointermove', (ev) => {
+        if (dragging) moveFromPointer(ev);
+      });
+      radarEl.addEventListener('pointerup', () => {
+        dragging = false;
+      });
+      updateSourceDot();
+
+      let last = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        if (music?.isPlaying) {
+          sectionReadoutEl.textContent = `SECTION: ${music.section || '—'} · ${String(music.sectionIndex + 1).padStart(2, '0')}/06`;
+        } else {
+          sectionReadoutEl.textContent = 'SECTION: —';
+        }
+
+        const ctx = sfx.getContext && music ? sfx.getContext() : null;
+        if (ctx) {
+          ctxStateEl.textContent = ctx.state.toUpperCase();
+        }
+        if (ambienceOn) {
+          sfx.updateAmbience(Number(ambTempEl.value), dt, true);
+        }
+        if (orbitOn && activeSpatial.size > 0) {
+          orbitAngle += dt * 1.1;
+          sourcePos.x = Math.sin(orbitAngle) * 5.2;
+          sourcePos.z = -Math.cos(orbitAngle) * 5.2;
+          updateSourceDot();
+        }
+        if (analyser && meterBuf) {
+          analyser.getFloatTimeDomainData(meterBuf);
+          let peak = 0;
+          for (let i = 0; i < meterBuf.length; i++) {
+            const a = Math.abs(meterBuf[i]);
+            if (a > peak) peak = a;
+          }
+          const db = peak > 0.0001 ? 20 * Math.log10(peak) : -Infinity;
+          meterFillEl.style.width = `${Math.min(100, peak * 140)}%`;
+          meterFillEl.style.background = peak > 0.85 ? 'var(--therm)' : peak > 0.55 ? 'var(--amber)' : 'var(--copper)';
+          meterReadoutEl.textContent = `PEAK: ${Number.isFinite(db) ? db.toFixed(1) : '-inf'} dBFS · AMB: ${ambienceOn ? 'ON' : 'OFF'} · SPATIAL: ${activeSpatial.size}`;
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      // Expose handles for inspection/testing
+      window.__overclockAudioTest = { sfx, getMusic: () => music, activeSpatial };
+    </script>
+  </body>
+</html>
