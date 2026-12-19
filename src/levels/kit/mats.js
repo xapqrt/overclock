@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, time, uv, fract, smoothstep, float, vec3, mix, step, sin, exp, positionView, positionWorld, texture } from 'three/tsl';
+import { microSurface } from '../../render/microSurface.js';
 import { createChipAtlas, createSilkAtlas, createSleeveAtlas, createMaskTexture, createStripTexture, createDieTexture, createBrushedTexture } from './atlas.js';
 
 /**
@@ -22,17 +23,20 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
   track.dispose(() => silkAtlas.dispose());
 
   const std = (opts) => track.mat(new THREE.MeshStandardMaterial({ vertexColors: true, ...opts }));
+  // node material + world-space micro-surface (mould grain, dust, smudges): src/render/microSurface.js
+  const micro = (opts, ms = {}) => microSurface(track.mat(new THREE.MeshStandardNodeMaterial({ vertexColors: true, ...opts })), ms);
 
   // fog attenuation so distant emissives (LEDs) fade with the haze instead of blooming through it
   const fogAtt = exp(positionView.z.mul(positionView.z).mul(-fogDensity * fogDensity));
 
   const mats = {
     // matte black epoxy (chips), ceramic (SMD), ferrite, rubber
-    mold: std({ color: 0x17191e, roughness: 0.56, metalness: 0.1 }),
-    ceramic: std({ color: 0x1b1d21, roughness: 0.6, metalness: 0.08 }),
-    tan: std({ color: 0x6b4c28, roughness: 0.5, metalness: 0.15 }),
-    ferrite: std({ color: 0x3a3c42, roughness: 0.46, metalness: 0.45 }),
-    rubber: std({ color: 0x0c0d10, roughness: 0.82, metalness: 0.0 }),
+    // moulded epoxy / PA66 nylon: EDM-textured, so broad sheen breaks up; tops collect dust
+    mold: micro({ color: 0x17191e, roughness: 0.62, metalness: 0.04 }, { range: 0.2, dust: 0.3, smudge: 0.14, bump: 0.0045 }),
+    ceramic: micro({ color: 0x1b1d21, roughness: 0.6, metalness: 0.08 }, { range: 0.14, dust: 0.25, bump: 0.004, scale: 3 }),
+    tan: micro({ color: 0x6b4c28, roughness: 0.52, metalness: 0.12 }, { range: 0.14, dust: 0.25, bump: 0.004, scale: 3 }),
+    ferrite: micro({ color: 0x3a3c42, roughness: 0.5, metalness: 0.4 }, { range: 0.22, dust: 0.22, smudge: 0.1, bump: 0.01, scale: 2.2 }),
+    rubber: micro({ color: 0x0c0d10, roughness: 0.84, metalness: 0.0 }, { range: 0.08, dust: 0.12, bump: 0.004 }),
     chipTop: std({
       map: chipAtlas.texture,
       roughness: 0.5,
@@ -54,7 +58,7 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     alu: std({ color: 0xc9d0d6, map: brushTex, roughnessMap: brushTex, roughness: 0.5, metalness: 0.92 }),
     sleeve: std({ map: sleeveAtlas.texture, roughness: 0.3, metalness: 0.12 }),
     // glossy solder mask: street floor + raised "under-mask" traces
-    mask: std({ color: 0xc0d2c4, map: maskTex, roughness: 0.46, metalness: 0.1, ...(env ? { envMap: env, envMapIntensity: 0.38 } : {}) }),
+    mask: micro({ color: 0xc0d2c4, map: maskTex, roughness: 0.44, metalness: 0.1, ...(env ? { envMap: env, envMapIntensity: 0.38 } : {}) }, { range: 0.12, dust: 0.3, smudge: 0.16, bump: 0.003, scale: 0.9 }),
     maskTrace: std({ color: 0x0a2a1f, roughness: 0.34, metalness: 0.25, ...(env ? { envMap: env, envMapIntensity: 0.4 } : {}) }),
     hole: track.mat(new THREE.MeshBasicMaterial({ color: 0x020304 })),
     lint: std({ color: 0x8b8a84, roughness: 0.95, metalness: 0.0 }),

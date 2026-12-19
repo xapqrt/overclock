@@ -30,6 +30,7 @@ export function createHUD(uiRoot) {
         <span data-seg-timer>SEG 0:00.000</span>
         <span data-seg-delta></span>
       </div>
+      <div class="oc-event-alert" data-event-alert></div>
       <div class="oc-throttle-alert" data-throttle>THERMAL THROTTLE</div>
     </div>
 
@@ -80,6 +81,7 @@ export function createHUD(uiRoot) {
   const elTimer = root.querySelector('[data-timer]');
   const elSegTimer = root.querySelector('[data-seg-timer]');
   const elSegDelta = root.querySelector('[data-seg-delta]');
+  const elEventAlert = root.querySelector('[data-event-alert]');
   const elThrottle = root.querySelector('[data-throttle]');
   const elTokenBox = root.querySelector('[data-token-box]');
   const elTokens = root.querySelector('[data-tokens]');
@@ -109,17 +111,42 @@ export function createHUD(uiRoot) {
   }
 
   /**
-   * Show Barlow 64px level intro card for 1.6s.
+   * Show Barlow 64px level intro card for 1.8s.
    * @param {number} index
    * @param {string} title
    * @param {number} heatRate
+   * @param {string} [id]
    */
-  function showIntro(index, title, heatRate) {
+  function showIntro(index, title, heatRate, id) {
     const num = String(index + 1).padStart(2, '0');
-    elIntroTitle.textContent = title;
-    elIntroSpec.textContent = `ZONE ${num} — ${title} · HEAT +${heatRate.toFixed(1)} °C/S · AMBIENT 45 °C`;
+    const displayTitle = id === 'finale' ? 'SILICON DIE' : title;
+    const subTag =
+      id === 'intake'
+        ? 'FAN SHROUD & HEATSINK'
+        : id === 'board'
+          ? 'GDDR7 ARRAY & VRM'
+          : id === 'finale'
+            ? 'FINAL ASCENT — FRAME COMPLETE'
+            : title;
+    elIntroTitle.textContent = displayTitle;
+    elIntroSpec.textContent = `ZONE ${num} — ${subTag} · HEAT +${heatRate.toFixed(1)} °C/S · AMBIENT 45 °C`;
     elIntro.classList.add('show');
-    introTimer = 1.6;
+    introTimer = 1.8;
+  }
+
+  /**
+   * Toggle active set-piece event banner under the timer.
+   * @param {string | null} label
+   */
+  function setActiveEvent(label) {
+    if (!elEventAlert) return;
+    if (label) {
+      elEventAlert.textContent = label;
+      elEventAlert.classList.add('active');
+    } else {
+      elEventAlert.textContent = '';
+      elEventAlert.classList.remove('active');
+    }
   }
 
   /**
@@ -343,6 +370,7 @@ export function createHUD(uiRoot) {
   return {
     setVisible,
     showIntro,
+    setActiveEvent,
     showEvent,
     flashTokenCounter,
     flashDamage,

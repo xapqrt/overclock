@@ -21,3 +21,16 @@ All PBR textures stored in `public/assets/textures/` at 1K JPG resolution from *
   Source: https://github.com/dimforge/rapier.js · License: Apache-2.0
 - **Three.js addons used by the render pipeline (wave 2)**: `TRAANode` (temporal AA), `DepthOfFieldNode` (Vogel-disc bokeh), `GTAONode`, `BloomNode`, `FXAANode`, `PMREMGenerator.fromScene` for the procedural studio IBL (`src/render/zoneLook.js`). Fiberglass-weave and brushed-metal maps are generated procedurally in `src/render/materials.js` (no external assets).  
   Source: https://github.com/mrdoob/three.js · License: MIT
+
+## Removed assets (2026-12-19)
+- `public/assets/die-wafer.jpg`, `pcb-macro.jpg`, `rendered-frame.jpg` were removed: no source or licence was recorded.
+  Replaced by procedural textures (`createDieShotTexture` in `src/levels/zones/finaleProps.js`, the existing
+  procedural substrate map) and by a capture of the in-engine finale diorama for the share card and frame download.
+
+## Fonts (SIL Open Font License 1.1)
+- **Barlow Condensed** 400/500/600 — Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). OFL 1.1.
+- **IBM Plex Mono** 400/500/600 — Copyright © 2017 IBM Corp. (https://github.com/IBM/plex). OFL 1.1.
+- Licence texts shipped with the fonts: `public/fonts/OFL-BarlowCondensed.txt`, `public/fonts/OFL-IBMPlexMono.txt` (from github.com/google/fonts).
+
+## Procedural / original
+- World-space micro-surface grain (`src/render/microSurface.js`) — generated in code, original.

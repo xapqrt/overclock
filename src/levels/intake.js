@@ -28,6 +28,7 @@ import {
   addSoftLightShafts,
 } from './zones/intakeProps.js';
 import { buildIntakeRouteHardware } from './zones/intakeHardware.js';
+import { buildDeadDrone, buildAssetSticker } from './zones/storyProps.js';
 
 export default {
   id: 'intake',
@@ -73,10 +74,10 @@ export default {
     // Real hardware materials (anchored to shared v2 PBR materials + intake procedural maps)
     const chassisMat = b.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x3b4149,
+        color: 0x4d5560,
         map: chassisTex,
-        metalness: 0.72,
-        roughness: 0.46,
+        metalness: 0.68,
+        roughness: 0.50,
       })
     );
     const brushedFinMat = b.trackMat(
@@ -121,13 +122,13 @@ export default {
     const nickelMat = materials.heatPipe;
     const pcbDeckMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x11281c,
+        color: 0xffffff, // procedural map carries the mask colour
         map: pcbTex.map,
         roughnessMap: pcbTex.roughnessMap,
-        metalness: 0.08,
-        roughness: 0.42,
-        clearcoat: 0.75,
-        clearcoatRoughness: 0.14,
+        metalness: 0.14,
+        roughness: 0.44,
+        clearcoat: 0.62,
+        clearcoatRoughness: 0.22,
       })
     );
     const enigGoldTrim = materials.enig;
@@ -171,11 +172,11 @@ export default {
     b.root.add(frontFill, frontFill.target);
 
     // Strictly <= 3 point lights: fan backlight behind blades, canyon key accent, exit status light
-    const fanBacklight = new THREE.PointLight(0xd2eaff, 24, 38, 1.4);
+    const fanBacklight = new THREE.PointLight(0xd2eaff, 17, 36, 1.45);
     fanBacklight.position.set(0, 9.8, 2.2);
-    const canyonKey = new THREE.PointLight(0xc0d8f2, 11, 42, 1.5);
+    const canyonKey = new THREE.PointLight(0xc0d8f2, 13, 44, 1.45);
     canyonKey.position.set(0, 13.5, -44);
-    const exitLed = new THREE.PointLight(0x4be8ff, 12, 34, 1.5);
+    const exitLed = new THREE.PointLight(0x4be8ff, 6.8, 30, 1.5);
     exitLed.position.set(0, 12.5, -108);
     b.root.add(fanBacklight, canyonKey, exitLed);
 
@@ -427,9 +428,9 @@ export default {
     const thermalPadMat = b.trackMat(
       new THREE.MeshStandardMaterial({
         map: thermalPadTex,
-        color: 0x9ab8ca,
-        roughness: 0.80,
-        metalness: 0.03,
+        color: 0x5d7688,
+        roughness: 0.90,
+        metalness: 0.02,
       })
     );
     addHardwareDeck({
@@ -465,12 +466,18 @@ export default {
         railFinGeos.push(fin);
       }
 
-      // 2 Horizontal nickel heat-pipe rails clamping the wall-jump fin stack
+      // 2 Horizontal nickel heat-pipe rails clamping the wall-jump fin stack (smooth 24-seg + end caps)
       for (const py of [7.6, 11.4]) {
-        const pipe = new THREE.CylinderGeometry(0.28, 0.28, 28.0, 12);
+        const pipe = new THREE.CylinderGeometry(0.28, 0.28, 28.0, 24);
         pipe.rotateX(Math.PI / 2);
         pipe.translate(side * 1.95, py, -48.5);
         railPipeGeos.push(pipe);
+
+        for (const endZ of [-34.5, -62.5]) {
+          const cap = new THREE.SphereGeometry(0.275, 18, 12);
+          cap.translate(side * 1.95, py, endZ);
+          railPipeGeos.push(cap);
+        }
       }
     }
     b.addMergedGroup(railCurbGeos, chassisMat, { castShadow: false, receiveShadow: true });
@@ -573,6 +580,27 @@ export default {
     });
     pushDeckScrews(0, -105.75, 9.9, 9.8, 14.5);
 
+    // Enclosing upper heat-pipe tunnel ribs + subtle linear LED strips (eliminates black ceiling void in intake_04)
+    const tunnelRibGeos = [];
+    const tunnelLedGeos = [];
+    for (let tz = -68; tz >= -110; tz -= 7) {
+      const topBeam = new THREE.BoxGeometry(16.0, 0.7, 1.1);
+      topBeam.translate(0, 16.4, tz);
+      tunnelRibGeos.push(topBeam);
+      for (const side of [-1, 1]) {
+        const post = new THREE.BoxGeometry(0.9, 9.2, 1.1);
+        post.translate(side * 7.6, 12.0, tz);
+        tunnelRibGeos.push(post);
+      }
+      if (tz % 14 === -12 || tz === -75 || tz === -89 || tz === -103) {
+        const strip = new THREE.BoxGeometry(6.8, 0.14, 0.24);
+        strip.translate(0, 15.95, tz + 1.2);
+        tunnelLedGeos.push(strip);
+      }
+    }
+    b.addMergedGroup(tunnelRibGeos, brushedFinMat, { castShadow: false, receiveShadow: true });
+    b.addMergedGroup(tunnelLedGeos, icyCyanLed, { castShadow: false, receiveShadow: false });
+
     const bgPipeGeos = [];
     for (const [px, py, pz, len] of [
       [-8.5, 5.1, -78, 38],
@@ -617,6 +645,17 @@ export default {
       { x: -4.2, y: 9.9, z: -101.0, scale: 0.75, yaw: 2.7 },
       { x: 4.2, y: 9.9, z: -104.5, scale: 0.7, yaw: 1.2 },
     ]);
+
+    // === 8b. STORY PROPS (docs/ENVIRONMENTAL_STORYTELLING.md): D-06 at the fan, asset tag at the spawn deck ===
+    const d06 = buildDeadDrone(THREE, b, { position: new V(-2.55, 4.86, 10.2), yaw: 0.9, tilt: 0.42, tag: 'D-06' });
+    localTextures.push(...d06.userData.textures);
+    const sticker = buildAssetSticker(THREE, b, {
+      position: new V(1.55, 5.212, 16.35),
+      yaw: 0.06,
+      width: 1.9,
+      lines: ['RECON CLUSTER · DO NOT POWER OFF', 'JOB 1142 · HOST 4 · RACK 17', 'PROPERTY OF: (illegible)'],
+    });
+    localTextures.push(...sticker.userData.textures);
 
     // === 9. EXIT CHASSIS PORT OPENING (z = -111.5, topY = 9.9) ===
     const exitVisualGroup = new THREE.Group();
@@ -670,9 +709,9 @@ export default {
         new V(2.0, 10.9, -93.5),  // 11: nickel heat-pipe 2
       ],
       coolers: [
-        new V(0, 5.5, 4.0),       // post-fan deck
+        new V(3.0, 5.5, 3.4),     // post-fan deck, 3 m off the line (first heat choice)
         new V(0, 7.3, -46.0),     // canyon mid-ledge
-        new V(0, 10.8, -66.0),    // upper manifold bridge
+        new V(-3.1, 10.8, -63.0), // upper manifold bridge, off the line next to the leak
         new V(0, 10.8, -101.5),   // pre-exit deck
       ],
       checkpoints: [
@@ -698,6 +737,41 @@ export default {
           type: 'bitflip',
           position: new V(0, 9.9, -102.0),
         },
+      ],
+      // Thermal discharge + story interactables (src/game/interactables.js, docs/VERTICAL_SLICE.md beats 5 and 7)
+      interactables: [
+        {
+          kind: 'capBank',
+          id: 'intake.capbank',
+          position: new V(-2.35, 4.7, -31.0), // coil + capacitors on the thermal pad, left of the canyon mouth
+          yaw: 0.35,
+          plate: new V(0, 4.7, -32.6), // spring sled on the route
+          plateSize: 1.8,
+          charge: 20, // °C taken from the drone; never below 45 °C
+          target: new V(0, 9.9, -64.6), // upper manifold bridge (skips the wall-jump canyon and its cooler)
+          apexAbove: 2.2,
+        },
+        {
+          kind: 'record',
+          id: 'intake.record1',
+          title: 'MAINT LOG 0017',
+          position: new V(3.1, 9.9, -63.4),
+          yaw: -Math.PI / 2,
+          lines: [
+            'MAINT LOG 0017 // JOB 1142 MIGRATED HOST 3 → HOST 4. PRIORITY: LOW. REASON: NONE GIVEN.',
+            'MAINT LOG 0018 // D-05 LOST IN INTAKE. D-06 DISPATCHED. JOB 1142 STILL RUNNING.',
+          ],
+        },
+      ],
+      // FAN SURGE v2: starts on the upper manifold bridge, ends at the pre-exit deck; three optional breaker plates
+      surge: {
+        triggerZ: -62.5,
+        endZ: -99.5,
+        plates: [new V(2.4, 9.9, -69.4), new V(-2.5, 9.9, -82.9), new V(2.5, 9.9, -87.2)],
+      },
+      storyAnchors: [
+        { id: 'intake.drone06', position: new V(-1.2, 5.5, 10.6), radius: 4.2 },
+        { id: 'intake.surgeplates', position: new V(1.2, 10.8, -67.2), radius: 3.4 },
       ],
       exit: { position: new V(0, 10.4, -110.2), radius: 2.0 },
       heatRate: 1.05,

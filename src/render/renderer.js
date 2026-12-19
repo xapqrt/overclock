@@ -165,6 +165,8 @@ export async function createRenderer(canvas) {
   const uGrain = uniform(0.014);
   const uVignette = uniform(0.24);
   const uWhiteFlood = uniform(0.0);
+  const uReduceFlash = uniform(0.0); // settings → REDUCE FLASHING: no throttle tear/scanline strobe
+  let floodLimit = 0.85; // full white (1.0) clipped the whole frame; 0.85 keeps shape. 0.3 with reduce flashing
   const uShadowTint = uniform(new THREE.Vector3(0.95, 1.0, 1.03));
   const uHighTint = uniform(new THREE.Vector3(1.03, 1.0, 0.96));
   const uSaturation = uniform(1.02);
@@ -180,10 +182,10 @@ export async function createRenderer(canvas) {
   // ---------- lens / look state (CPU side) ----------
   const lens = {
     auto: true,
-    focus: 2.0, // smoothed focus distance (m)
-    target: 2.0,
-    manualFocus: 2.0,
-    manualRange: 7.0,
+    focus: 12.0, // smoothed focus distance (m) — crisp opening frame from frame 1
+    target: 12.0,
+    manualFocus: 12.0,
+    manualRange: 28.0,
     aperture: 1.0, // zone default
     manualAperture: 1.0,
   };
@@ -265,7 +267,7 @@ export async function createRenderer(canvas) {
       const tStep = floor(time.mul(16.0));
       const bandY = floor(p.y.mul(36.0));
       const bandHash = fract(sin(dot(vec2(bandY, tStep), vec2(12.9898, 78.233))).mul(43758.5453));
-      const tearMask = step(float(1.0).sub(uThrottle.mul(0.16)), bandHash).mul(step(0.05, uThrottle));
+      const tearMask = step(float(1.0).sub(uThrottle.mul(0.16)), bandHash).mul(step(0.05, uThrottle)).mul(float(1.0).sub(uReduceFlash));
       const tearShift = bandHash.sub(0.5).mul(0.025).mul(uThrottle).mul(tearMask);
 
       const baseUV = clamp(p.add(vec2(waveX.add(tearShift), waveY)), vec2(0.001), vec2(0.999)).toVar();
@@ -450,7 +452,7 @@ export async function createRenderer(canvas) {
       }
     },
     setWhiteFlood(amount = 0.0) {
-      uWhiteFlood.value = finiteOr(amount, 0, 1, 0);
+      uWhiteFlood.value = Math.min(floodLimit, finiteOr(amount, 0, 1, 0));
     },
     setExposure(exp = lookState.exposure) {
       renderer.toneMappingExposure = finiteOr(exp, 0.01, 20, 1.0);
@@ -627,6 +629,74 @@ export async function createRenderer(canvas) {
       'letter-spacing:0.04em;color:#E9E6DC;text-shadow:0 1px 2px #000a;';
     document.body.appendChild(overlayEl);
   });
+  // Frame-time statistics over the last 600 frames (all frames, including hitches the EMA ignores) and an
+  // F4 60-second recorder: logs p50/p95/p99 + draw calls to the console and copies the JSON (PERFORMANCE_BUDGET.md).
+  const FT_N = 600;
+  const ft = new Float32Array(FT_N);
+  let ftCount = 0;
+  let ftHead = 0;
+  let rec = null;
+  function pct(arr, q) {
+    if (!arr.length) return 0;
+    const a = Array.from(arr).sort((x, y) => x - y);
+    return a[Math.min(a.length - 1, Math.floor(q * (a.length - 1)))];
+  }
+  function perfStats() {
+    const arr = ft.slice(0, Math.min(ftCount, FT_N));
+    const r = renderer.info?.render || {};
+    return {
+      p50: +pct(arr, 0.5).toFixed(2),
+      p95: +pct(arr, 0.95).toFixed(2),
+      p99: +pct(arr, 0.99).toFixed(2),
+      drawCalls: r.drawCalls ?? r.calls ?? 0,
+      triangles: r.triangles ?? 0,
+      dpr: currentDpr,
+      backend: isWebGL ? 'WebGL2' : 'WebGPU',
+      quality: qualityMode,
+      zone: lookState.zoneId,
+    };
+  }
+  if (typeof window !== 'undefined') window.__ocPerf = perfStats;
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'F4' || rec) return;
+    e.preventDefault();
+    rec = { t0: performance.now(), frames: [], calls: [] };
+    console.info('[perf] recording 60 s…');
+  });
+  function recordFrame(dtMs) {
+    if (dtMs > 0 && dtMs < 5000) {
+      ft[ftHead] = dtMs;
+      ftHead = (ftHead + 1) % FT_N;
+      ftCount++;
+    }
+    if (!rec) return;
+    rec.frames.push(dtMs);
+    rec.calls.push(renderer.info?.render?.drawCalls ?? renderer.info?.render?.calls ?? 0);
+    if (performance.now() - rec.t0 >= 60000) {
+      const f = rec.frames;
+      const out = {
+        frames: f.length,
+        p50: +pct(f, 0.5).toFixed(2),
+        p95: +pct(f, 0.95).toFixed(2),
+        p99: +pct(f, 0.99).toFixed(2),
+        over20ms: f.filter((x) => x > 20).length,
+        maxMs: +Math.max(...f).toFixed(1),
+        drawCallsMax: Math.max(...rec.calls),
+        dprEnd: currentDpr,
+        backend: isWebGL ? 'WebGL2' : 'WebGPU',
+        quality: qualityMode,
+        zone: lookState.zoneId,
+        ua: navigator.userAgent,
+        // Gameplay telemetry (debug hosts only): physics step time, restart latency, heat by source per zone.
+        run: typeof window !== 'undefined' ? window.__overclock?.runReport?.() ?? null : null,
+      };
+      rec = null;
+      console.info('[perf] 60 s result', JSON.stringify(out));
+      navigator.clipboard?.writeText(JSON.stringify(out, null, 2)).catch(() => {});
+      if (overlayEl) overlayEl.dataset.last = `REC   p95 ${out.p95} ms  p99 ${out.p99} ms  >20ms ${out.over20ms}  (copied)`;
+    }
+  }
+
   function updateOverlay(dtMs) {
     if (!overlayEl) return;
     overlayTimer += dtMs;
@@ -638,7 +708,13 @@ export async function createRenderer(canvas) {
       `FRAME ${emaFrameMs.toFixed(1).padStart(5)} ms  ${fps.toFixed(0).padStart(3)} FPS\n` +
       `RES   ${currentDpr.toFixed(2)}x  ${renderer.domElement.width}x${renderer.domElement.height}\n` +
       `GFX   ${d.backend} ${d.quality.toUpperCase()}${d.direct ? ' DIRECT' : ''}  ZONE ${d.zone.toUpperCase()}\n` +
-      `LENS  F ${d.focus.toFixed(2)} m  R ${d.range.toFixed(1)} m  ${d.autoFocus ? 'AF' : 'MF'}`;
+      `LENS  F ${d.focus.toFixed(2)} m  R ${d.range.toFixed(1)} m  ${d.autoFocus ? 'AF' : 'MF'}\n` +
+      (() => {
+        const p = perfStats();
+        return `P50   ${p.p50.toFixed(1)}  P95 ${p.p95.toFixed(1)}  P99 ${p.p99.toFixed(1)} ms\n` +
+          `DRAW  ${p.drawCalls} calls  ${(p.triangles / 1000).toFixed(0)}k tris\n` +
+          (rec ? `REC   ${((performance.now() - rec.t0) / 1000).toFixed(0)} / 60 s` : overlayEl.dataset.last || 'F4    record 60 s');
+      })();
   }
 
   // ---------- frame ----------
@@ -651,6 +727,7 @@ export async function createRenderer(canvas) {
       lastDt = dtMs / 1000;
     }
     guardCamera();
+    recordFrame(dtMs);
     updateOverlay(dtMs);
 
     if (useDirectFallback) {
@@ -691,6 +768,11 @@ export async function createRenderer(canvas) {
     setHeat,
     setThrottle,
     setDashBlur,
+    /** Accessibility: true removes the throttle tear/scanline strobe and caps the finale white flood. */
+    setReduceFlashing(on) {
+      uReduceFlash.value = on ? 1 : 0;
+      floodLimit = on ? 0.3 : 0.85;
+    },
     resize,
     renderCtrl,
   };

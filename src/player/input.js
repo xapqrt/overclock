@@ -1,6 +1,15 @@
 /**
- * Keyboard and pointer-lock mouse input handler for first-person movement.
+ * Keyboard, pointer-lock mouse and gamepad (Standard Gamepad mapping) input for first-person movement.
+ *
+ * Action presses (jump, dash, pound) are buffered for TUNING.jump.bufferTime seconds and are only consumed by
+ * the controller when they actually fire, so a dash pressed a frame before its cooldown ends still happens.
+ * Keyboard bindings come from src/game/bindings.js (rebindable, saved to localStorage).
  */
+import { TUNING as T } from '../game/tuning.js';
+import { getBindings } from '../game/bindings.js';
+
+// Standard Gamepad mapping button indices
+const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, L3: 10, R3: 11 };
 
 /**
  * @param {HTMLElement} pointerTarget Element used to request pointer lock (typically canvas)
@@ -8,8 +17,19 @@
 export function createInput(pointerTarget) {
   const keys = new Set();
   let jumpBuffer = 0;
-  let dashQueued = false;
-  let poundQueued = false;
+  let dashBuffer = 0;
+  let interactBuffer = 0;
+  let poundBuffer = 0;
+  // gamepad state (polled once per frame by poll())
+  let padMoveX = 0;
+  let padMoveY = 0;
+  let padJumpHeld = false;
+  let padSprintHeld = false;
+  let padActive = false;
+  /** @type {boolean[]} */
+  let padPrev = [];
+  const has = (action) => getBindings()[action].some((c) => keys.has(c));
+  const isBound = (action, code) => getBindings()[action].includes(code);
   let restartQueued = false;
   let muteQueued = false;
   let pauseQueued = false;
@@ -31,19 +51,22 @@ export function createInput(pointerTarget) {
     code === 'ArrowUp' ||
     code === 'ArrowDown' ||
     code === 'ArrowLeft' ||
-    code === 'ArrowRight';
+    code === 'ArrowRight' ||
+    isBound('jump', code);
 
   function handleKeyDown(e) {
     onGesture?.();
     if (isGameKey(e.code)) e.preventDefault();
 
     if (!e.repeat) {
-      if (e.code === 'Space') jumpBuffer = 0.12;
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') dashQueued = true;
-      if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') poundQueued = true;
-      if (e.code === 'KeyR') restartQueued = true;
+      if (isBound('jump', e.code)) jumpBuffer = T.jump.bufferTime;
+      if (isBound('dash', e.code)) dashBuffer = T.jump.bufferTime;
+      if (isBound('interact', e.code)) interactBuffer = T.jump.bufferTime;
+      if (isBound('pound', e.code)) poundBuffer = T.jump.bufferTime;
+      if (isBound('restart', e.code)) restartQueued = true;
       if (e.code === 'KeyM') muteQueued = true;
       if (e.code === 'Escape') pauseQueued = true;
+      padActive = false;
     }
     keys.add(e.code);
   }
@@ -143,6 +166,62 @@ export function createInput(pointerTarget) {
    */
   function tickBuffers(dt) {
     if (jumpBuffer > 0) jumpBuffer = Math.max(0, jumpBuffer - dt);
+    if (dashBuffer > 0) dashBuffer = Math.max(0, dashBuffer - dt);
+    if (poundBuffer > 0) poundBuffer = Math.max(0, poundBuffer - dt);
+    if (interactBuffer > 0) interactBuffer = Math.max(0, interactBuffer - dt);
+  }
+
+  function stick(x, y) {
+    const m = Math.hypot(x, y);
+    const dz = T.gamepad.deadzone;
+    if (m <= dz) return [0, 0];
+    const k = Math.min(1, (m - dz) / (1 - dz)) / m;
+    return [x * k, y * k];
+  }
+
+  /**
+   * Poll the first connected gamepad. Call once per rendered frame, before the fixed physics steps.
+   * @param {number} dt frame time in seconds (for right-stick look)
+   */
+  function poll(dt) {
+    const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+    let gp = null;
+    for (const p of pads || []) if (p && p.connected && p.mapping === 'standard') { gp = p; break; }
+    if (!gp) {
+      padMoveX = padMoveY = 0;
+      padJumpHeld = padSprintHeld = false;
+      padPrev = [];
+      return;
+    }
+    const btn = (i) => Boolean(gp.buttons[i]?.pressed);
+    const edge = (i) => btn(i) && !padPrev[i];
+    const [mx, my] = stick(gp.axes[0] || 0, gp.axes[1] || 0);
+    const [lx, ly] = stick(gp.axes[2] || 0, gp.axes[3] || 0);
+    padMoveX = mx;
+    padMoveY = -my;
+    padJumpHeld = btn(PAD.A);
+    padSprintHeld = btn(PAD.LT) || btn(PAD.L3);
+    const any = mx || my || lx || ly || gp.buttons.some((b) => b.pressed);
+    if (any) {
+      padActive = true;
+      onGesture?.();
+    }
+    if (edge(PAD.A)) jumpBuffer = T.jump.bufferTime;
+    if (edge(PAD.X) || edge(PAD.RB) || edge(PAD.RT)) dashBuffer = T.jump.bufferTime;
+    if (edge(PAD.B) || edge(PAD.R3)) poundBuffer = T.jump.bufferTime;
+    if (edge(PAD.Y)) interactBuffer = T.jump.bufferTime;
+    if (edge(PAD.BACK)) restartQueued = true;
+    if (edge(PAD.START)) pauseQueued = true;
+    // right stick → mouse-equivalent pixels so sensitivity / invert-Y / bitflip apply unchanged
+    const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
+    const lm = Math.hypot(lx, ly);
+    if (lm > 0 && safeDt > 0) {
+      const curve = Math.pow(lm, T.gamepad.lookExponent) / lm;
+      const px = (T.gamepad.lookSpeed * safeDt) / T.camera.mouseScale;
+      mouseDX += lx * curve * px;
+      mouseDY += ly * curve * px;
+    }
+    padPrev = gp.buttons.map((b) => b.pressed);
   }
 
   function consumeMouse() {
@@ -156,10 +235,14 @@ export function createInput(pointerTarget) {
   function getMoveAxes(inverted = false) {
     let forward = 0;
     let right = 0;
-    if (keys.has('KeyW') || keys.has('ArrowUp')) forward += 1;
-    if (keys.has('KeyS') || keys.has('ArrowDown')) forward -= 1;
-    if (keys.has('KeyD') || keys.has('ArrowRight')) right += 1;
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) right -= 1;
+    if (has('forward') || keys.has('ArrowUp')) forward += 1;
+    if (has('back') || keys.has('ArrowDown')) forward -= 1;
+    if (has('right') || keys.has('ArrowRight')) right += 1;
+    if (has('left') || keys.has('ArrowLeft')) right -= 1;
+    if (forward === 0 && right === 0) {
+      forward = padMoveY;
+      right = padMoveX;
+    }
     if (inverted) {
       forward = -forward;
       right = -right;
@@ -175,15 +258,21 @@ export function createInput(pointerTarget) {
     return false;
   }
 
+  function consumeInteract() {
+    const v = interactBuffer > 0;
+    interactBuffer = 0;
+    return v;
+  }
+
   function consumeDash() {
-    const v = dashQueued;
-    dashQueued = false;
+    const v = dashBuffer > 0;
+    dashBuffer = 0;
     return v;
   }
 
   function consumePound() {
-    const v = poundQueued;
-    poundQueued = false;
+    const v = poundBuffer > 0;
+    poundBuffer = 0;
     return v;
   }
 
@@ -208,8 +297,9 @@ export function createInput(pointerTarget) {
   function clearQueues() {
     keys.clear();
     jumpBuffer = 0;
-    dashQueued = false;
-    poundQueued = false;
+    dashBuffer = 0;
+    poundBuffer = 0;
+    interactBuffer = 0;
     pauseQueued = false;
     mouseDX = 0;
     mouseDY = 0;
@@ -231,10 +321,12 @@ export function createInput(pointerTarget) {
     requestLock,
     exitLock,
     tickBuffers,
+    poll,
     consumeMouse,
     getMoveAxes,
     consumeJumpBuffer,
     consumeDash,
+    consumeInteract,
     consumePound,
     consumeRestart,
     consumeMute,
@@ -244,11 +336,21 @@ export function createInput(pointerTarget) {
     get jumpBuffered() {
       return jumpBuffer > 0;
     },
+    get dashBuffered() {
+      return dashBuffer > 0;
+    },
+    get poundBuffered() {
+      return poundBuffer > 0;
+    },
     get jumpHeld() {
-      return keys.has('Space');
+      return has('jump') || padJumpHeld;
     },
     get sprintHeld() {
-      return keys.has('ShiftLeft') || keys.has('ShiftRight');
+      return has('sprint') || padSprintHeld;
+    },
+    /** true while the last input came from a gamepad (for button-prompt labels) */
+    get gamepadActive() {
+      return padActive;
     },
     get isLocked() {
       return locked;

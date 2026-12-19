@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getSharedMaterials } from '../../render/materials.js';
+import { microSurface } from '../../render/microSurface.js';
 import { createKitMaterials } from './mats.js';
 import { normalizeGeo } from './geo.js';
 
@@ -86,9 +87,26 @@ export function createKit(ctx, { root, fogDensity = 0.0062, baseY = -5 } = {}) {
   const stage = new THREE.Group();
 
   const vcClones = new Map();
+  // shared solder-mask boards get the world-space micro-surface too (they cover most walkable area)
+  const MICRO_SHARED = new Map([
+    [shared.pcbBlack, { range: 0.12, dust: 0.3, smudge: 0.14, bump: 0.003, scale: 1.1 }],
+    [shared.pcbDarkGreen, { range: 0.12, dust: 0.3, smudge: 0.14, bump: 0.003, scale: 1.1 }],
+  ]);
   function vcMat(src) {
     if (src.vertexColors) return src;
     let c = vcClones.get(src);
+    if (!c && MICRO_SHARED.has(src) && src) {
+      c = new THREE.MeshStandardNodeMaterial();
+      for (const k of ['color', 'map', 'roughness', 'metalness', 'roughnessMap', 'metalnessMap', 'normalMap', 'normalScale', 'emissive', 'emissiveMap', 'emissiveIntensity', 'envMap', 'envMapIntensity', 'clearcoat']) {
+        if (src[k] === undefined || src[k] === null) continue;
+        c[k] = src[k]?.isColor || src[k]?.isVector2 ? src[k].clone() : src[k];
+      }
+      c.vertexColors = true;
+      microSurface(c, MICRO_SHARED.get(src));
+      vcClones.set(src, c);
+      mats.add(c);
+      return c;
+    }
     if (!c) {
       c = src.clone();
       c.vertexColors = true;

@@ -12,17 +12,22 @@ import { createInput } from '../player/input.js';
 import { createPlayerController } from '../player/controller.js';
 import { createViewmodel } from '../player/viewmodel.js';
 import { createHeatSystem } from './heat.js';
+import { createTelemetry } from './telemetry.js';
+import { createInteractables } from './interactables.js';
+import { createProbePhoto } from '../render/probePhoto.js';
 import { createTokens } from './tokens.js';
 import { createPickups } from './pickups.js';
 import { createEnemyManager } from './enemies/index.js';
 import { createVFX } from './vfx.js';
 import { createGhost } from './ghost.js';
+import { createEventDirector } from './events/index.js';
 import { loadSave, writeSave, recordBestTime, loadGhost, saveGhost } from './upgrades.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { injectUIStyles } from '../ui/styles.js';
 import { createHUD } from '../ui/hud.js';
 import { createUpgradeScreen } from '../ui/upgrades.js';
 import { createScreens } from '../ui/screens.js';
+import { createPhotoMode } from '../ui/photoMode.js';
 
 const FIXED_DT = 1 / 60;
 const GHOST_HZ = 20;
@@ -78,17 +83,68 @@ export async function startGame(ctx) {
   const input = createInput(canvas);
   const player = createPlayerController(ctx, input, sfx);
   const heat = createHeatSystem(ctx);
+  const telemetry = createTelemetry();
+  let zonePeak = 45;
   const vfx = createVFX(ctx);
   const hud = createHUD(ctx.ui);
   const upgradeScreen = createUpgradeScreen(ctx.ui);
   const screens = createScreens(ctx.ui);
+  screens.setAudioApi({ getVolumes: () => sfx.getVolumes(), setVolumes: (v) => sfx.setVolumes(v) });
+  // UI sounds by delegation: focus moving onto a menu item = move tick, click = confirm
+  ctx.ui.addEventListener('focusin', (e) => {
+    if (hasUserGesture && e.target?.closest?.('.oc-menu-item')) sfx.playUi('move');
+  });
+  ctx.ui.addEventListener('click', (e) => {
+    if (hasUserGesture && e.target?.closest?.('.oc-menu-item')) sfx.playUi('confirm');
+  });
+  /** zone → footstep/landing surface character (sfx.js SURFACE) */
+  const SURFACE_BY_ZONE = { intake: 'alu', board: 'pcb', finale: 'silicon' };
+  let stepDistance = 0;
+
+  let stateBeforePhoto = 'playing';
+  const photoMode = createPhotoMode(ctx, {
+    onCaptureFrame: () => {
+      if (hasUserGesture && !sfx.isMuted()) {
+        playCommsBlip(false);
+      }
+    },
+    onClose: () => {
+      if (state === 'photo') {
+        state = stateBeforePhoto;
+        if (state === 'playing') {
+          hud.setVisible(true);
+          viewmodel?.setVisible(true);
+        }
+      }
+    },
+  });
+
+  const onPhotoKey = (e) => {
+    if (e.defaultPrevented) return;
+    if (e.code === 'KeyP' || e.code === 'F2') {
+      if (photoMode.isOpen) return;
+      if (state === 'playing') {
+        e.preventDefault();
+        stateBeforePhoto = state;
+        state = 'photo';
+        suppressPauseOnUnlock = input.isLocked;
+        input.exitLock();
+        hud.setVisible(false);
+        viewmodel?.setVisible(false);
+        ctx.bus.emit('narrator:hide');
+        photoMode.show();
+      }
+    }
+  };
+  window.addEventListener('keydown', onPhotoKey);
 
   let save = loadSave();
   let settings = loadSettings();
   if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
   player.applySettings(settings);
+  ctx.setReduceFlashing?.(settings.reduceFlashing);
 
-  /** @type {'loading'|'title'|'playing'|'paused'|'upgrade'|'transitioning'|'share'} */
+  /** @type {'loading'|'title'|'playing'|'paused'|'photo'|'upgrade'|'transitioning'|'share'} */
   let state = 'loading';
   let suppressPauseOnUnlock = false;
 
@@ -99,10 +155,14 @@ export async function startGame(ctx) {
   let tokens = null;
   /** @type {ReturnType<typeof createPickups> | null} */
   let pickups = null;
+  /** @type {ReturnType<typeof createInteractables> | null} */
+  let interactables = null;
   /** @type {ReturnType<typeof createEnemyManager> | null} */
   let enemies = null;
   /** @type {ReturnType<typeof createGhost> | null} */
   let ghost = null;
+  /** @type {ReturnType<typeof createEventDirector> | null} */
+  let eventDirector = null;
   /** @type {ReturnType<typeof createSpatialSource> | null} */
   let fanAudio = null;
   /** @type {ReturnType<typeof createViewmodel> | null} */
@@ -115,6 +175,46 @@ export async function startGame(ctx) {
   let hitstopTimer = 0;
   let spendableTokens = 0;
   let ghostSampleTimer = 0;
+  let heatEmitTimer = 0;
+  let wasThrottled = false;
+  let checkpointIndex = 0;
+  let deathCount = 0;
+  let storyMidFired = false;
+  /** Story anchor ids already fired in this zone attempt. */
+  const firedAnchors = new Set();
+  let storyLateFired = false;
+  let routeSpawn = new ctx.THREE.Vector3();
+  let routeDir = new ctx.THREE.Vector3(0, 0, -1);
+  let routeLen = 1;
+
+  // Crisp, quiet hardware comms ping when AGENT/7B sends a new line (UI bus; ducks the music under the line)
+  function playCommsBlip(alert = false) {
+    if (!hasUserGesture || sfx.isMuted()) return;
+    sfx.playComms(alert);
+  }
+
+  ctx.bus.on('narrator:blip', (d) => playCommsBlip(Boolean(d?.alert)));
+  // FAN SURGE breaker plates (src/game/events/intakeFanSurge.js)
+  ctx.bus.on('surge:breaker', (d) => {
+    sfx.playBreaker?.();
+    const tripped = 3 - (d?.left ?? 0);
+    hud.showEvent(d?.left ? `FAN BREAKER ${tripped}/3 · FAN STEPPED DOWN` : 'FAN BREAKER 3/3 · FAN STABLE');
+    telemetry.interaction(`intake.breaker${d?.index ?? 0}`, levelTime, heat.temp, heat.temp);
+  });
+  // Pound → jump rebound (docs/MOVEMENT_DESIGN.md): a second ring and a stomp click make the bonus height readable.
+  ctx.bus.on('pound:rebound', (p) => {
+    if (p) vfx.emitPound(p);
+    sfx.playStomp();
+  });
+
+  // Keep HUD active set-piece banner synchronized with event director
+  ctx.bus.on('event:start', (d) => {
+    const label = typeof d?.name === 'string' ? d.name.trim().toUpperCase() : null;
+    if (label && state === 'playing') hud.setActiveEvent(label);
+  });
+  ctx.bus.on('event:end', () => {
+    hud.setActiveEvent(null);
+  });
   /** @type {number[][]} */
   let currentGhostSamples = [];
   /** @type {{ id: string, title: string, time: number, best: number, prevBest: number | null }[]} */
@@ -259,9 +359,17 @@ export async function startGame(ctx) {
     saveSettings(settings);
     if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
     player.applySettings(settings);
+    ctx.setReduceFlashing?.(settings.reduceFlashing);
   }
 
   function disposeLevelEntities() {
+    interactables?.dispose();
+    interactables = null;
+    if (eventDirector) {
+      eventDirector.dispose();
+      eventDirector = null;
+    }
+    hud.setActiveEvent(null);
     if (fanAudio) {
       fanAudio.dispose();
       fanAudio = null;
@@ -312,14 +420,32 @@ export async function startGame(ctx) {
 
     tokens = createTokens(ctx, currentLevel.tokens);
     pickups = createPickups(ctx, currentLevel);
+    interactables = createInteractables(ctx, {
+      level: currentLevel,
+      player,
+      heat,
+      input,
+      sfx,
+      hud,
+      telemetry,
+      getLevelTime: () => levelTime,
+    });
     enemies = createEnemyManager(ctx, currentLevel.enemySpawns, getSpatialBus);
     ghost = createGhost(ctx, loadGhost(currentLevel.id));
+    eventDirector = createEventDirector(ctx, { player, heat, level: currentLevel });
     ensureFanSpatialAudio();
+
+    routeSpawn.copy(currentLevel.spawn);
+    routeDir.subVectors(currentLevel.exit.position, currentLevel.spawn);
+    routeDir.y = 0;
+    routeLen = Math.max(1, routeDir.length());
+    routeDir.divideScalar(routeLen);
 
     runTokenStats.set(levelIndex, { collected: 0, total: tokens.total });
 
     heat.resetLevel();
     hud.resetScope();
+    hud.setActiveEvent(null);
     ctx.setDashBlur?.(0);
     player.setUpgrades(save.upgrades);
     player.applySettings(settings);
@@ -331,29 +457,58 @@ export async function startGame(ctx) {
     accumulator = 0;
     hitstopTimer = 0;
     ghostSampleTimer = 0;
+    heatEmitTimer = 0;
+    wasThrottled = false;
+    checkpointIndex = 0;
+    storyMidFired = false;
+    storyLateFired = false;
+    firedAnchors.clear();
     currentGhostSamples = [];
     ctx.world.timestep = FIXED_DT;
+
+    // Compile every material/pipeline of the new zone before the first gameplay frame, so entering a zone (and the
+    // very first title frame) doesn't stall on shader compilation. Capped so a slow driver never blocks the load.
+    screens.updateLoading(`COMPILING ${def.title} SHADERS`, 1);
+    try {
+      if (typeof ctx.renderer.compileAsync === 'function') {
+        await Promise.race([ctx.renderer.compileAsync(ctx.scene, ctx.camera), new Promise((r) => setTimeout(r, 4000))]);
+      }
+    } catch {
+      /* compile on first draw instead */
+    }
+    ctx.render(); // warm the post-processing chain once while the loading line is still up
 
     screens.hideLoading();
     if (state === 'loading') state = prevState;
   }
 
-  function startPlayingCurrentLevel() {
+  function startPlayingCurrentLevel({ silentNarration = false } = {}) {
     state = 'playing';
+    if (currentLevel) {
+      telemetry.zoneStart(currentLevel.id);
+      heat.resetSources();
+      zonePeak = 45;
+    }
     suppressPauseOnUnlock = false;
     ctx.scene.userData.renderCtrl?.resetCinematics?.();
     input.clearQueues();
     input.requestLock();
     hud.setVisible(true);
     if (currentLevel) {
-      hud.showIntro(levelIndex, currentLevel.title, currentLevel.heatRate);
+      hud.showIntro(levelIndex, currentLevel.title, currentLevel.heatRate, currentLevel.id);
       ensureMusicStarted(currentLevel.id);
       ensureFanSpatialAudio();
+      ctx.bus.emit('level:start', {
+        id: currentLevel.id,
+        title: currentLevel.title,
+        silent: silentNarration,
+      });
     }
   }
 
-  function retryCurrentLevel() {
+  function retryCurrentLevel({ silentNarration = false } = {}) {
     if (!currentLevel) return;
+    telemetry.closeAttempt(heat.getSources(), zonePeak);
     const prevStat = runTokenStats.get(levelIndex);
     if (prevStat) {
       spendableTokens = Math.max(0, spendableTokens - prevStat.collected);
@@ -361,7 +516,10 @@ export async function startGame(ctx) {
     runTokenStats.set(levelIndex, { collected: 0, total: tokens?.total ?? 0 });
     tokens?.reset();
     pickups?.reset();
+    interactables?.reset();
     enemies?.reset();
+    eventDirector?.reset();
+    hud.setActiveEvent(null);
     ghost?.dispose();
     ghost = createGhost(ctx, loadGhost(currentLevel.id));
     heat.resetLevel();
@@ -373,8 +531,14 @@ export async function startGame(ctx) {
     accumulator = 0;
     hitstopTimer = 0;
     ghostSampleTimer = 0;
+    heatEmitTimer = 0;
+    wasThrottled = false;
+    checkpointIndex = 0;
+    storyMidFired = false;
+    storyLateFired = false;
+    firedAnchors.clear();
     currentGhostSamples = [];
-    startPlayingCurrentLevel();
+    startPlayingCurrentLevel({ silentNarration });
   }
 
   async function startFromLevel(idx) {
@@ -382,6 +546,7 @@ export async function startGame(ctx) {
     upgradeScreen.hide();
     runTime = 0;
     spendableTokens = 0;
+    deathCount = 0;
     runSplits = [];
     runTokenStats.clear();
     heat.resetRun();
@@ -397,6 +562,8 @@ export async function startGame(ctx) {
   function enterPause() {
     if (state !== 'playing') return;
     state = 'paused';
+    sfx.setPaused(true);
+    ctx.bus.emit('narrator:hide'); // the comms panel sat over the pause menu column
     input.clearQueues();
     hud.setVisible(false);
     ctx.setDashBlur?.(0);
@@ -422,6 +589,7 @@ export async function startGame(ctx) {
     if (state !== 'paused') return;
     screens.hide();
     state = 'playing';
+    sfx.setPaused(false);
     suppressPauseOnUnlock = false;
     input.clearQueues();
     input.requestLock();
@@ -432,11 +600,14 @@ export async function startGame(ctx) {
   }
 
   async function openTitleScreen() {
+    sfx.setPaused(false);
     upgradeScreen.hide();
     screens.hide();
     suppressPauseOnUnlock = input.isLocked;
     input.exitLock();
     hud.setVisible(false);
+    hud.setActiveEvent(null);
+    ctx.bus.emit('narrator:hide');
     ctx.setHeat(0);
     ctx.setThrottle(0);
     ctx.setDashBlur?.(0);
@@ -481,6 +652,7 @@ export async function startGame(ctx) {
   async function handleExitReached() {
     if (!currentLevel || !tokens) return;
     const clearTime = levelTime;
+    telemetry.zoneComplete(currentLevel.id, clearTime, heat.getSources(), zonePeak);
     const prevBest = typeof save.bestTimes[currentLevel.id] === 'number' ? save.bestTimes[currentLevel.id] : null;
     const isNewBest = recordBestTime(save, currentLevel.id, clearTime);
     const bestTime = save.bestTimes[currentLevel.id] ?? clearTime;
@@ -500,36 +672,85 @@ export async function startGame(ctx) {
     suppressPauseOnUnlock = input.isLocked;
     input.exitLock();
     hud.setVisible(false);
+    hud.setActiveEvent(null);
+    eventDirector?.reset();
     sfx.updateAmbience(heat.temp, 0.016, false);
     ctx.setThrottle(0);
     ctx.setDashBlur?.(0);
+    ctx.bus.emit('level:complete', { id: currentLevel.id, time: clearTime });
 
     if (currentLevel.id === 'finale') {
       state = 'transitioning';
       music?.stinger('reveal');
+      ctx.bus.emit('reveal:start', {});
+      // Full token sweep of every zone this run restores the photograph's night-side lights (NARRATIVE_BIBLE.md).
+      const sweepStats = [...runTokenStats.values()];
+      const fullSweep =
+        sweepStats.length >= LEVELS.length && sweepStats.every((st) => st.total > 0 && st.collected >= st.total);
       try {
-        await currentLevel.reveal?.();
+        await currentLevel.reveal?.({
+          fullSweep,
+          caption: 'WREN · FRAME 1/1 · RECONSTRUCTED BY AGENT/7B · JOB 1142',
+        });
       } catch {
         // Proceed even if reveal throws
       }
+      // The share image is the frame the player just watched being rendered: grab the in-engine diorama
+      // (replaces the unlicensed rendered-frame.jpg). Rendering and reading back in the same task keeps the
+      // WebGPU/WebGL drawing buffer valid.
+      // The share image is WREN's photograph itself (built on a 2D canvas, so it always reads back); the in-engine
+      // frame capture stays as the fallback.
+      let frameUrl = currentLevel.getRevealImage?.() || '';
+      if (frameUrl.length < 2000) {
+        try {
+          ctx.render();
+          frameUrl = ctx.renderer.domElement.toDataURL('image/jpeg', 0.92);
+          if (frameUrl.length < 2000) frameUrl = '';
+        } catch {
+          frameUrl = '';
+        }
+      }
+      ctx.bus.emit('reveal:end', {});
+      ctx.bus.emit('narrator:hide');
       state = 'share';
       music?.setIntensity(0.2);
       music?.setThrottle(0);
       const totals = getRunTokenTotals();
-      screens.showShareCard({
-        totalSeconds: runTime,
-        peakTemp: heat.peakTemp,
-        tokensCollected: totals.collected,
-        tokensTotal: totals.total,
-        splits: runSplits,
-        onRestartRun: () => startFromLevel(0),
-        onRetryLevel: () => retryCurrentLevel(),
-        onTitle: () => openTitleScreen(),
+      const mins = Math.floor(runTime / 60);
+      const secs = (runTime - mins * 60).toFixed(2).padStart(5, '0');
+      const timeStr = `${mins}:${secs}`;
+      const costStr = (0.047 + runTime * 0.00042).toFixed(3);
+      screens.showFrameReveal({
+        costStr,
+        timeStr,
+        frameUrl,
+        onDone: () => {
+          screens.showShareCard({
+            totalSeconds: runTime,
+            peakTemp: heat.peakTemp,
+            tokensCollected: totals.collected,
+            tokensTotal: totals.total,
+            deaths: deathCount,
+            splits: runSplits,
+            frameUrl,
+            costStr,
+            onRestartRun: () => startFromLevel(0),
+            onRetryLevel: () => retryCurrentLevel(),
+            onTitle: () => openTitleScreen(),
+          });
+        },
       });
       return;
     }
 
     state = 'upgrade';
+    // Frame the cleared exit from a few metres back for the bill-of-materials screen. Before this the camera
+    // stayed inside the exit vent and the screen sat on a flat blown-out cyan disc (docs/audit/quality).
+    {
+      const ex = currentLevel.exit.position;
+      ctx.camera.position.set(ex.x - routeDir.x * 9 + 2.2, ex.y + 2.6, ex.z - routeDir.z * 9);
+      ctx.camera.lookAt(ex.x, ex.y + 0.8, ex.z);
+    }
     music?.setIntensity(0.15);
     music?.setThrottle(0);
     const hasNextLevel = levelIndex + 1 < LEVELS.length;
@@ -575,6 +796,24 @@ export async function startGame(ctx) {
 
   if (isDebugHost) {
     window.__overclock = {
+      /** Dev telemetry: per-zone attempts, deaths, coolers, heat by source, restart latency, frame/physics timing. */
+      /** Use an interactable by id regardless of range (QA). */
+      interact(id) {
+        return interactables?.debugUse(id) ?? false;
+      },
+      /** QA: WREN's photograph as a JPEG data URL (cityLights = the full-sweep variant). */
+      async probePhoto(cityLights = false) {
+        const ph = createProbePhoto({ width: 1280, height: 720 });
+        await ph.ready;
+        return ph.compose({ cityLights, caption: 'WREN · FRAME 1/1 · QA' }).toDataURL('image/jpeg', 0.9);
+      },
+      /** Active set piece state (FAN SURGE: phase, level, tripped plates). */
+      eventState() {
+        return eventDirector?.debugState?.() ?? null;
+      },
+      runReport() {
+        return telemetry.report({ upgrades: { ...save.upgrades }, settings: { quality: settings.quality } });
+      },
       getState() {
         const curStat = runTokenStats.get(levelIndex);
         return {
@@ -644,6 +883,7 @@ export async function startGame(ctx) {
         resumeFromPause();
         return state === 'playing';
       },
+      audio: sfx,
       setHeat(c) {
         if (!Number.isFinite(c)) return false;
         heat.setTemp(c);
@@ -659,10 +899,13 @@ export async function startGame(ctx) {
   let lastNow = performance.now();
 
   ctx.renderer.setAnimationLoop((now) => {
-    const rawDt = Math.min((now - lastNow) / 1000, 0.05);
+    // Frames longer than 0.1 s run in slow motion (a hitch must never teleport the player through geometry).
+    const rawDt = Math.min((now - lastNow) / 1000, 0.1);
+    if (state === 'playing') telemetry.frame(now - lastNow);
     lastNow = now;
 
     if (!currentLevel || state === 'loading') return;
+    if (state !== 'playing') interactables?.hidePrompt();
     viewmodel?.setVisible(state === 'playing');
 
     if (state === 'title') {
@@ -692,10 +935,20 @@ export async function startGame(ctx) {
       return;
     }
 
+    if (state === 'paused') {
+      input.poll(rawDt);
+      if (input.consumePause()) {
+        resumeFromPause();
+        return;
+      }
+    }
+
     if (state !== 'playing') {
       ctx.render();
       return;
     }
+
+    input.poll(rawDt); // gamepad: once per frame, before the fixed physics steps
 
     // Active play controls (works with or without pointer lock)
     if (input.consumePause()) {
@@ -718,13 +971,13 @@ export async function startGame(ctx) {
     runTime += rawDt;
 
     vfx.update(rawDt);
-    viewmodel?.update(rawDt, player);
+    viewmodel?.update(rawDt, player, { temp: heat.temp, throttled: pres.throttled });
 
     const bestForLevel = save.bestTimes[currentLevel.id];
 
     if (hitstopTimer > 0) {
       hitstopTimer = Math.max(0, hitstopTimer - rawDt);
-      player.updateCamera(rawDt, simTime, true);
+      player.updateCamera(rawDt, simTime, true, accumulator / FIXED_DT);
       ctx.setDashBlur?.(clamp01(player.dashBlurRatio));
       const heatNorm = clamp01((heat.temp - 45) / 55);
       const throttleNorm = heat.temp >= 90 ? clamp01((heat.temp - 90) / 10) : 0;
@@ -748,7 +1001,7 @@ export async function startGame(ctx) {
         tokensTotal: runTokenStats.get(levelIndex)?.total ?? 0,
         dashRatio: player.dashCooldownRatio,
       });
-      if (pres.shouldRender) ctx.render();
+      if (pres.shouldRender || settings.reduceFlashing) ctx.render();
       return;
     }
 
@@ -756,9 +1009,12 @@ export async function startGame(ctx) {
     currentLevel.update(simDt, simTime);
 
     // Fixed-timestep physics (1/60 with accumulator)
-    accumulator = Math.min(accumulator + simDt, FIXED_DT * 4);
+    accumulator = Math.min(accumulator + simDt, FIXED_DT * 6);
     let enemySlow = 1;
+    const physT0 = performance.now();
+    let physSteps = 0;
     while (accumulator >= FIXED_DT) {
+      physSteps++;
       player.prePhysicsStep();
       ctx.world.step();
       lastPlayerStats = player.fixedUpdate(FIXED_DT, { slowFactor: enemySlow });
@@ -766,9 +1022,31 @@ export async function startGame(ctx) {
         hitstopTimer = Math.max(hitstopTimer, lastPlayerStats.hitstop);
       }
       if (lastPlayerStats.dashStarted) vfx.emitDash(player.position);
-      if (lastPlayerStats.landedDust) vfx.emitLandingDust(player.position);
+      if (lastPlayerStats.landedDust) {
+        vfx.emitLandingDust(player.position);
+        sfx.playLand(lastPlayerStats.landSpeed || 8, SURFACE_BY_ZONE[currentLevel.id] || 'pcb');
+        stepDistance = 0;
+      }
       if (lastPlayerStats.poundLanded) vfx.emitPound(player.position);
       accumulator -= FIXED_DT;
+    }
+    telemetry.physics(performance.now() - physT0, physSteps);
+    interactables?.update(simDt, true);
+    telemetry.controllableFrame();
+
+    // Contact ticks: the drone's gait (the camera bob implies legs) — one tick per 1.6 m on the ground
+    if (player.grounded && !player.isDashing) {
+      const v = player.velocity;
+      const sp = Math.hypot(v.x, v.z);
+      if (sp > 1.2) {
+        stepDistance += sp * simDt;
+        if (stepDistance >= 1.6) {
+          stepDistance -= 1.6;
+          sfx.playFootstep(SURFACE_BY_ZONE[currentLevel.id] || 'pcb', sp / 10.6);
+        }
+      }
+    } else {
+      stepDistance = Math.min(stepDistance, 0.8);
     }
 
     // Record 20 Hz ghost samples & update best-run ghost drone
@@ -801,6 +1079,10 @@ export async function startGame(ctx) {
         sfx.playToken();
         music?.stinger('token');
         hud.showEvent(`TOKEN +${gained}`);
+        ctx.bus.emit('token', {
+          count: stat ? stat.collected : gained,
+          total: stat ? stat.total : tokens.total,
+        });
       }
     }
 
@@ -809,15 +1091,22 @@ export async function startGame(ctx) {
       const pRes = pickups.update(simDt, simTime, player.position);
       if (pRes.cooled) {
         heat.addHeat(-15);
+        telemetry.cooler(levelTime, heat.temp);
+        vfx.emitCooler(player.position);
         sfx.playCooler();
         hud.showEvent('COOLANT -15.0 °C');
+        ctx.bus.emit('cooler', {});
       }
       if (pRes.newCheckpoint) {
+        checkpointIndex++;
+        vfx.emitCheckpoint(pickups.checkpoint);
         sfx.playCheckpoint();
         music?.stinger('checkpoint');
         hud.showEvent('CHECKPOINT SYNCED');
+        ctx.bus.emit('checkpoint', { index: checkpointIndex });
       }
       if (pRes.reachedExit) {
+        interactables?.hidePrompt();
         handleExitReached();
         return;
       }
@@ -835,6 +1124,7 @@ export async function startGame(ctx) {
         sfx.playStomp();
         if (eRes.bounceFromStomp) player.bounceFromStomp();
         hud.showEvent('FAULT CLEARED');
+        ctx.bus.emit('enemy:kill', { type: 'bug' });
       }
       if (eRes.hit) {
         if (eRes.knockback) player.applyKnockback(eRes.knockback);
@@ -852,11 +1142,47 @@ export async function startGame(ctx) {
 
     // Kill plane -> <0.4s respawn with 150ms cut (no "You died" screen)
     if (player.position.y < currentLevel.killY && pickups) {
+      deathCount++;
+      telemetry.death('fall', checkpointIndex, levelTime);
       hud.playCut('');
       player.teleport(pickups.checkpoint, currentLevel.spawnYaw);
+      interactables?.reset();
       sfx.playHurt();
       music?.stinger('fail');
       hud.showEvent('RELOCATED TO CHECKPOINT');
+      ctx.bus.emit('player:death', { cause: 'fall', checkpoint: checkpointIndex });
+      ctx.bus.emit('player:respawn', {});
+    }
+
+    // Signature set-piece event director (FAN SURGE / BROWNOUT / THERMAL RUNAWAY)
+    eventDirector?.update(simDt);
+
+    // Proximity story beats placed by the level (docs/ENVIRONMENTAL_STORYTELLING.md); once per zone attempt
+    const anchors = currentLevel.storyAnchors;
+    if (anchors && anchors.length) {
+      for (const an of anchors) {
+        if (firedAnchors.has(an.id)) continue;
+        const dx = player.position.x - an.position.x;
+        const dy = player.position.y - an.position.y;
+        const dz = player.position.z - an.position.z;
+        if (dx * dx + dy * dy + dz * dz <= an.radius * an.radius) {
+          firedAnchors.add(an.id);
+          ctx.bus.emit('story:anchor', { id: an.id, zone: currentLevel.id });
+        }
+      }
+    }
+
+    // Mid- & late-zone story beats (ensures narrative advances even on a clean run)
+    const progProj =
+      (player.position.x - routeSpawn.x) * routeDir.x +
+      (player.position.z - routeSpawn.z) * routeDir.z;
+    const prog = progProj / routeLen;
+    if (!storyMidFired && (prog >= 0.38 || levelTime >= 22)) {
+      storyMidFired = true;
+      ctx.bus.emit('story:mid', { zone: currentLevel.id });
+    } else if (!storyLateFired && (prog >= 0.72 || levelTime >= 42)) {
+      storyLateFired = true;
+      ctx.bus.emit('story:late', { zone: currentLevel.id });
     }
 
     // Heat & Thermal Shutdown (<0.4s reboot with 150ms cut)
@@ -867,17 +1193,37 @@ export async function startGame(ctx) {
       heatsink: save.upgrades.heatsink,
     });
 
+    if (heat.temp > zonePeak) zonePeak = heat.temp;
+    const isThrottledNow = heat.isThrottled;
+    if (isThrottledNow && !wasThrottled) {
+      wasThrottled = true;
+      ctx.bus.emit('throttle:start', {});
+    } else if (!isThrottledNow && wasThrottled) {
+      wasThrottled = false;
+      ctx.bus.emit('throttle:end', {});
+    }
+
+    heatEmitTimer += rawDt;
+    if (heatEmitTimer >= 0.25) {
+      heatEmitTimer = 0;
+      ctx.bus.emit('heat', { temp: heat.temp, norm: clamp01((heat.temp - 45) / 55) });
+    }
+
     if (heat.isShutdown) {
+      deathCount++;
+      telemetry.death('shutdown', checkpointIndex, levelTime);
       hud.playCut('THERMAL SHUTDOWN // REBOOT');
       sfx.playHurt();
       music?.stinger('fail');
-      retryCurrentLevel();
+      ctx.bus.emit('player:death', { cause: 'shutdown', checkpoint: checkpointIndex });
+      retryCurrentLevel({ silentNarration: true });
       hud.showEvent('THERMAL SHUTDOWN · REBOOTED', true);
+      ctx.bus.emit('player:respawn', {});
       return;
     }
 
     // Camera, dash blur, adaptive music, spatial listener, ambience, HUD & spatial brackets
-    player.updateCamera(rawDt, simTime, true);
+    player.updateCamera(rawDt, simTime, true, accumulator / FIXED_DT);
     ctx.setDashBlur?.(clamp01(player.dashBlurRatio));
 
     const heatNorm = clamp01((heat.temp - 45) / 55);
@@ -916,7 +1262,7 @@ export async function startGame(ctx) {
     }
 
     // Presentation stutter when throttled (>= 90°C)
-    if (pres.shouldRender) {
+    if (pres.shouldRender || settings.reduceFlashing) {
       ctx.render();
     }
   });

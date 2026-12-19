@@ -1,0 +1,7 @@
+{"url":"http://127.0.0.1:4180/","wait":12000,"steps":[
+ {"js":"await window.__overclock.startLevel('intake');await new Promise(r=>setTimeout(r,3000));window.__overclock.setHeat(100);","wait":0,"shot":"06-shutdown-cut"},
+ {"js":"await window.__overclock.startLevel('finale');await new Promise(r=>setTimeout(r,3000));const e=window.__overclock.getState().exit;window.__overclock.teleport(e.x,e.y+0.5,e.z);","wait":20000,"shot":"08-t20"},
+ {"wait":20000,"shot":"08-t40"},
+ {"wait":25000,"shot":"08-t65"},
+ {"js":"return [window.__overclock.getState().state, document.querySelector('#ui').innerText.slice(0,600)]","wait":25000,"shot":"08-t90"}
+]}

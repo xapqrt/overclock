@@ -113,14 +113,14 @@ function buildChipBodyGeometry() {
   hexShape.closePath();
 
   const body = new THREE.ExtrudeGeometry(hexShape, {
-    depth: 0.056,
+    depth: 0.088,
     bevelEnabled: true,
-    bevelThickness: 0.016,
-    bevelSize: 0.018,
+    bevelThickness: 0.022,
+    bevelSize: 0.022,
     bevelSegments: 2,
     curveSegments: 1,
   });
-  body.translate(0, 0, -0.028);
+  body.translate(0, 0, -0.044);
 
   // Planar front/back UVs mapped nicely to the 256x256 etched texture
   const posAttr = body.attributes.position;

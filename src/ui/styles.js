@@ -106,7 +106,7 @@ export function injectUIStyles() {
       left: 50%;
       transform: translateX(-50%);
       text-align: center;
-      text-shadow: 0 1px 2px #000a;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.45);
     }
     .oc-run-timer {
       font-size: 16px;
@@ -125,13 +125,30 @@ export function injectUIStyles() {
     }
     .oc-delta-good { color: var(--delta-good); }
     .oc-delta-bad { color: var(--delta-bad); }
+    .oc-event-alert {
+      margin-top: 6px;
+      padding: 2px 10px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      background: rgba(10, 15, 12, 0.72);
+      border-left: 2px solid var(--amber);
+      border-right: 2px solid var(--amber);
+      text-transform: uppercase;
+      display: none;
+    }
+    .oc-event-alert.active { display: inline-block; }
     .oc-throttle-alert {
       margin-top: 6px;
+      padding: 2px 10px;
       font-family: 'Barlow Condensed', sans-serif;
       font-size: 13px;
       font-weight: 600;
       letter-spacing: 0.14em;
       color: var(--therm);
+      background: rgba(10, 15, 12, 0.78);
       text-transform: uppercase;
       display: none;
     }
@@ -145,10 +162,12 @@ export function injectUIStyles() {
       display: flex;
       align-items: center;
       gap: 8px;
+      padding: 3px 8px;
+      background: rgba(10, 15, 12, 0.45);
       font-size: 16px;
       font-weight: 500;
       color: var(--ink);
-      text-shadow: 0 1px 2px #000a;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
       transition: color 40ms ease-out;
     }
     .oc-top-right.flash {
@@ -167,7 +186,10 @@ export function injectUIStyles() {
       bottom: 22px;
       left: 24px;
       width: 248px;
-      text-shadow: 0 1px 2px #000a;
+      padding: 10px 12px 8px;
+      background: linear-gradient(180deg, rgba(10, 15, 12, 0.36) 0%, rgba(10, 15, 12, 0.68) 100%);
+      border-left: 2px solid rgba(233, 230, 220, 0.25);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     }
     .oc-temp-head {
       display: flex;
@@ -325,11 +347,12 @@ export function injectUIStyles() {
     /* Level intro card: Barlow Condensed 64px + datasheet line */
     .oc-intro {
       position: absolute;
-      top: 22%;
+      top: 24%;
       left: 48px;
-      padding-left: 14px;
+      padding: 8px 18px 10px 14px;
+      background: linear-gradient(90deg, rgba(10, 15, 12, 0.78) 0%, rgba(10, 15, 12, 0.42) 78%, rgba(10, 15, 12, 0.0) 100%);
       border-left: 2px solid var(--copper);
-      text-shadow: 0 1px 2px #000a;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
       opacity: 0;
       transform: translateY(-6px);
       transition: opacity 150ms ease-out, transform 150ms ease-out;
@@ -350,7 +373,7 @@ export function injectUIStyles() {
     .oc-intro-spec {
       margin-top: 6px;
       font-size: 13px;
-      color: var(--ink-dim);
+      color: rgba(233, 230, 220, 0.80);
       letter-spacing: 0.06em;
     }
 
@@ -416,6 +439,7 @@ export function injectUIStyles() {
       transition: opacity 150ms ease-out;
     }
     .oc-menu-col.wide {
+      top: 15%;
       width: min(760px, calc(100vw - 96px));
       background: var(--mask-70);
       border: 1px solid rgba(233, 230, 220, 0.18);
@@ -439,6 +463,12 @@ export function injectUIStyles() {
       color: var(--ink);
       margin: 0 0 8px 0;
     }
+    .oc-title-lines { display: flex; flex-direction: column; gap: 2px; }
+    .oc-title-lines span { white-space: nowrap; }
+    .oc-title-lines .oc-keys { color: var(--ink-dim); opacity: 0.85; }
+    .oc-credits { border-collapse: collapse; margin: 0 0 18px 0; font-size: 11px; line-height: 1.5; color: var(--ink-dim); }
+    .oc-credits td { padding: 3px 14px 3px 0; vertical-align: top; border-top: 1px solid rgba(233, 230, 220, 0.12); }
+    .oc-credits td:first-child { font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.12em; color: var(--ink); white-space: nowrap; }
     .oc-menu-subtitle {
       font-size: 13px;
       color: var(--ink-dim);
@@ -474,6 +504,9 @@ export function injectUIStyles() {
       gap: 20px;
       transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
     }
+    /* long lists (settings): smaller rows so 16 rows fit a 720 px window; scrolls below that */
+    .oc-menu-list.dense { gap: 1px; max-height: calc(100vh - 22vh - 90px); overflow-y: auto; }
+    .oc-menu-list.dense .oc-menu-item { font-size: 17px; padding: 3px 14px 3px 10px; min-width: 300px; }
     .oc-menu-item.selected {
       background: var(--ink);
       color: var(--mask);
@@ -639,6 +672,44 @@ export function injectUIStyles() {
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* Full-bleed Photorealistic Frame Complete Reveal Plate */
+    .oc-frame-reveal {
+      position: absolute;
+      inset: 0;
+      background: #02040a;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .oc-frame-reveal-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.0);
+      animation: oc-ken-burns 5.6s ease-out forwards;
+    }
+    @keyframes oc-ken-burns {
+      from { transform: scale(1.0); filter: brightness(1.12) contrast(1.04); }
+      to { transform: scale(1.075); filter: brightness(1.0) contrast(1.06); }
+    }
+    .oc-frame-reveal-rain {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(2, 4, 10, 0.52) 100%);
+    }
+    .oc-frame-reveal-stamp {
+      position: absolute;
+      bottom: 26px;
+      left: 32px;
+      padding: 8px 14px;
+      background: rgba(10, 15, 12, 0.80);
+      border-left: 2px solid var(--copper);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
   `;
   document.head.appendChild(style);
 }
@@ -662,5 +733,17 @@ export function formatTimeMs(sec) {
  */
 export function formatDeltaMs(deltaSec) {
   const sign = deltaSec <= 0 ? '-' : '+';
-  return `${sign}${formatTimeMs(Math.abs(deltaSec))}`;
+  return `${sign}${formatTimeMs(Math.abs(deltaSec))}
+.oc-prompt {
+  position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none;
+  margin: -34px 0 0 14px; padding: 3px 7px 3px 9px;
+  font: 500 11px/1.35 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0.04em;
+  color: rgba(236, 242, 246, 0.96); background: rgba(8, 11, 14, 0.8);
+  border-left: 2px solid rgba(120, 196, 255, 0.85); white-space: nowrap;
+}
+.oc-prompt::before {
+  content: ''; position: absolute; left: -14px; top: 100%; width: 14px; height: 1px;
+  background: rgba(120, 196, 255, 0.6); transform-origin: right; transform: rotate(-38deg);
+}
+`;
 }

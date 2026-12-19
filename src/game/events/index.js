@@ -36,5 +36,9 @@ export function createEventDirector(ctx, { player, heat, level }) {
       active?.dispose();
       active = null;
     },
+    /** QA: the active set piece's state, if it reports one. */
+    debugState() {
+      return active?.debugState?.() ?? null;
+    },
   };
 }

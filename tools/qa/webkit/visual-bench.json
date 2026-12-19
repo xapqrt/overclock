@@ -1,0 +1,95 @@
+{
+ "url": "http://127.0.0.1:4180/",
+ "wait": 3000,
+ "steps": [
+  {
+   "url": "http://127.0.0.1:4180/?capture=1&level=board&shot=board-trace-dolly",
+   "loadWait": 12000,
+   "js": "window.__overclockCapture.seek(2.0);",
+   "wait": 7000
+  },
+  {
+   "js": "const r=window.__overclockCapture.ctx.renderer.info.render;return {calls:r.drawCalls??r.calls,tris:r.triangles}",
+   "wait": 200,
+   "shot": "v1-board-trace"
+  },
+  {
+   "url": "http://127.0.0.1:4180/?capture=1&level=board&shot=board-avenue-crane",
+   "loadWait": 12000,
+   "js": "window.__overclockCapture.seek(3.0);",
+   "wait": 7000
+  },
+  {
+   "js": "const r=window.__overclockCapture.ctx.renderer.info.render;return {calls:r.drawCalls??r.calls,tris:r.triangles}",
+   "wait": 200,
+   "shot": "v2-board-avenue"
+  },
+  {
+   "url": "http://127.0.0.1:4180/?capture=1&level=board&shot=board-die-push",
+   "loadWait": 12000,
+   "js": "window.__overclockCapture.seek(2.0);",
+   "wait": 7000
+  },
+  {
+   "js": "const r=window.__overclockCapture.ctx.renderer.info.render;return {calls:r.drawCalls??r.calls,tris:r.triangles}",
+   "wait": 200,
+   "shot": "v3-board-die"
+  },
+  {
+   "url": "http://127.0.0.1:4180/?capture=1&level=intake&shot=intake-fan-sweep",
+   "loadWait": 12000,
+   "js": "window.__overclockCapture.seek(2.0);",
+   "wait": 7000
+  },
+  {
+   "js": "const r=window.__overclockCapture.ctx.renderer.info.render;return {calls:r.drawCalls??r.calls,tris:r.triangles}",
+   "wait": 200,
+   "shot": "v4-intake-fan"
+  },
+  {
+   "url": "http://127.0.0.1:4180/?capture=1&level=finale&shot=finale-die-climb",
+   "loadWait": 12000,
+   "js": "window.__overclockCapture.seek(2.0);",
+   "wait": 7000
+  },
+  {
+   "js": "const r=window.__overclockCapture.ctx.renderer.info.render;return {calls:r.drawCalls??r.calls,tris:r.triangles}",
+   "wait": 200,
+   "shot": "v5-finale-die"
+  },
+  {
+   "url": "http://127.0.0.1:4180/?capture=1&level=finale&shot=finale-crown-orbit",
+   "loadWait": 12000,
+   "js": "window.__overclockCapture.seek(3.0);",
+   "wait": 7000
+  },
+  {
+   "js": "const r=window.__overclockCapture.ctx.renderer.info.render;return {calls:r.drawCalls??r.calls,tris:r.triangles}",
+   "wait": 200,
+   "shot": "v6-finale-crown"
+  },
+  {
+   "url": "http://127.0.0.1:4180/",
+   "loadWait": 13000,
+   "js": "await window.__overclock.startLevel('board');",
+   "wait": 6000,
+   "shot": "g1-board-spawn"
+  },
+  {
+   "js": "window.__overclock.teleport(0,9,-1);window.__overclock.setYaw(0);",
+   "wait": 5000,
+   "shot": "g2-board-court"
+  },
+  {
+   "js": "await window.__overclock.startLevel('intake');",
+   "wait": 6000,
+   "shot": "g3-intake-spawn"
+  },
+  {
+   "url": "http://127.0.0.1:4180/",
+   "loadWait": 13000,
+   "wait": 200,
+   "shot": "g0-menu"
+  }
+ ]
+}

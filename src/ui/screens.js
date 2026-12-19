@@ -12,6 +12,16 @@ import { formatTimeMs, formatDeltaMs } from './styles.js';
 /**
  * @param {HTMLElement} uiRoot
  */
+import { ACTIONS, getBindings, setBinding, resetBindings, keyLabel } from '../game/bindings.js';
+
+/** Title-screen control line, built from the live key bindings. */
+function controlsLine() {
+  const b = getBindings();
+  const k = (a) => keyLabel(b[a]?.[0]);
+  const move = ['forward', 'left', 'back', 'right'].map(k).join('');
+  return `${move}&nbsp;MOVE · ${k('jump')}&nbsp;JUMP / WALL-KICK · ${k('dash')}&nbsp;DASH · ${k('pound')}&nbsp;POUND · ${k('restart')}&nbsp;RESTART`;
+}
+
 export function createScreens(uiRoot) {
   const overlay = document.createElement('div');
   overlay.className = 'oc-menu-layer';
@@ -98,15 +108,103 @@ export function createScreens(uiRoot) {
     keyCleanup = () => window.removeEventListener('keydown', onKeyDown);
   }
 
+  /** Set by game.js so the settings list can show the mixer: { getVolumes(), setVolumes(partial), playUi?(kind) }. */
+  let audioApi = null;
+  function setAudioApi(api) {
+    audioApi = api;
+  }
+
+  /** One settings list for the title and pause menus (←/→ or click steps a value). */
+  function buildSettingsRows({ settings, muted, onToggleMute, onResetSave, includeReset, openControls = null }) {
+    const shakeLevels = [0, 0.5, 1];
+    const shakeName = () => (!settings.screenShake ? 'OFF' : (settings.shakeIntensity ?? 1) < 0.75 ? 'LOW' : 'FULL');
+    const volRow = (key, label) => ({
+      key: `vol-${key}`,
+      label,
+      val: () => `${Math.round((audioApi?.getVolumes?.()[key] ?? 1) * 100)}%`,
+      step: (d) => {
+        const v = audioApi?.getVolumes?.()[key] ?? 1;
+        let n = Math.round((v + (d < 0 ? -0.1 : 0.1)) * 10) / 10;
+        if (n > 1.001) n = 0; // clicking past 100 % wraps to 0 (mouse users step one way)
+        if (n < 0) n = 1;
+        audioApi?.setVolumes?.({ [key]: n });
+      },
+    });
+    const rows = [
+      { key: 'sens', label: 'MOUSE SENSITIVITY', val: () => settings.sensitivity.toFixed(1), step: (d) => { settings.sensitivity = Math.round(Math.max(0.3, Math.min(2.5, settings.sensitivity + d * 0.1)) * 10) / 10; } },
+      { key: 'invertY', label: 'INVERT Y', val: () => (settings.invertY ? 'ON' : 'OFF'), step: () => { settings.invertY = !settings.invertY; } },
+      { key: 'fov', label: 'FOV', val: () => `${settings.fov}°`, step: (d) => { settings.fov = Math.max(70, Math.min(100, settings.fov + d * 5)); } },
+      { key: 'quality', label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: () => { settings.quality = settings.quality === 'high' ? 'low' : 'high'; } },
+      { key: 'shake', label: 'SCREEN SHAKE', val: shakeName, step: (d) => {
+        const cur = !settings.screenShake ? 0 : (settings.shakeIntensity ?? 1) < 0.75 ? 1 : 2;
+        const next = (cur + (d < 0 ? 2 : 1)) % 3;
+        settings.screenShake = next > 0;
+        settings.shakeIntensity = shakeLevels[next] || 0.5;
+      } },
+      { key: 'bob', label: 'CAMERA BOB', val: () => (settings.cameraBob === false ? 'OFF' : 'ON'), step: () => { settings.cameraBob = settings.cameraBob === false; } },
+      { key: 'narrator', label: 'NARRATOR', val: () => ({ full: 'FULL', story: 'STORY', off: 'OFF' })[settings.narrator || 'full'], step: () => {
+        const order = ['full', 'story', 'off'];
+        settings.narrator = order[(order.indexOf(settings.narrator || 'full') + 1) % order.length];
+      } },
+      { key: 'flash', label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
+      { key: 'audio', label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
+    ];
+    if (openControls) rows.splice(2, 0, { key: 'controls', label: 'CONTROLS', val: () => 'KEYS', step: () => openControls() });
+    if (audioApi) {
+      rows.push(volRow('master', 'MASTER VOLUME'), volRow('music', 'MUSIC'), volRow('sfx', 'EFFECTS'), volRow('ambience', 'AMBIENCE'), volRow('ui', 'INTERFACE'));
+    }
+    if (includeReset) rows.push({ key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave?.(); } });
+    return rows;
+  }
+
+  /** CONTROLS: rebind keyboard actions. Click an action, press a key (Esc cancels). Saved immediately. */
+  function renderControls(backFn) {
+    let waiting = -1;
+    const draw = () => {
+      const b = getBindings();
+      overlay.innerHTML = `
+        <div class="oc-menu-col">
+          <div class="oc-label oc-spec-kicker">INPUT MAP // KEYBOARD · GAMEPAD: STANDARD LAYOUT</div>
+          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">CONTROLS</h1>
+          <div class="oc-menu-list">
+            ${ACTIONS.map((a, i) => `<button class="oc-menu-item" data-idx="${i}"><span>${a.label}</span><span class="oc-item-meta">${waiting === i ? 'PRESS A KEY' : [...new Set(b[a.id].map(keyLabel))].join(' / ')}</span></button>`).join('')}
+            <button class="oc-menu-item" data-reset><span>RESET TO DEFAULTS</span><span class="oc-item-meta">DEF</span></button>
+            <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
+          </div>
+          <p class="oc-menu-subtitle" style="margin-top:16px">GAMEPAD: A JUMP · X / RB DASH · B POUND · LT SPRINT · START PAUSE · BACK RESTART</p>
+        </div>`;
+      const items = [...overlay.querySelectorAll('.oc-menu-item')];
+      ACTIONS.forEach((a, i) => items[i].addEventListener('click', () => { waiting = i; draw(); }));
+      items[ACTIONS.length].addEventListener('click', () => { resetBindings(); waiting = -1; draw(); });
+      items[ACTIONS.length + 1].addEventListener('click', backFn);
+      bindListNavigation(items, { onBack: () => { if (waiting < 0) backFn(); } });
+      const sel = waiting >= 0 ? waiting : 0;
+      items[sel]?.focus?.();
+    };
+    const onKey = (e) => {
+      if (waiting < 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.code !== 'Escape') setBinding(ACTIONS[waiting].id, e.code);
+      waiting = -1;
+      draw();
+    };
+    window.addEventListener('keydown', onKey, true);
+    const prevBack = backFn;
+    backFn = () => { window.removeEventListener('keydown', onKey, true); prevBack(); };
+    draw();
+  }
+
   function showTitle({ levels, save, settings, muted, onStartRun, onStartLevel, onUpdateSettings, onToggleMute, onResetSave }) {
     function renderMain() {
       overlay.innerHTML = `
         <div class="oc-menu-col">
           <div class="oc-label oc-spec-kicker">REV 0.1 // SILICON THERMAL DIAGNOSTIC</div>
           <h1 class="oc-menu-title">OVERCLOCK</h1>
-          <p class="oc-menu-subtitle">
-            DRONE UNIT-01 · TARGET: REACH SECTOR EXIT BEFORE 100.0 °C THERMAL SHUTDOWN.<br/>
-            WASD MOVE · SPACE JUMP / WALL-KICK · SHIFT DASH · CTRL/C POUND · R RESTART
+          <p class="oc-menu-subtitle oc-title-lines">
+            <span>REPAIR DRONE UNIT-01 · REACH THE SILICON DIE BEFORE 100.0&nbsp;°C</span>
+            <span class="oc-keys">${controlsLine()}</span>
+            <span class="oc-keys">P&nbsp;PHOTO · V&nbsp;VOICE · ESC&nbsp;PAUSE · GAMEPAD&nbsp;SUPPORTED</span>
           </p>
           <div class="oc-menu-list">
             <button class="oc-menu-item" data-act="start"><span>START RUN</span><span class="oc-item-meta">01</span></button>
@@ -159,22 +257,13 @@ export function createScreens(uiRoot) {
     }
 
     function renderSettings(backFn) {
-      const rows = [
-        { key: 'sens', label: 'MOUSE SENSITIVITY', val: () => settings.sensitivity.toFixed(1), step: (d) => { settings.sensitivity = Math.round(Math.max(0.3, Math.min(2.5, settings.sensitivity + d * 0.1)) * 10) / 10; } },
-        { key: 'invertY', label: 'INVERT Y', val: () => (settings.invertY ? 'ON' : 'OFF'), step: () => { settings.invertY = !settings.invertY; } },
-        { key: 'fov', label: 'FOV', val: () => `${settings.fov}°`, step: (d) => { settings.fov = Math.max(70, Math.min(100, settings.fov + d * 5)); } },
-        { key: 'quality', label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: () => { settings.quality = settings.quality === 'high' ? 'low' : 'high'; } },
-        { key: 'shake', label: 'SCREEN SHAKE', val: () => (settings.screenShake ? 'ON' : 'OFF'), step: () => { settings.screenShake = !settings.screenShake; } },
-        { key: 'flash', label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
-        { key: 'audio', label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
-        { key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave(); } },
-      ];
+      const rows = buildSettingsRows({ settings, muted, onToggleMute, onResetSave, includeReset: true, openControls: () => renderControls(() => renderSettings(backFn)) });
 
       overlay.innerHTML = `
         <div class="oc-menu-col">
           <div class="oc-label oc-spec-kicker">BIOS CONFIGURATION</div>
-          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">SETTINGS</h1>
-          <div class="oc-menu-list">
+          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:14px">SETTINGS</h1>
+          <div class="oc-menu-list dense">
             ${rows.map((r, i) => `<button class="oc-menu-item" data-idx="${i}"><span>${r.label}</span><span class="oc-item-meta">${r.val()}</span></button>`).join('')}
             <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
           </div>
@@ -213,11 +302,15 @@ export function createScreens(uiRoot) {
         <div class="oc-menu-col wide">
           <div class="oc-label oc-spec-kicker">HARDWARE SPECIFICATION</div>
           <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:12px">CREDITS &amp; TELEMETRY</h1>
-          <p class="oc-menu-subtitle" style="margin-bottom:16px">
-            OVERCLOCK · FIRST-PERSON THERMAL PLATFORMER<br/>
-            ENGINE: THREE.JS WEBGPU · RAPIER3D PHYSICS · WEBAUDIO SYNTH<br/>
-            TYPOGRAPHY: IBM PLEX MONO &amp; BARLOW CONDENSED (SIL OPEN FONT LICENSE)
-          </p>
+          <table class="oc-credits">
+            <tr><td>GAME</td><td>OVERCLOCK · FIRST-PERSON THERMAL PLATFORMER · DESIGN, CODE, ART, SOUND: XAPQRT</td></tr>
+            <tr><td>RENDERER</td><td>THREE.JS r187 (WEBGPU / TSL, MIT) · TRAA, GTAO, BLOOM, DOF NODES (MIT)</td></tr>
+            <tr><td>PHYSICS</td><td>RAPIER 0.21 (APACHE-2.0)</td></tr>
+            <tr><td>TEXTURES</td><td>POLY HAVEN METAL PLATE, METAL PLATE 02, BRUSHED CONCRETE, RUSTY METAL 04 (CC0) · ALL OTHER MAPS PROCEDURAL</td></tr>
+            <tr><td>AUDIO</td><td>WEB AUDIO SYNTHESIS · GENERATIVE SCORE (ORIGINAL)</td></tr>
+            <tr><td>TYPE</td><td>IBM PLEX MONO © IBM CORP. · BARLOW CONDENSED © THE BARLOW PROJECT AUTHORS (SIL OFL 1.1)</td></tr>
+            <tr><td>REFERENCE</td><td>EDGE CHROMATIC ABERRATION AFTER EKTOGAMAT/THREEJS-CONFERENCE (MIT)</td></tr>
+          </table>
           <div class="oc-menu-list">
             <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
           </div>
@@ -274,21 +367,13 @@ export function createScreens(uiRoot) {
     }
 
     function renderPauseSettings(backFn) {
-      const rows = [
-        { label: 'MOUSE SENSITIVITY', val: () => settings.sensitivity.toFixed(1), step: (d) => { settings.sensitivity = Math.round(Math.max(0.3, Math.min(2.5, settings.sensitivity + d * 0.1)) * 10) / 10; } },
-        { label: 'INVERT Y', val: () => (settings.invertY ? 'ON' : 'OFF'), step: () => { settings.invertY = !settings.invertY; } },
-        { label: 'FOV', val: () => `${settings.fov}°`, step: (d) => { settings.fov = Math.max(70, Math.min(100, settings.fov + d * 5)); } },
-        { label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: () => { settings.quality = settings.quality === 'high' ? 'low' : 'high'; } },
-        { label: 'SCREEN SHAKE', val: () => (settings.screenShake ? 'ON' : 'OFF'), step: () => { settings.screenShake = !settings.screenShake; } },
-        { label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
-        { label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
-      ];
+      const rows = buildSettingsRows({ settings, muted, onToggleMute, includeReset: false, openControls: () => renderControls(() => renderPauseSettings(backFn)) });
 
       overlay.innerHTML = `
         <div class="oc-menu-col">
           <div class="oc-label oc-spec-kicker">RUNTIME CONFIGURATION</div>
-          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">SETTINGS</h1>
-          <div class="oc-menu-list">
+          <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:14px">SETTINGS</h1>
+          <div class="oc-menu-list dense">
             ${rows.map((r, i) => `<button class="oc-menu-item" data-idx="${i}"><span>${r.label}</span><span class="oc-item-meta">${r.val()}</span></button>`).join('')}
             <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
           </div>
@@ -324,12 +409,18 @@ export function createScreens(uiRoot) {
     overlay.classList.add('open');
   }
 
-  function showShareCard({ totalSeconds, peakTemp, tokensCollected, tokensTotal, splits = [], onRestartRun, onRetryLevel, onTitle }) {
+  function showShareCard({ totalSeconds, peakTemp, tokensCollected, tokensTotal, deaths = 0, splits = [], frameUrl = '', costStr: costIn, onRestartRun, onRetryLevel, onTitle }) {
     const timeStr = formatTimeMs(totalSeconds);
-    const costStr = (totalSeconds * (0.70 / 2400)).toFixed(3);
+    // same figure as the reveal stamp (game.js passes it); fallback keeps old callers working
+    const costStr = costIn ?? (0.047 + totalSeconds * 0.00042).toFixed(3);
     const peakStr = `${peakTemp.toFixed(1)} °C`;
     const tokStr = `${String(tokensCollected).padStart(2, '0')}/${String(tokensTotal).padStart(2, '0')}`;
-    const reportText = `FRAME RENDERED · T ${timeStr} · COST $${costStr} · PEAK ${peakStr} · TOKENS ${tokStr}`;
+    const tokRatio = tokensTotal > 0 ? tokensCollected / tokensTotal : 0;
+    let grade = 'B';
+    if (deaths === 0 && tokRatio >= 0.85 && totalSeconds <= 150) grade = 'S+';
+    else if (deaths <= 1 && tokRatio >= 0.65 && totalSeconds <= 210) grade = 'S';
+    else if (deaths <= 3 && tokRatio >= 0.4) grade = 'A';
+    const reportText = `FRAME RENDERED · GRADE ${grade} · T ${timeStr} · COST $${costStr} · PEAK ${peakStr} · TOKENS ${tokStr} · RETRIES ${deaths}`;
 
     const splitsRows = splits.length > 0
       ? `
@@ -365,8 +456,16 @@ export function createScreens(uiRoot) {
 
     overlay.innerHTML = `
       <div class="oc-menu-col wide">
-        <div class="oc-label oc-spec-kicker">BENCHMARK TEST REPORT // FRAME COMPLETE</div>
-        <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:6px">FRAME RENDERED</h1>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px">
+          <div>
+            <div class="oc-label oc-spec-kicker">BENCHMARK TEST REPORT // FRAME COMPLETE</div>
+            <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:6px">FRAME RENDERED</h1>
+          </div>
+          <div style="text-align:right">
+            <div class="oc-label oc-kv-k">GRADE</div>
+            <div style="font-family:'Barlow Condensed',sans-serif;font-size:44px;font-weight:600;line-height:0.9;color:${grade.startsWith('S') ? 'var(--gold)' : 'var(--ink)'}">${grade}</div>
+          </div>
+        </div>
 
         <div class="oc-grid-kv">
           <div><div class="oc-label oc-kv-k">ELAPSED</div><div class="oc-kv-v">${timeStr}</div></div>
@@ -374,12 +473,27 @@ export function createScreens(uiRoot) {
           <div><div class="oc-label oc-kv-k">PEAK TEMP</div><div class="oc-kv-v">${peakStr}</div></div>
           <div><div class="oc-label oc-kv-k">TOKENS</div><div class="oc-kv-v" style="color:var(--gold)">${tokStr}</div></div>
         </div>
+        <div style="display:flex;gap:16px;align-items:stretch;margin:10px 0 12px 0;flex-wrap:wrap">
+          <div style="flex:0 0 260px;position:relative;border:1px solid rgba(233,230,220,0.28);overflow:hidden;background:#05080f">
+            ${frameUrl
+              ? `<img src="${frameUrl}" alt="WREN&rsquo;s photograph of an Earth-like planet, reconstructed" style="display:block;width:100%;height:146px;object-fit:cover" />`
+              : '<div style="height:146px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink-dim);letter-spacing:0.1em">OUTPUT BUFFER NOT READABLE</div>'}
+            <div style="position:absolute;bottom:0;left:0;right:0;padding:3px 6px;background:rgba(10,15,12,0.78);font-size:10px;color:var(--ink-dim);letter-spacing:0.08em">
+              WREN · FRAME 1/1 · RECONSTRUCTED
+            </div>
+          </div>
+          <div style="flex:1;min-width:220px;display:flex;flex-direction:column;justify-content:center">
+            <div style="font-size:11px;color:var(--ink-dim);margin-bottom:6px;letter-spacing:0.06em">
+              RETRIES: ${deaths} &nbsp;·&nbsp; SOURCE: WREN, FRAME 1/1 &nbsp;·&nbsp; JOB 1142 COMPLETE
+            </div>
+            <div class="oc-report-line" style="margin:0">${reportText}</div>
+          </div>
+        </div>
 
         ${splitsRows}
 
-        <div class="oc-report-line">${reportText}</div>
-
         <div class="oc-menu-list">
+          <button class="oc-menu-item"><span>SAVE RENDERED FRAME</span><span class="oc-item-meta">[JPG]</span></button>
           <button class="oc-menu-item"><span>COPY TEST REPORT</span><span class="oc-item-meta">[CLIP]</span></button>
           <button class="oc-menu-item"><span>NEW RUN</span><span class="oc-item-meta">[ENTER]</span></button>
           <button class="oc-menu-item"><span>REPLAY FINALE</span><span class="oc-item-meta">[R]</span></button>
@@ -389,8 +503,19 @@ export function createScreens(uiRoot) {
     `;
 
     const items = [...overlay.querySelectorAll('.oc-menu-item')];
-    items[0].addEventListener('click', async () => {
+    items[0].addEventListener('click', () => {
+      const a = document.createElement('a');
+      if (!frameUrl) return;
+      a.href = frameUrl;
+      a.download = 'overclock-wren-frame-1.jpg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       const meta = items[0].querySelector('.oc-item-meta');
+      if (meta) meta.textContent = 'SAVED';
+    });
+    items[1].addEventListener('click', async () => {
+      const meta = items[1].querySelector('.oc-item-meta');
       try {
         await navigator.clipboard?.writeText(reportText);
         if (meta) meta.textContent = 'COPIED';
@@ -398,20 +523,55 @@ export function createScreens(uiRoot) {
         if (meta) meta.textContent = 'ERR';
       }
     });
-    items[1].addEventListener('click', () => {
+    items[2].addEventListener('click', () => {
       hide();
       onRestartRun();
     });
-    items[2].addEventListener('click', () => {
+    items[3].addEventListener('click', () => {
       hide();
       onRetryLevel();
     });
-    items[3].addEventListener('click', () => {
+    items[4].addEventListener('click', () => {
       hide();
       onTitle();
     });
     bindListNavigation(items, { onBack: () => { hide(); onTitle(); } });
     overlay.classList.add('open');
+  }
+
+  /**
+   * Full-bleed photorealistic reveal plate for the completed frame (Ken Burns push-in + datasheet stamp).
+   * @param {{ costStr: string, timeStr: string, onDone: () => void }} opts
+   */
+  function showFrameReveal({ costStr, timeStr, frameUrl = '', onDone }) {
+    overlay.innerHTML = `
+      <div class="oc-frame-reveal" data-reveal-plate>
+        ${frameUrl ? `<img class="oc-frame-reveal-img" src="${frameUrl}" alt="WREN&rsquo;s photograph, reconstructed" />` : ''}
+        <div class="oc-frame-reveal-stamp">
+          <div>OUTPUT BUFFER // WREN · FRAME 1/1 · RECONSTRUCTED · RUN T ${timeStr} · $${costStr} OF COMPUTE</div>
+          <div style="opacity:0.72;margin-top:2px">THE ONLY PHOTOGRAPH IT SENT HOME. — CLICK OR PRESS ENTER FOR TEST REPORT</div>
+        </div>
+      </div>
+    `;
+    overlay.classList.add('open');
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+      overlay.removeEventListener('click', finish);
+      onDone();
+    };
+    const onKey = (e) => {
+      if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') {
+        e.preventDefault();
+        finish();
+      }
+    };
+    const timer = setTimeout(finish, 5200);
+    window.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', finish);
   }
 
   function showLoading(assetName = 'INITIALIZING', progress = 0) {
@@ -447,8 +607,10 @@ export function createScreens(uiRoot) {
   }
 
   return {
+    setAudioApi,
     showTitle,
     showPause,
+    showFrameReveal,
     showShareCard,
     showLoading,
     updateLoading,

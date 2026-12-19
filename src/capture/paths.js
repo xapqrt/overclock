@@ -199,8 +199,8 @@ export const SHOTS = [
     id: 'finale-frame-reveal',
     zone: 'finale',
     label: 'FINALE 03 · FRAME REVEAL',
-    // level.reveal() runs 7.4 s; 7.6 lets the final rainy-street frame hold briefly before stopping.
-    duration: 7.6,
+    // level.reveal() runs 8.8 s (plus up to a short wait for the photograph); 9.2 holds the finished photo briefly.
+    duration: 9.2,
     // The level's own reveal() cinematic drives the camera for this shot (keys are for reference only).
     driveCamera: false,
     reveal: true,

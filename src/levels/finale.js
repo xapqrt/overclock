@@ -6,16 +6,14 @@ import {
   createSubstratePCBTexture,
   createChassisMetalTexture,
   createBrushedAluTexture,
-  createGlyphSignTexture,
-  createWetAsphaltTextures,
-  createSteamMistTexture,
 } from './zones/zoneTextures.js';
+import { createProbePhoto } from '../render/probePhoto.js';
 import {
   createIridescentSiliconMaterial,
   buildSubstrateDecouplingCaps,
+  createDieShotTexture,
   buildCurvedGoldBondWires,
   buildSocketChassisEnclosure,
-  buildRainyNeonStreetDiorama,
 } from './zones/finaleProps.js';
 
 export default {
@@ -37,17 +35,15 @@ export default {
     const waferTex = createSiliconWaferTextures(THREE);
     const pcbTex = createSubstratePCBTexture(THREE, { repeatX: 5, repeatY: 6 });
     const spawnPcbTex = createSubstratePCBTexture(THREE, { repeatX: 2, repeatY: 2 });
+
+    // The PR #1 photo JPGs (die-wafer, pcb-macro) were removed: no recorded source or licence. Procedural only.
+    const dieShotTex = createDieShotTexture(THREE);
     const chassisTex = createChassisMetalTexture(THREE);
     const aluTex = createBrushedAluTexture(THREE);
-    const asphaltTex = createWetAsphaltTextures(THREE);
-    const steamTex = createSteamMistTexture(THREE);
-    const glyphTextures = [
-      createGlyphSignTexture(THREE, { fg: '#00f0ff', accent: '#ff38b8', seed: 11, vertical: true }),
-      createGlyphSignTexture(THREE, { fg: '#ff9e2c', accent: '#00f0ff', seed: 27, vertical: true }),
-      createGlyphSignTexture(THREE, { fg: '#18ff8a', accent: '#ffd24a', seed: 43, vertical: true }),
-      createGlyphSignTexture(THREE, { fg: '#ff38b8', accent: '#00f0ff', seed: 61, vertical: false }),
-    ];
+    // WREN's photograph (the ending): generated in time slices from now on, ready long before the exit.
+    const photo = createProbePhoto({ width: 1280, height: 720 });
     const localTextures = [
+      dieShotTex,
       waferTex.map,
       waferTex.roughnessMap,
       waferTex.emissiveMap,
@@ -57,42 +53,38 @@ export default {
       spawnPcbTex.roughnessMap,
       chassisTex,
       aluTex,
-      asphaltTex.map,
-      asphaltTex.roughnessMap,
-      steamTex,
-      ...glyphTextures,
     ];
 
-    const iridSiliconMat = createIridescentSiliconMaterial(THREE, b, waferTex);
+    const iridSiliconMat = createIridescentSiliconMaterial(THREE, b, waferTex, dieShotTex);
 
     const substrateMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x132b1f,
+        color: 0xffffff, // the procedural map is already solder-mask green; a dark tint made it read as black
         map: pcbTex.map,
         roughnessMap: pcbTex.roughnessMap,
-        metalness: 0.14,
-        roughness: 0.36,
-        clearcoat: 0.55,
+        metalness: 0.16,
+        roughness: 0.34,
+        clearcoat: 0.65,
         clearcoatRoughness: 0.18,
       })
     );
     const spawnSubstrateMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
-        color: 0x152f22,
+        color: 0xffffff,
         map: spawnPcbTex.map,
         roughnessMap: spawnPcbTex.roughnessMap,
-        metalness: 0.14,
-        roughness: 0.36,
-        clearcoat: 0.55,
+        metalness: 0.16,
+        roughness: 0.34,
+        clearcoat: 0.65,
         clearcoatRoughness: 0.18,
       })
     );
     const chassisMat = b.trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0x3b424a,
+        color: 0x525b68,
         map: chassisTex,
-        metalness: 0.74,
-        roughness: 0.44,
+        metalness: 0.68,
+        roughness: 0.50,
       })
     );
     const brushedSteelMat = b.trackMat(
@@ -141,11 +133,11 @@ export default {
     });
 
     // Strictly <= 3 PointLights shared across gameplay arena and reveal diorama
-    const lightA = new THREE.PointLight(0xffe2ad, 28, 56, 1.4);
+    const lightA = new THREE.PointLight(0xffe2ad, 24, 56, 1.45);
     lightA.position.set(0, 17, -42);
-    const lightB = new THREE.PointLight(0xfff0d4, 22, 46, 1.5);
-    lightB.position.set(0, 11, 10);
-    const lightC = new THREE.PointLight(0xaad4ff, 16, 44, 1.5);
+    const lightB = new THREE.PointLight(0xfff0d4, 14, 46, 1.5);
+    lightB.position.set(-5, 11, 16);
+    const lightC = new THREE.PointLight(0x9acaff, 16, 48, 1.45);
     lightC.position.set(0, 12, -18);
     b.root.add(lightA, lightB, lightC);
 
@@ -187,15 +179,37 @@ export default {
       solderMat: materials.solder,
     });
 
-    // Helper: add a real-surface die/substrate deck with thin perimeter edge rails only (never covering the top!)
-    const addDieDeck = ({ x, z, topY, w, h, d, material, edgeMat = enigGoldMat, edgeH = 0.06, edgeT = 0.08 }) => {
+    // Helper: add a real-surface die/substrate deck with thin perimeter edge rails + front TSV bump rows
+    // (eliminates plain green vertical slab walls visible in finale_02_die_ascent!)
+    const riserBandGeos = [];
+    const riserBumpGeos = [];
+    const addDieDeck = ({ x, z, topY, w, h, d, material, edgeMat = enigGoldMat, edgeH = 0.08, edgeT = 0.10, isDie = false }) => {
       const res = b.addPlatform({ x, z, topY, w, h, d, material, trimMaterial: null });
       if (edgeMat) {
-        const frontEdge = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(w + 0.02, edgeH, edgeT)), edgeMat);
-        frontEdge.position.set(x, topY - edgeH * 0.5 + 0.004, z - d * 0.5 + edgeT * 0.5 - 0.01);
-        const backEdge = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(w + 0.02, edgeH, edgeT)), edgeMat);
-        backEdge.position.set(x, topY - edgeH * 0.5 + 0.004, z + d * 0.5 - edgeT * 0.5 + 0.01);
-        b.root.add(frontEdge, backEdge);
+        const frontEdge = new THREE.BoxGeometry(w + 0.04, edgeH, edgeT);
+        frontEdge.translate(x, topY - edgeH * 0.5 + 0.004, z - d * 0.5 + edgeT * 0.5 - 0.01);
+        const backEdge = new THREE.BoxGeometry(w + 0.04, edgeH, edgeT);
+        backEdge.translate(x, topY - edgeH * 0.5 + 0.004, z + d * 0.5 - edgeT * 0.5 + 0.01);
+        b.root.add(
+          new THREE.Mesh(b.trackGeo(frontEdge), edgeMat),
+          new THREE.Mesh(b.trackGeo(backEdge), edgeMat),
+        );
+      }
+      if (isDie) {
+        // Horizontal dark anodized wafer layer band + rows of exposed gold TSV micro-bumps on front riser
+        const band = new THREE.BoxGeometry(w + 0.06, 0.14, 0.08);
+        band.translate(x, topY - 0.42, z + d * 0.5 + 0.01);
+        riserBandGeos.push(band);
+        const band2 = new THREE.BoxGeometry(w + 0.06, 0.09, 0.08);
+        band2.translate(x, topY - 0.92, z + d * 0.5 + 0.01);
+        riserBandGeos.push(band2);
+        const cols = Math.floor((w - 1.0) / 0.58);
+        const startX = x - ((cols - 1) * 0.58) * 0.5;
+        for (let i = 0; i < cols; i++) {
+          const bump = new THREE.BoxGeometry(0.18, 0.08, 0.07);
+          bump.translate(startX + i * 0.58, topY - 0.66, z + d * 0.5 + 0.02);
+          riserBumpGeos.push(bump);
+        }
       }
       return res;
     };
@@ -209,19 +223,19 @@ export default {
     // 1b. I/O Controller Ring Step (mirror silicon, z = 27.6, topY = 1.25 -> single jump)
     addDieDeck({
       x: 0, z: 27.6, topY: 1.25, w: 8.8, h: 2.4, d: 4.6,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
 
     // 1c. L3 Cache Terrace (z = 19.6, topY = 2.45 -> single jump)
     addDieDeck({
       x: 0, z: 19.6, topY: 2.45, w: 8.6, h: 3.2, d: 6.2,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
 
     // 1d. L2 Cache Tier (z = 11.4, topY = 4.25 -> double jump +1.8 m)
     addDieDeck({
       x: 0, z: 11.4, topY: 4.25, w: 8.0, h: 4.2, d: 5.4,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
 
     // 1e. Core Clock Kinematic Lift (z = 4.0, y oscillates 3.9 <-> 7.8)
@@ -233,7 +247,7 @@ export default {
     // 1f. L1 Cache Terrace + Checkpoint 1 (z = -4.2, topY = 7.8)
     addDieDeck({
       x: 0, z: -4.2, topY: 7.8, w: 9.6, h: 3.2, d: 7.8,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
 
     // 1g. Gold Bond-Wire Bus Bridges (z = -13.8 -> -30.4)
@@ -253,8 +267,10 @@ export default {
     // 1h. Core Socket Crown (z = -42.0, topY = 11.4)
     addDieDeck({
       x: 0, z: -42.0, topY: 11.4, w: 12.0, h: 2.8, d: 12.4,
-      material: iridSiliconMat, edgeMat: enigGoldMat,
+      material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
+    b.addMergedGroup(riserBandGeos, chassisMat, { castShadow: false, receiveShadow: true });
+    b.addMergedGroup(riserBumpGeos, enigGoldMat, { castShadow: false, receiveShadow: true });
 
     // Subtle white-gold micro status LEDs at step edges (rare emissive cues)
     const stepLedGeos = [];
@@ -285,13 +301,24 @@ export default {
 
     moveToArena(c);
 
-    // === 2. FINALE REVEAL DIORAMA: PROCEDURAL RAINY NEON NIGHT STREET ===
-    const diorama = buildRainyNeonStreetDiorama(THREE, b, revealGroup, {
-      materials,
-      asphaltTex,
-      glyphTextures,
-      steamTex,
-    });
+    // === 2. FINALE REVEAL: WREN'S PHOTOGRAPH, RECONSTRUCTED BLOCK BY BLOCK (docs/NARRATIVE_BIBLE.md "Ending") ===
+    // A plain screen in black space; the image is built at reveal time (city lights only after a full token sweep).
+    const PHOTO_H = 20;
+    const PHOTO_W = PHOTO_H * (16 / 9);
+    const photoPos = new V(0, 3.2, -28);
+    const photoGeo = b.trackGeo(new THREE.PlaneGeometry(PHOTO_W, PHOTO_H));
+    const photoMat = b.trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+    const photoMesh = new THREE.Mesh(photoGeo, photoMat);
+    photoMesh.position.copy(photoPos);
+    const bezel = new THREE.Mesh(
+      b.trackGeo(new THREE.PlaneGeometry(PHOTO_W * 1.012, PHOTO_H * 1.02)),
+      b.trackMat(new THREE.MeshBasicMaterial({ color: 0x1a1d22, toneMapped: false })),
+    );
+    bezel.position.set(photoPos.x, photoPos.y, photoPos.z - 0.05);
+    revealGroup.add(bezel, photoMesh);
+    let photoTex = null;
+    let recon = null;
+    let finalPhoto = null;
 
     // Subtle rising heat-haze / dust particles over the mirror silicon die
     const motes = b.addFloatingMotes({
@@ -306,10 +333,28 @@ export default {
     let revealTime = 0;
     let revealSwapped = false;
     let revealResolver = null;
-    const REVEAL_DURATION = 7.4;
+    const REVEAL_DURATION = 8.8;
+    const RECON_START = 3.4; // s: blocks start resolving as the flood clears
+    const RECON_TIME = 3.0; // s to resolve every block
 
-    function reveal() {
-      if (revealActive) return Promise.resolve();
+    /**
+     * @param {{ fullSweep?: boolean, caption?: string }} [opts]
+     */
+    async function reveal(opts = {}) {
+      if (revealActive) return;
+      // The photograph is normally ready seconds after the zone loads; never wait more than 4 s for it.
+      await Promise.race([photo.ready, new Promise((r) => setTimeout(r, 4000))]);
+      if (photo.isReady) {
+        finalPhoto = photo.compose({ cityLights: Boolean(opts.fullSweep), caption: opts.caption || '' });
+        recon = photo.createReconstruction(finalPhoto);
+        photoTex = new THREE.CanvasTexture(recon.canvas);
+        photoTex.colorSpace = THREE.SRGBColorSpace;
+        photoTex.generateMipmaps = false;
+        photoTex.minFilter = THREE.LinearFilter;
+        localTextures.push(photoTex);
+        photoMat.map = photoTex;
+        photoMat.needsUpdate = true;
+      }
       revealActive = true;
       revealTime = 0;
       revealSwapped = false;
@@ -320,6 +365,15 @@ export default {
       });
     }
 
+    /** The finished photograph for the share card (JPEG data URL), or '' if it could not be built. */
+    function getRevealImage() {
+      try {
+        return finalPhoto ? finalPhoto.toDataURL('image/jpeg', 0.92) : '';
+      } catch {
+        return '';
+      }
+    }
+
     function update(dt, t) {
       if (!revealSwapped) {
         const liftY = 5.85 + Math.sin(t * 0.9) * 1.95;
@@ -328,8 +382,10 @@ export default {
         haloOuter.rotation.z = t * 0.45 * haloBoost;
         haloInner.rotation.z = -t * 0.85 * haloBoost;
         haloInner.rotation.x = Math.sin(t * 0.6) * 0.25;
-      } else {
-        diorama.updateDiorama(t);
+      } else if (recon && photoTex) {
+        const k = (revealTime - RECON_START) / RECON_TIME;
+        // Ease-in: a few blocks first, then the rest converge quickly
+        if (recon.progress(k <= 0 ? 0 : Math.min(1, k * k * (3 - 2 * k) * 1.02))) photoTex.needsUpdate = true;
       }
 
       motes.update(t);
@@ -356,33 +412,23 @@ export default {
           const flood = Math.max(0, (revealTime - 2.05) / 1.25);
           ctrl?.setWhiteFlood(flood * flood);
         } else {
-          // Phase 3: Swap behind peak flood to the Rainy Neon Street, hold ~3.2 s with slow push-in
+          // Phase 3: swap behind the peak flood to WREN's photograph in black space; blocks resolve, then hold.
           if (!revealSwapped) {
             revealSwapped = true;
             arenaGroup.visible = false;
             revealGroup.visible = true;
             if (backdrop?.root) backdrop.root.visible = false;
-            ctx.scene.background = new THREE.Color(0x02040a);
-            ctx.scene.fog = new THREE.FogExp2(0x030610, 0.0085);
-            ctx.scene.environmentIntensity = 0.12;
-            lights.dir.color.setHex(0x6daeff);
-            lights.dir.intensity = 0.85;
-            lights.hemi.intensity = 0.35;
-
-            lightA.color.setHex(0xffaa44);
-            lightA.intensity = 34;
-            lightA.distance = 36;
-            lightA.position.set(-4.2, 4.4, -2.0);
-
-            lightB.color.setHex(0x00e5ff);
-            lightB.intensity = 34;
-            lightB.distance = 40;
-            lightB.position.set(4.2, 5.0, -16.0);
-
-            lightC.color.setHex(0xff38b8);
-            lightC.intensity = 22;
-            lightC.distance = 42;
-            lightC.position.set(-3.8, 4.8, -28.0);
+            ctx.scene.background = new THREE.Color(0x000000);
+            ctx.scene.fog = null;
+            ctx.scene.environmentIntensity = 0.0;
+            lights.dir.intensity = 0.0;
+            lights.hemi.intensity = 0.0;
+            lightA.intensity = 0;
+            lightB.intensity = 0;
+            lightC.intensity = 0;
+            if (motes.mesh) motes.mesh.visible = false;
+            haloOuter.visible = false;
+            haloInner.visible = false;
           }
 
           const k2 = Math.min(1, (revealTime - 3.3) / (REVEAL_DURATION - 3.3));
@@ -390,15 +436,12 @@ export default {
           const floodDown = Math.max(0, 1 - (revealTime - 3.3) / 1.05);
 
           ctrl?.setWhiteFlood(floodDown * floodDown);
-          ctrl?.setBloom(0.55, 0.38);
-          ctrl?.setDoF(18.0, 140.0, 0.25);
+          ctrl?.setBloom(0.12, 0.85); // the photograph is the light; no glow on top of it
+          ctrl?.setDoF(18.0, 400.0, 0.0);
 
-          ctx.camera.position.set(
-            0.45 - easeOut * 0.45,
-            2.35 - easeOut * 0.35,
-            16.5 - easeOut * 8.0
-          );
-          ctx.camera.lookAt(0, 3.2, -28.0);
+          // Slow push-in from 22 m to 17.5 m in front of the screen
+          ctx.camera.position.set(photoPos.x, photoPos.y, photoPos.z + 22 - easeOut * 4.5);
+          ctx.camera.lookAt(photoPos.x, photoPos.y, photoPos.z);
         }
 
         if (p >= 1 && revealResolver) {
@@ -459,6 +502,7 @@ export default {
       heatRate: 1.5,
       update,
       reveal,
+      getRevealImage,
       dispose: () => {
         if (backdrop?.root) backdrop.root.visible = true;
         backdrop.dispose();

@@ -94,6 +94,28 @@ export function createVFX(ctx) {
     spawnParticles(pos, 10, pMatCopper, 4.5, 3.4, 0.3);
   }
 
+  function emitCooler(pos) {
+    spawnParticles(pos, 12, pMatCyan, 3.8, 2.6, 0.34);
+    const r = rings[rCursor];
+    rCursor = (rCursor + 1) % RING_POOL;
+    r.mesh.position.set(pos.x, pos.y - 0.35, pos.z);
+    r.mesh.scale.setScalar(0.35);
+    r.mesh.visible = true;
+    r.life = 0.28;
+    r.maxLife = 0.28;
+  }
+
+  function emitCheckpoint(pos) {
+    spawnParticles({ x: pos.x, y: pos.y - 0.25, z: pos.z }, 10, pMatGold, 3.4, 3.0, 0.36);
+    const r = rings[rCursor];
+    rCursor = (rCursor + 1) % RING_POOL;
+    r.mesh.position.set(pos.x, pos.y - 0.4, pos.z);
+    r.mesh.scale.setScalar(0.4);
+    r.mesh.visible = true;
+    r.life = 0.34;
+    r.maxLife = 0.34;
+  }
+
   function update(dt) {
     for (let i = 0; i < PARTICLE_POOL; i++) {
       const p = particles[i];
@@ -141,6 +163,8 @@ export function createVFX(ctx) {
     emitDash,
     emitToken,
     emitStomp,
+    emitCooler,
+    emitCheckpoint,
     update,
     dispose,
   };

@@ -1,3 +1,5 @@
+import { TUNING as T } from './tuning.js';
+
 /**
  * Thermal system: GPU temperature, cooling, thermal throttling (>=90°C), and shutdown (>=100°C).
  */
@@ -19,6 +21,12 @@ export function createHeatSystem(ctx) {
   let temp = START_TEMP;
   let peakTemp = START_TEMP;
   let throttleFrameCounter = 0;
+  /** Heat gained / removed by source since the last resetSources() (°C). Dev telemetry only. */
+  const sources = { passive: 0, sprint: 0, dash: 0, leak: 0, spike: 0, cooler: 0, discharge: 0 };
+
+  function resetSources() {
+    for (const k of Object.keys(sources)) sources[k] = 0;
+  }
 
   /**
    * Reset temperature for a level start or retry.
@@ -52,11 +60,14 @@ export function createHeatSystem(ctx) {
    * Add instantaneous heat delta (positive for spike, negative for cooling).
    * @param {number} deltaC
    * @param {boolean} [heatsinkUpgrade]
+   * @param {'spike'|'cooler'|'discharge'} [source] telemetry bucket
    */
-  function addHeat(deltaC, heatsinkUpgrade = false) {
+  function addHeat(deltaC, heatsinkUpgrade = false, source = deltaC < 0 ? 'cooler' : 'spike') {
     if (!Number.isFinite(deltaC)) return;
-    const scaled = deltaC > 0 && heatsinkUpgrade ? deltaC * 0.75 : deltaC;
+    const scaled = deltaC > 0 && heatsinkUpgrade ? deltaC * T.heat.heatsinkScale : deltaC;
+    const before = temp;
     temp = Math.max(35, Math.min(SHUTDOWN_TEMP, temp + scaled));
+    if (source in sources) sources[source] += temp - before;
     if (temp > peakTemp) peakTemp = temp;
     syncContext();
   }
@@ -69,12 +80,22 @@ export function createHeatSystem(ctx) {
    */
   function update(dt, baseRate, opts = {}) {
     if (!Number.isFinite(dt) || dt <= 0) return;
-    let rate = Number.isFinite(baseRate) ? baseRate : 1.0;
-    if (opts.sprinting) rate += 2.2;
-    if (opts.dashing) rate += 10.0;
-    if (Number.isFinite(opts.leakHeatRate) && opts.leakHeatRate > 0) rate += opts.leakHeatRate;
-    if (opts.heatsink) rate *= 0.75;
+    const k = opts.heatsink ? T.heat.heatsinkScale : 1;
+    const passive = (Number.isFinite(baseRate) ? baseRate : 1.0) * k;
+    const sprint = opts.sprinting ? T.heat.sprintRate * k : 0;
+    const dash = opts.dashing ? T.heat.dashRate * k : 0;
+    const leak = Number.isFinite(opts.leakHeatRate) && opts.leakHeatRate > 0 ? opts.leakHeatRate * k : 0;
+    const rate = passive + sprint + dash + leak;
 
+    const room = Math.max(0, SHUTDOWN_TEMP - temp);
+    const gain = Math.min(room, rate * dt);
+    if (rate > 0 && gain > 0) {
+      const f = gain / (rate * dt);
+      sources.passive += passive * dt * f;
+      sources.sprint += sprint * dt * f;
+      sources.dash += dash * dt * f;
+      sources.leak += leak * dt * f;
+    }
     temp = Math.min(SHUTDOWN_TEMP, Math.max(35, temp + rate * dt));
     if (temp > peakTemp) peakTemp = temp;
     syncContext();
@@ -120,6 +141,11 @@ export function createHeatSystem(ctx) {
     update,
     syncContext,
     getPresentationState,
+    resetSources,
+    /** @returns {Record<string, number>} copy of the per-source heat counters (°C) */
+    getSources() {
+      return { ...sources };
+    },
     get temp() {
       return temp;
     },
