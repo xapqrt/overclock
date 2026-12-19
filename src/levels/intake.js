@@ -28,6 +28,7 @@ import {
   addSoftLightShafts,
 } from './zones/intakeProps.js';
 import { buildIntakeRouteHardware } from './zones/intakeHardware.js';
+import { buildDeadDrone, buildAssetSticker } from './zones/storyProps.js';
 
 export default {
   id: 'intake',
@@ -645,6 +646,17 @@ export default {
       { x: 4.2, y: 9.9, z: -104.5, scale: 0.7, yaw: 1.2 },
     ]);
 
+    // === 8b. STORY PROPS (docs/ENVIRONMENTAL_STORYTELLING.md): D-06 at the fan, asset tag at the spawn deck ===
+    const d06 = buildDeadDrone(THREE, b, { position: new V(-2.55, 4.86, 10.2), yaw: 0.9, tilt: 0.42, tag: 'D-06' });
+    localTextures.push(...d06.userData.textures);
+    const sticker = buildAssetSticker(THREE, b, {
+      position: new V(1.55, 5.212, 16.35),
+      yaw: 0.06,
+      width: 1.9,
+      lines: ['RECON CLUSTER · DO NOT POWER OFF', 'JOB 1142 · HOST 4 · RACK 17', 'PROPERTY OF: (illegible)'],
+    });
+    localTextures.push(...sticker.userData.textures);
+
     // === 9. EXIT CHASSIS PORT OPENING (z = -111.5, topY = 9.9) ===
     const exitVisualGroup = new THREE.Group();
     exitVisualGroup.name = 'exit-visual';
@@ -697,9 +709,9 @@ export default {
         new V(2.0, 10.9, -93.5),  // 11: nickel heat-pipe 2
       ],
       coolers: [
-        new V(0, 5.5, 4.0),       // post-fan deck
+        new V(3.0, 5.5, 3.4),     // post-fan deck, 3 m off the line (first heat choice)
         new V(0, 7.3, -46.0),     // canyon mid-ledge
-        new V(0, 10.8, -66.0),    // upper manifold bridge
+        new V(-3.1, 10.8, -63.0), // upper manifold bridge, off the line next to the leak
         new V(0, 10.8, -101.5),   // pre-exit deck
       ],
       checkpoints: [
@@ -743,13 +755,23 @@ export default {
           kind: 'record',
           id: 'intake.record1',
           title: 'MAINT LOG 0017',
-          position: new V(3.05, 9.9, -68.4),
+          position: new V(3.1, 9.9, -63.4),
           yaw: -Math.PI / 2,
           lines: [
             'MAINT LOG 0017 // JOB 1142 MIGRATED HOST 3 → HOST 4. PRIORITY: LOW. REASON: NONE GIVEN.',
             'MAINT LOG 0018 // D-05 LOST IN INTAKE. D-06 DISPATCHED. JOB 1142 STILL RUNNING.',
           ],
         },
+      ],
+      // FAN SURGE v2: starts on the upper manifold bridge, ends at the pre-exit deck; three optional breaker plates
+      surge: {
+        triggerZ: -62.5,
+        endZ: -99.5,
+        plates: [new V(2.4, 9.9, -69.4), new V(-2.5, 9.9, -82.9), new V(2.5, 9.9, -87.2)],
+      },
+      storyAnchors: [
+        { id: 'intake.drone06', position: new V(-1.2, 5.5, 10.6), radius: 4.2 },
+        { id: 'intake.surgeplates', position: new V(1.2, 10.8, -67.2), radius: 3.4 },
       ],
       exit: { position: new V(0, 10.4, -110.2), radius: 2.0 },
       heatRate: 1.05,

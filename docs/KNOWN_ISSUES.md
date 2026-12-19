@@ -29,7 +29,7 @@ Status as of 2026-12-19, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 24 | ~~P0~~ fixed | First-frame / zone-entry shader-compile hitch (milestone 5) | `QUALITY_REPORT.md` | 5 |
 | 25 | P2 | Share card / BOM are big framed panels; menus not gamepad-navigable | `QUALITY_REPORT.md` | human |
 | 26 | ~~P1~~ fixed (milestone 1) | Releasing forward before an air dash carries it **further** (23.3 m vs 18.2 m held): air control bleeds dash speed only while a key is held | `tools/qa/measure-moves.mjs`, `MOVEMENT_DESIGN.md` | movement |
-| 27 | P1 | No zone has an alternate route; every cooler is on the main line, so coolers are not a choice | `THERMAL_SYSTEMS.md` | slice |
+| 27 | P1 → partly fixed (milestone 3) | INTAKE now has a launcher route and two off-line coolers; BOARD and FINALE are still single-route | `THERMAL_SYSTEMS.md` | slice |
 | 28 | P0 (if the new direction is approved) | Story script and finale diorama still tell the rainy-street story | `story.js`, `finale.js`; `NARRATIVE_BIBLE.md` | 05, 15 |
 | 29 | ~~P2~~ fixed (milestone 1) | Ground pound has no movement use outside stomping (rebound jump added) | `MOVEMENT_DESIGN.md` | movement |
 | 19 | info | WebGPU high path never observed by this audit (software WebGL2 only) | `AUDIT.md` | owner |

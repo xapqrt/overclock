@@ -193,6 +193,13 @@ export async function startGame(ctx) {
   }
 
   ctx.bus.on('narrator:blip', (d) => playCommsBlip(Boolean(d?.alert)));
+  // FAN SURGE breaker plates (src/game/events/intakeFanSurge.js)
+  ctx.bus.on('surge:breaker', (d) => {
+    sfx.playBreaker?.();
+    const tripped = 3 - (d?.left ?? 0);
+    hud.showEvent(d?.left ? `FAN BREAKER ${tripped}/3 · FAN STEPPED DOWN` : 'FAN BREAKER 3/3 · FAN STABLE');
+    telemetry.interaction(`intake.breaker${d?.index ?? 0}`, levelTime, heat.temp, heat.temp);
+  });
   // Pound → jump rebound (docs/MOVEMENT_DESIGN.md): a second ring and a stomp click make the bonus height readable.
   ctx.bus.on('pound:rebound', (p) => {
     if (p) vfx.emitPound(p);
@@ -781,6 +788,10 @@ export async function startGame(ctx) {
       /** Use an interactable by id regardless of range (QA). */
       interact(id) {
         return interactables?.debugUse(id) ?? false;
+      },
+      /** Active set piece state (FAN SURGE: phase, level, tripped plates). */
+      eventState() {
+        return eventDirector?.debugState?.() ?? null;
       },
       runReport() {
         return telemetry.report({ upgrades: { ...save.upgrades }, settings: { quality: settings.quality } });

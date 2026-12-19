@@ -639,6 +639,15 @@ function createAudioController() {
     playNoise(600, 4200, 'bandpass', 0.55, 0.16, 0.9, 0.02, 0.3, true);
   }
 
+  function playBreaker() {
+    // Heavy breaker throw: metallic clunk, relay chatter, the fan winding down a step
+    playClick(1500, 0.26, 0);
+    playTone(70, 42, 0.3, 'sine', 0.32, 0, 0.16, 0.002);
+    playNoise(900, 300, 'bandpass', 0.2, 0.14, 1.2, 0.01, 0.2);
+    playClick(3100, 0.1, 0.07);
+    playTone(420, 260, 0.6, 'sawtooth', 0.035, 0.08, 0.22, 0.05);
+  }
+
   function playCheckpoint() {
     // Precision hardware lock chime (fifth + octave shimmer)
     playClick(3800, 0.08, 0);
@@ -781,6 +790,7 @@ function createAudioController() {
     playDischarge: sampleOr('discharge', 'pickup', playDischarge, 0.02),
     playDischargeRefused: sampleOr('discharge-refused', 'ui', playDischargeRefused, 0),
     playLaunch: sampleOr('launch', 'verb', playLaunch, 0.03),
+    playBreaker: sampleOr('breaker', 'verb', playBreaker, 0.03),
     playCheckpoint: sampleOr('checkpoint', 'pickup', playCheckpoint, 0),
     playHurt: sampleOr('hurt', 'critical', playHurt, 0.03),
     playBitflip: sampleOr('bitflip', 'critical', playBitflip, 0.02),

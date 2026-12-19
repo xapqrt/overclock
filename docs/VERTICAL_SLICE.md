@@ -56,3 +56,18 @@ creates a choice and cannot softlock; (b) matches the brief's "must stabilize" w
 ## Playtest script (owner, 10 minutes per tester)
 Fresh profile (clear localStorage), say nothing but "play INTAKE". Note: first death place, whether they use the CAP BANK,
 read the record, pound the plates, and what they say about the dead drone. Paste `__overclock.runReport()` afterwards.
+
+## Build status (2026-12-19)
+| Beat | State | Evidence |
+|---|---|---|
+| 1 Spawn asset tag | Done: printed tag on the spawn deck | `docs/audit/slice/m3-spawn-asset-tag.jpg` |
+| 2 D-06 at the fan | Done: prop + proximity line (fired headless) | `m3-d06-at-fan.jpg` |
+| 3 Off-line coolers | Done: post-fan cooler at x 3.0; bridge cooler at x −3.1 beside the leak | `intake.js` coolers |
+| 5 CAP BANK launcher | Done (milestone 2) | `m2-capbank-prompt.jpg`, `launch-arc.mjs` |
+| 7 Record #1 | Done: moved to x 3.1, z −63.4 so it doesn't sit on breaker 1 | `m2-record-read.jpg` |
+| 8 FAN SURGE v2 | Done, option (a): starts at z ≤ −62.5, tailwind + crosswind gusts, dust, three pound plates step the fan down by thirds (all three end it), ends at the pre-exit deck | `m3-fan-surge-breaker.jpg`; headless: one real `C` pound tripped plate 1 (level 1 → 0.67) |
+| 9 Quiet stretch | Partly: surge fades at z −99.5; no dedicated audio silence yet | |
+| Aged paste / dust bunnies | Not done | |
+
+Needs a human: whether the crosswind (7.5 m/s² peak in the air, 55 % on the ground, 2.6 s period) is fair on the 1.7 m pipe
+bridges; whether players notice the plates without the narrator line.

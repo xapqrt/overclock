@@ -1,27 +1,25 @@
 /**
- * INTAKE set-piece: "FAN SURGE"
- * The intake fan ramps up: warning cue, ~6 s strong directional airflow gust pushing
- * cleanly along the route (without trapping or breaking physics), streaking dust motes,
- * cold backlight pulse, and subtle camera buffet.
+ * INTAKE set-piece: "FAN SURGE" v2 (docs/VERTICAL_SLICE.md beat 8, option (a)).
+ *
+ * When the drone reaches the upper manifold bridge, the intake fan behind it over-speeds. Airflow then pushes along the
+ * heat-pipe bridges (tailwind) and swings across them in gusts (crosswind), with dust showing the flow. Three breaker
+ * plates sit on the bridge and the manifold block: ground-pound one and the fan steps down a third; trip all three and
+ * the surge ends. The plates are optional: unpounded, the wind stays strong but crossable (faster, riskier).
+ *
+ * Level config (`level.surge`): { triggerZ, endZ, plates: Vector3[] }. Falls back to the v1 timing if absent.
+ * Emits: event:start / event:end (narrator, HUD), surge:breaker { index, left } (game.js plays sound + HUD line).
  */
 import { createLightRigSnapshot } from './lightRig.js';
 
 const EVENT_NAME = 'FAN SURGE';
 const WARN_DUR = 1.2;
-const GUST_DUR = 6.0;
 const FADE_DUR = 1.0;
-
-/**
- * Compute horizontal route progress (0..1) from spawn to exit.
- */
-function routeMetrics(THREE, level) {
-  const spawn = level.spawn || new THREE.Vector3(0, 0, 0);
-  const exit = level.exit?.position || new THREE.Vector3(0, 0, -100);
-  const dir = new THREE.Vector3(exit.x - spawn.x, 0, exit.z - spawn.z);
-  const length = Math.max(1, dir.length());
-  dir.divideScalar(length);
-  return { spawn, exit, dir, length };
-}
+const PLATE_RADIUS = 1.35; // m, pound landing distance that trips a plate
+const TAIL_MAX_GROUND = 10.4; // m/s along the route the tailwind tops up to (walk 8.8)
+const TAIL_MAX_AIR = 11.2;
+const TAIL_ACCEL = 16; // m/s² at full strength
+const CROSS_ACCEL = 7.5; // m/s² peak sideways gust at full strength
+const CROSS_PERIOD = 2.6; // s
 
 /**
  * @param {import('../../core/contracts.js').GameContext} ctx
@@ -29,28 +27,23 @@ function routeMetrics(THREE, level) {
  */
 export function createIntakeFanSurge(ctx, { player, level }) {
   const { THREE, scene, bus } = ctx;
-  const route = routeMetrics(THREE, level);
+  const cfg = level.surge || null;
+  const plates = cfg?.plates ?? [];
 
-  // Use fan-to-route horizontal direction when available; otherwise spawn -> exit.
-  const gustDir = route.dir.clone();
-  if (level.fanPosition) {
-    const firstCp = level.checkpoints?.[0];
-    const target = firstCp || route.exit;
-    const fDir = new THREE.Vector3(target.x - level.fanPosition.x, 0, target.z - level.fanPosition.z);
-    if (fDir.lengthSq() > 1) {
-      gustDir.copy(fDir.normalize());
-    }
-  }
+  // Airflow runs from the fan toward the exit along the route (−z in INTAKE)
+  const spawn = level.spawn || new THREE.Vector3(0, 0, 0);
+  const exit = level.exit?.position || new THREE.Vector3(0, 0, -100);
+  const gustDir = new THREE.Vector3(exit.x - spawn.x, 0, exit.z - spawn.z).normalize();
   const sideDir = new THREE.Vector3(-gustDir.z, 0, gustDir.x);
 
   const group = new THREE.Group();
   group.name = 'event-fan-surge';
   scene.add(group);
-
   const rig = createLightRigSnapshot(ctx, group);
+  const disposables = [];
 
-  // Lightweight streaming dust particles following the gust near the player
-  const STREAK_COUNT = 140;
+  // ---------------------------------------------------------------- dust streaks (airflow made visible)
+  const STREAK_COUNT = 160;
   const positions = new Float32Array(STREAK_COUNT * 3);
   const offsets = new Float32Array(STREAK_COUNT * 3);
   const speeds = new Float32Array(STREAK_COUNT);
@@ -70,14 +63,41 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
+  disposables.push(dustGeo, dustMat);
   const dustPoints = new THREE.Points(dustGeo, dustMat);
   dustPoints.frustumCulled = false;
   dustPoints.visible = false;
   group.add(dustPoints);
 
-  // Trigger slightly before reaching the first fan/checkpoint or after 13 s in the zone
-  const triggerProgress = 0.06;
-  const triggerTimeS = 13.0;
+  // ---------------------------------------------------------------- breaker plates
+  const plateBase = new THREE.MeshStandardMaterial({ color: 0x4a4f55, metalness: 0.85, roughness: 0.38 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.2, roughness: 0.6 });
+  const plateGeo = new THREE.BoxGeometry(1.5, 0.12, 1.5);
+  const stripeGeo = new THREE.BoxGeometry(1.52, 0.02, 0.16);
+  const ledGeo = new THREE.BoxGeometry(0.16, 0.06, 0.1);
+  disposables.push(plateBase, stripeMat, plateGeo, stripeGeo, ledGeo);
+  const plateState = plates.map((pos) => {
+    const g = new THREE.Group();
+    g.position.copy(pos);
+    const base = new THREE.Mesh(plateGeo, plateBase);
+    base.position.y = 0.06;
+    base.receiveShadow = true;
+    base.castShadow = true;
+    g.add(base);
+    for (const z of [-0.45, 0, 0.45]) {
+      const st = new THREE.Mesh(stripeGeo, stripeMat);
+      st.position.set(0, 0.125, z);
+      st.rotation.y = 0.785;
+      g.add(st);
+    }
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xff6a3a, emissiveIntensity: 0.4 });
+    disposables.push(ledMat);
+    const led = new THREE.Mesh(ledGeo, ledMat);
+    led.position.set(0.62, 0.15, 0.62);
+    g.add(led);
+    group.add(g);
+    return { pos, group: g, base, ledMat, tripped: false, sink: 0 };
+  });
 
   /** @type {'idle'|'warn'|'gust'|'fade'|'done'} */
   let phase = 'idle';
@@ -85,13 +105,14 @@ export function createIntakeFanSurge(ctx, { player, level }) {
   let phaseTime = 0;
   let buffetTimer = 0;
   let eventOpen = false;
+  let level01 = 1; // surge level: 1 = full, steps down by 1/3 per tripped plate
+  let levelSmooth = 1;
 
   function emitStart() {
     if (eventOpen) return;
     eventOpen = true;
-    bus.emit('event:start', { zone: 'intake', name: EVENT_NAME, duration: GUST_DUR });
+    bus.emit('event:start', { zone: 'intake', name: EVENT_NAME, duration: 0 });
   }
-
   function emitEnd() {
     if (!eventOpen) return;
     eventOpen = false;
@@ -106,64 +127,103 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     dustPoints.visible = true;
     dustMat.opacity = Math.min(0.62, strength * 0.58);
     const p = player.position;
-    const attr = dustGeo.getAttribute('position');
-    const arr = attr.array;
-
+    const arr = dustGeo.getAttribute('position').array;
+    const cross = Math.sin((elapsed * Math.PI * 2) / CROSS_PERIOD) * strength;
     for (let i = 0; i < STREAK_COUNT; i++) {
       const i3 = i * 3;
       offsets[i3 + 2] += speeds[i] * (0.4 + 0.6 * strength) * dt;
-      if (offsets[i3 + 2] > 14) {
+      offsets[i3] += cross * 9 * dt;
+      if (offsets[i3 + 2] > 14 || Math.abs(offsets[i3]) > 9) {
         offsets[i3 + 2] = -14 - Math.random() * 6;
         offsets[i3] = (Math.random() - 0.5) * 14;
         offsets[i3 + 1] = (Math.random() - 0.45) * 8;
       }
       const lateral = offsets[i3];
-      const vert = offsets[i3 + 1];
       const along = offsets[i3 + 2];
       arr[i3] = p.x + sideDir.x * lateral + gustDir.x * along;
-      arr[i3 + 1] = p.y + vert;
+      arr[i3 + 1] = p.y + offsets[i3 + 1];
       arr[i3 + 2] = p.z + sideDir.z * lateral + gustDir.z * along;
     }
-    attr.needsUpdate = true;
+    dustGeo.getAttribute('position').needsUpdate = true;
   }
 
-  function applyWindPush(dt, strength) {
+  function applyWind(dt, strength) {
     if (strength <= 0 || player.isDashing) return;
     const vel = player.velocity;
     const alongSpeed = vel.x * gustDir.x + vel.z * gustDir.z;
-    // Gentle tailwind cap: strong feel without throwing the player off control
-    const maxBoostSpeed = player.grounded ? 5.6 : 6.8;
-    const targetAccel = (player.grounded ? 14.0 : 18.5) * strength;
-    if (alongSpeed < maxBoostSpeed) {
-      const delta = Math.min(targetAccel * dt, maxBoostSpeed - alongSpeed);
+    const cap = player.grounded ? TAIL_MAX_GROUND : TAIL_MAX_AIR;
+    if (alongSpeed < cap) {
+      const delta = Math.min(TAIL_ACCEL * strength * dt, cap - alongSpeed);
       vel.x += gustDir.x * delta;
       vel.z += gustDir.z * delta;
     }
-    // Very slight cross-turbulence wobble so the airflow feels alive
-    const sway = Math.sin(elapsed * 4.7) * 1.4 * strength * dt;
-    vel.x += sideDir.x * sway;
-    vel.z += sideDir.z * sway;
+    // Crosswind gusts: the dangerous half of the surge on 1.7 m wide pipe bridges. Weaker on the ground (grip).
+    const gust = Math.sin((elapsed * Math.PI * 2) / CROSS_PERIOD) * CROSS_ACCEL * strength * (player.grounded ? 0.55 : 1) * dt;
+    vel.x += sideDir.x * gust;
+    vel.z += sideDir.z * gust;
+  }
+
+  function onPound(pos) {
+    if (phase === 'done' || !pos) return;
+    for (let i = 0; i < plateState.length; i++) {
+      const ps = plateState[i];
+      if (ps.tripped) continue;
+      const dx = pos.x - ps.pos.x;
+      const dz = pos.z - ps.pos.z;
+      if (dx * dx + dz * dz <= PLATE_RADIUS * PLATE_RADIUS && Math.abs(pos.y - ps.pos.y) < 1.8) {
+        ps.tripped = true;
+        ps.sink = 1;
+        ps.ledMat.emissive.setHex(0x38ff8a);
+        ps.ledMat.emissiveIntensity = 2.6;
+        const left = plateState.filter((p) => !p.tripped).length;
+        level01 = plateState.length ? left / plateState.length : 0;
+        player.triggerShake(0.07, 0.3);
+        bus.emit('surge:breaker', { index: i, left, active: phase === 'warn' || phase === 'gust' });
+        if (left === 0 && (phase === 'warn' || phase === 'gust')) {
+          phase = 'fade';
+          phaseTime = 0;
+        }
+        break;
+      }
+    }
+  }
+  const offPound = bus.on('pound', onPound);
+
+  function shouldTrigger() {
+    if (cfg && Number.isFinite(cfg.triggerZ)) return player.position.z <= cfg.triggerZ;
+    // v1 fallback: early in the zone
+    return elapsed >= 13;
+  }
+
+  function surgeOver() {
+    return cfg && Number.isFinite(cfg.endZ) && player.position.z <= cfg.endZ;
   }
 
   function update(dt) {
-    if (phase === 'done') return;
     elapsed += dt;
+    // Plate animation runs whatever the phase
+    for (const ps of plateState) {
+      if (ps.sink > 0) ps.sink = Math.max(0, ps.sink - dt * 3);
+      ps.base.position.y = 0.06 - (ps.tripped ? 0.05 : 0) - ps.sink * 0.04;
+      if (!ps.tripped) ps.ledMat.emissiveIntensity = phase === 'gust' || phase === 'warn' ? 1.4 + Math.sin(elapsed * 10) * 0.9 : 0.4;
+    }
+    if (phase === 'done') return;
 
     if (phase === 'idle') {
-      const p = player.position;
-      const proj = (p.x - route.spawn.x) * route.dir.x + (p.z - route.spawn.z) * route.dir.z;
-      const prog = proj / route.length;
-      if (prog >= triggerProgress || elapsed >= triggerTimeS) {
+      if (shouldTrigger()) {
         rig.capture();
-        phase = 'warn';
+        phase = level01 <= 0 ? 'done' : 'warn';
         phaseTime = 0;
-        emitStart();
-        player.triggerShake(0.03, 0.35);
+        if (phase === 'warn') {
+          emitStart();
+          player.triggerShake(0.035, 0.4);
+        }
       }
       return;
     }
 
     phaseTime += dt;
+    levelSmooth += (level01 - levelSmooth) * Math.min(1, dt * 3);
 
     if (phase === 'warn') {
       const k = Math.min(1, phaseTime / WARN_DUR);
@@ -182,24 +242,19 @@ export function createIntakeFanSurge(ctx, { player, level }) {
 
     if (phase === 'gust') {
       const rampIn = Math.min(1, phaseTime / 0.55);
-      const rampOut = Math.min(1, (GUST_DUR - phaseTime) / 0.65);
-      const strength = Math.max(0, Math.min(rampIn, rampOut));
-
-      applyWindPush(dt, strength);
+      // Never weaker than 35 % until it ends, so a stepped-down surge still reads as a surge
+      const strength = rampIn * (0.35 + 0.65 * levelSmooth);
+      applyWind(dt, strength);
       updateDust(dt, strength);
-
-      // Subtle cool chassis wash & light shaft haze during peak airflow
       const wobble = 0.06 * Math.sin(phaseTime * 9.3);
       rig.applyLights(1 + (0.18 + wobble) * strength, { tintHex: 0xc2ecff, tintAmount: 0.2 * strength });
       rig.applyFog({ tintHex: 0x1c3147, tintAmount: 0.22 * strength, densityMult: 1 + 0.32 * strength });
-
       buffetTimer -= dt;
       if (buffetTimer <= 0) {
         buffetTimer = 0.22;
         player.triggerShake(0.028 * strength, 0.24);
       }
-
-      if (phaseTime >= GUST_DUR) {
+      if (surgeOver() || (!cfg && phaseTime >= 6)) {
         phase = 'fade';
         phaseTime = 0;
       }
@@ -229,15 +284,29 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     elapsed = 0;
     phaseTime = 0;
     buffetTimer = 0;
+    level01 = 1;
+    levelSmooth = 1;
+    for (const ps of plateState) {
+      ps.tripped = false;
+      ps.sink = 0;
+      ps.ledMat.emissive.setHex(0xff6a3a);
+      ps.ledMat.emissiveIntensity = 0.4;
+    }
   }
 
   function dispose() {
     reset();
+    offPound?.();
     rig.clear();
     scene.remove(group);
-    dustGeo.dispose();
-    dustMat.dispose();
+    for (const d of disposables) d.dispose();
   }
 
-  return { update, reset, dispose };
+  return {
+    update,
+    reset,
+    dispose,
+    /** QA */
+    debugState: () => ({ phase, level: level01, tripped: plateState.filter((p) => p.tripped).length }),
+  };
 }
