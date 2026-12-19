@@ -329,6 +329,7 @@ export function createPlayerController(ctx, input, sfx) {
     let hitstop = 0;
     let dashStarted = false;
     let landedDust = false;
+    let landSpeed = 0;
     let poundLanded = false;
 
     input.tickBuffers(safeDt);
@@ -666,6 +667,7 @@ export function createPlayerController(ctx, input, sfx) {
           // Camera dip proportional to fall speed (max 6 cm = 0.06 m)
           landDip = -Math.min(T.camera.landDipMax, Math.abs(prevVelY) * T.camera.landDipPerSpeed);
           landedDust = true;
+          landSpeed = Math.abs(prevVelY);
         }
       }
       coyoteTimer = T.jump.coyoteTime;
@@ -682,6 +684,7 @@ export function createPlayerController(ctx, input, sfx) {
       hitstop,
       dashStarted,
       landedDust,
+      landSpeed,
       poundLanded,
     };
   }

@@ -32,3 +32,39 @@ Voice priority (max simultaneous): critical cues (shutdown, damage, throttle ons
 - Settings has Master, Music, SFX, Ambience, UI sliders (0–100 %), saved.
 - Pause: music low-passed to 800 Hz and −6 dB within 150 ms; resume restores.
 - A tester can hear the throttle warning with music at 100 % (human check).
+
+
+---
+
+## Milestone 4 results (2026-12-19)
+
+| Requirement | Implementation | File |
+|---|---|---|
+| Hierarchy / buses | master, music (→ pause low-pass → duck), sfx (saturation), **ambience** (fan + whine moved off the sfx bus), spatial (at ambience volume), **ui** | `src/audio/sfx.js` |
+| Independent volumes | Settings: MASTER, MUSIC, EFFECTS, AMBIENCE, INTERFACE (0–100 % in 10 % steps), saved in `localStorage.overclock_audio_v1`. Defaults music 80 %, ambience 90 %, interface 80 % so feedback sits above the bed | `sfx.js`, `screens.js` |
+| Ducking | music −4 dB for 1.6 s under each narrator line (2.4 s for alerts), −3 dB while throttled, −6 dB on pause; sources stack in dB | `sfx.js` `duck()` |
+| Pause / resume | music low-passed to 800 Hz and ducked, ambience to 30 %, restored on resume / title (time constant 50 ms) | `sfx.setPaused` |
+| Voice priority | per-category caps: verb 6, pickup 4, critical 4, ui 3, footstep 2; a new voice is dropped when its category is full, so spam can't starve alarms | `sfx.js` `voice()` |
+| Anti-fatigue | ±2–6 % pitch variation per one-shot (token keeps its own ±6 %); sample variants never repeat back-to-back | `sfx.js`, `samples.js` |
+| Surface sounds | footstep + landing character per zone surface: brushed aluminium (intake), solder-mask PCB (board), silicon (finale). Per-collider surface tags don't exist yet | `sfx.js` `SURFACE`, `game.js` |
+| New sounds | landing thump scaled by fall speed, gait contact ticks every 1.6 m, UI move/confirm ticks, comms ping on the UI bus | |
+| Asset pipeline | optional files per id via `public/assets/audio/manifest.json`; synth fallback per id | `src/audio/samples.js` |
+| Manifest | every sound with purpose, length, loop, priority, status | `docs/AUDIO_ASSETS.md` |
+
+### Verified (in WebKit, AudioContext running; heard by nobody)
+- 20 `playJump()` calls in one frame → 6 live verb voices; 10 `playHurt()` → 4 live critical voices.
+- Pause → ducks `{narrator: -4, pause: -6}`, music duck gain 0.316, low-pass 800 Hz; resume → 20 kHz.
+- Throttle at 95 °C → `{throttle: -3}` duck (gain 0.562).
+- Settings list shows the five volume rows; MUSIC 80 % → two clicks → 100 %; pause settings opens (14 rows).
+- No console errors.
+
+### Needs a human (with headphones)
+1. Overall balance: is the throttle alarm audible over music at 100 %?
+2. Footstep ticks: helpful speed cue or noise? (`stepDistance` 1.6 m in `game.js`; set very high to disable.)
+3. Landing thump weight at small vs large falls.
+4. Pause low-pass: pleasant or muffled-annoying?
+5. The master compressor (threshold −6 dB, ratio 20:1, 3 ms attack) is effectively a limiter; listen for pumping when many sounds play.
+
+### Bug found and fixed in this milestone
+The game-feel commit (610fa4d) moved the settings list into the title-menu closure, so **pause → SETTINGS threw a
+ReferenceError**. The shared list is now built at module scope; pause settings verified opening.

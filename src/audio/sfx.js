@@ -1,10 +1,18 @@
 /**
- * WebAudio synthesized sound effects and dynamic GPU fan/coil-whine ambience.
- * Zero external audio assets; initializes lazily on first user gesture.
+ * WebAudio sound effects, dynamic GPU fan/coil-whine ambience and the game's mixer.
+ * Initializes lazily on first user gesture. Synthesized by default; any sound listed in
+ * public/assets/audio/manifest.json is played from its file instead (src/audio/samples.js).
  *
- * Signal chain:
- *   SFX / ambience -> sfxBus -> subtle saturation (WaveShaper) ─┐
- *                  └-> reverbSend -> HPF -> Convolver (IR) ─────┼-> DynamicsCompressor -> master -> destination
+ * Mixer (docs/AUDIO_DIRECTION.md, docs/AUDIO_ASSETS.md):
+ *   verbs / pickups / critical  -> sfxBus -> soft saturation ─────────────────┐
+ *   fan, whine                  -> ambienceBus ──────────────────────────────┤
+ *   spatial emitters (fan, coil, bugs, packets) -> spatialBus (ambience vol) ┤
+ *   music.js                    -> musicBus -> musicLP (pause) -> musicDuck ─┼-> compressor -> master -> out
+ *   UI, comms blip              -> uiBus ────────────────────────────────────┤
+ *   any voice                   -> reverbSend -> HPF -> chassis IR ──────────┘
+ * Volumes (master/music/sfx/ambience/ui, 0..1) persist in localStorage `overclock_audio_v1`.
+ * Music ducks under narrator lines (-4 dB), throttle (-3 dB) and pause (-6 dB + 800 Hz low-pass).
+ * One-shots are voice-limited per category (oldest wins, new voice dropped) and pitch-varied ±3 %.
  *
  * Backward compatible with existing gameplay calls, plus additive getters
  * (getContext, getMusicDestination, getSpatialDestination) for music.js / spatial.js.
@@ -20,6 +28,26 @@ import {
 } from './dsp.js';
 
 const MUTE_KEY = 'overclock_muted_v1';
+const VOL_KEY = 'overclock_audio_v1';
+
+/** @typedef {{ master: number, music: number, sfx: number, ambience: number, ui: number }} Volumes */
+export const DEFAULT_VOLUMES = { master: 1, music: 0.8, sfx: 1, ambience: 0.9, ui: 0.8 };
+
+/** @returns {Volumes} */
+export function loadVolumes() {
+  const v = { ...DEFAULT_VOLUMES };
+  try {
+    const p = JSON.parse(localStorage.getItem(VOL_KEY) || 'null');
+    for (const k of Object.keys(v)) if (typeof p?.[k] === 'number') v[k] = Math.max(0, Math.min(1, p[k]));
+  } catch {
+    /* defaults */
+  }
+  return v;
+}
+
+// voice limits per category (simultaneous one-shots) — critical cues are never starved by spam
+const VOICE_LIMIT = { verb: 6, pickup: 4, critical: 4, ui: 3, step: 2 };
+const VOICE_LEN = { verb: 0.35, pickup: 0.45, critical: 0.6, ui: 0.2, step: 0.12 };
 
 /**
  * Create the audio controller.
@@ -48,6 +76,26 @@ function createAudioController() {
   let saturator = null;
   /** @type {ConvolverNode | null} */
   let convolver = null;
+  /** @type {GainNode | null} */
+  let ambienceBus = null;
+  /** @type {GainNode | null} */
+  let uiBus = null;
+  /** @type {GainNode | null} */
+  let musicDuck = null;
+  /** @type {BiquadFilterNode | null} */
+  let musicLP = null;
+  /** @type {AudioNode | null} where playTone/playNoise route (switched per category) */
+  let voiceDest = null;
+  /** pitch multiplier for the one-shot being built (variation) */
+  let voiceJitter = 1;
+  let vol = loadVolumes();
+  /** @type {Record<string, number>} active music duck amounts in dB, by source */
+  const ducks = {};
+  let paused = false;
+  /** @type {Record<string, number[]>} end times of live one-shots per category */
+  const liveVoices = { verb: [], pickup: [], critical: [], ui: [], step: [] };
+  /** @type {null | { has: (id: string) => boolean, play: (id: string, dest: AudioNode, opts?: any) => boolean }} */
+  let samples = null;
 
   // Ambience nodes
   /** @type {GainNode | null} */
@@ -97,7 +145,7 @@ function createAudioController() {
 
     // Master output gain (handles mute cleanly with short ramp)
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.50;
+    master.gain.value = muted ? 0 : 0.50 * vol.master;
 
     // Master bus compressor for transient glue and peak safety
     compressor = ctx.createDynamicsCompressor();
@@ -133,9 +181,21 @@ function createAudioController() {
 
     // Dedicated additive buses for music.js and spatial.js (share master mute + compressor)
     musicBus = ctx.createGain();
-    musicBus.gain.value = 0.50;
+    musicBus.gain.value = 0.50 * vol.music;
+    musicLP = ctx.createBiquadFilter();
+    musicLP.type = 'lowpass';
+    musicLP.frequency.value = 20000;
+    musicLP.Q.value = 0.5;
+    musicDuck = ctx.createGain();
+    musicDuck.gain.value = 1;
     spatialBus = ctx.createGain();
-    spatialBus.gain.value = 0.78;
+    spatialBus.gain.value = 0.78 * vol.ambience;
+    ambienceBus = ctx.createGain();
+    ambienceBus.gain.value = vol.ambience;
+    uiBus = ctx.createGain();
+    uiBus.gain.value = 0.9 * vol.ui;
+    sfxBus.gain.value = 0.85 * vol.sfx;
+    voiceDest = sfxBus;
     const spatialVerb = ctx.createGain();
     spatialVerb.gain.value = 0.18;
 
@@ -147,7 +207,11 @@ function createAudioController() {
     convolver.connect(revWet);
     revWet.connect(compressor);
 
-    musicBus.connect(compressor);
+    musicBus.connect(musicLP);
+    musicLP.connect(musicDuck);
+    musicDuck.connect(compressor);
+    ambienceBus.connect(compressor);
+    uiBus.connect(compressor);
     spatialBus.connect(compressor);
     spatialBus.connect(spatialVerb);
     spatialVerb.connect(revHP);
@@ -161,7 +225,113 @@ function createAudioController() {
     brownNoise = createNoiseBuffer(ctx, 2.0, 'brown', 9907);
 
     startFanAmbience();
+    import('./samples.js')
+      .then((m) => m.loadSamples(ctx))
+      .then((lib) => {
+        samples = lib;
+      })
+      .catch(() => {});
     return true;
+  }
+
+  // ---------------- mixer ----------------
+  function ramp(param, value, tc = 0.05) {
+    if (!ctx || !param) return;
+    param.setTargetAtTime(value, ctx.currentTime, tc);
+  }
+
+  function applyVolumes() {
+    if (!ctx) return;
+    ramp(master?.gain, muted ? 0 : 0.5 * vol.master, 0.03);
+    ramp(musicBus?.gain, 0.5 * vol.music);
+    ramp(sfxBus?.gain, 0.85 * vol.sfx);
+    ramp(ambienceBus?.gain, vol.ambience * (paused ? 0.3 : 1));
+    ramp(spatialBus?.gain, 0.78 * vol.ambience * (paused ? 0.3 : 1));
+    ramp(uiBus?.gain, 0.9 * vol.ui);
+  }
+
+  /** @param {Partial<Volumes>} next */
+  function setVolumes(next) {
+    for (const k of Object.keys(vol)) if (typeof next?.[k] === 'number') vol[k] = Math.max(0, Math.min(1, next[k]));
+    try {
+      localStorage.setItem(VOL_KEY, JSON.stringify(vol));
+    } catch {
+      /* ignore */
+    }
+    applyVolumes();
+  }
+
+  function getVolumes() {
+    return { ...vol };
+  }
+
+  function applyDucks() {
+    if (!ctx || !musicDuck) return;
+    let db = 0;
+    for (const v of Object.values(ducks)) db += v;
+    ramp(musicDuck.gain, Math.pow(10, Math.max(-24, db) / 20), 0.08);
+  }
+
+  /**
+   * Duck the music bus by `db` (negative) for the named source; `holdSec` > 0 releases it automatically.
+   * @param {string} key @param {number} db @param {number} [holdSec]
+   */
+  function duck(key, db, holdSec = 0) {
+    ducks[key] = db;
+    applyDucks();
+    if (holdSec > 0) {
+      clearTimeout(duck['_t_' + key]);
+      duck['_t_' + key] = setTimeout(() => unduck(key), holdSec * 1000);
+    }
+  }
+
+  function unduck(key) {
+    if (!(key in ducks)) return;
+    delete ducks[key];
+    applyDucks();
+  }
+
+  /** Pause: music low-passed to 800 Hz and ducked 6 dB, ambience to 30 %; resume restores (150 ms). */
+  function setPaused(on) {
+    paused = Boolean(on);
+    if (!ctx) return;
+    ramp(musicLP?.frequency, paused ? 800 : 20000, 0.05);
+    if (paused) duck('pause', -6);
+    else unduck('pause');
+    applyVolumes();
+  }
+
+  /** Run `fn` as one voice of `cat` (dropped when the category is full) with ±`vary` pitch variation. */
+  function voice(cat, fn, vary = 0.03, dest = null) {
+    return (...args) => {
+      if (!ensureContext() || !ctx || muted) return;
+      const now = ctx.currentTime;
+      const list = liveVoices[cat];
+      for (let i = list.length - 1; i >= 0; i--) if (list[i] <= now) list.splice(i, 1);
+      if (list.length >= VOICE_LIMIT[cat]) return;
+      list.push(now + VOICE_LEN[cat]);
+      const prevDest = voiceDest;
+      voiceDest = dest || sfxBus;
+      voiceJitter = 1 + (Math.random() * 2 - 1) * vary;
+      try {
+        fn(...args);
+      } finally {
+        voiceJitter = 1;
+        voiceDest = prevDest;
+      }
+    };
+  }
+
+  /** Sample override: if a file for `id` is loaded, play it and skip the synthesized version. */
+  function sampleOr(id, cat, synth, vary = 0.03, dest = null) {
+    const synthVoice = voice(cat, synth, vary, dest);
+    return (...args) => {
+      if (samples?.has(id) && ensureContext() && ctx && !muted) {
+        const d = dest || sfxBus;
+        if (d && samples.play(id, d, { detune: (Math.random() * 2 - 1) * vary * 1200 })) return;
+      }
+      synthVoice(...args);
+    };
   }
 
   function startFanAmbience() {
@@ -226,12 +396,12 @@ function createAudioController() {
     oscGain.connect(fanGain);
     fanSubOsc.connect(subGain);
     subGain.connect(fanGain);
-    fanGain.connect(sfxBus);
+    fanGain.connect(ambienceBus || sfxBus);
 
     whineOsc.connect(whineGain);
     whineOsc2.connect(whine2Gain);
     whine2Gain.connect(whineGain);
-    whineGain.connect(sfxBus);
+    whineGain.connect(ambienceBus || sfxBus);
 
     airSrc.start();
     rumbleSrc.start();
@@ -256,7 +426,7 @@ function createAudioController() {
       // ignore storage failure
     }
     if (master && ctx) {
-      master.gain.setTargetAtTime(muted ? 0 : 0.50, ctx.currentTime, 0.03);
+      master.gain.setTargetAtTime(muted ? 0 : 0.50 * vol.master, ctx.currentTime, 0.03);
     }
   }
 
@@ -273,6 +443,9 @@ function createAudioController() {
   function updateAmbience(tempC, dt, active) {
     const throttled = tempC >= 90;
     pitchScale = throttled ? 0.78 : 1.0;
+    if (throttled && active) {
+      if (!('throttle' in ducks)) duck('throttle', -3);
+    } else if ('throttle' in ducks) unduck('throttle');
 
     if (!ctx || !fanGain || !fanFilter || !fanOsc || !fanSubOsc || !whineOsc || !whineOsc2 || !whineGain) {
       return;
@@ -305,8 +478,9 @@ function createAudioController() {
   }
 
   function routeVoice(node, wet = 0) {
-    if (!sfxBus) return;
-    node.connect(sfxBus);
+    const dest = voiceDest || sfxBus;
+    if (!dest) return;
+    node.connect(dest);
     if (wet > 0 && reverbSend && ctx) {
       const send = ctx.createGain();
       send.gain.value = wet;
@@ -330,8 +504,9 @@ function createAudioController() {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(20, freqStart * pitchScale), t);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd * pitchScale), t + duration);
+    const ps = pitchScale * voiceJitter;
+    osc.frequency.setValueAtTime(Math.max(20, freqStart * ps), t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd * ps), t + duration);
 
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(gainPeak, t + attack);
@@ -362,8 +537,9 @@ function createAudioController() {
 
     const filter = ctx.createBiquadFilter();
     filter.type = filterType;
-    filter.frequency.setValueAtTime(Math.max(40, freqStart * pitchScale), t);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd * pitchScale), t + duration);
+    const ps = pitchScale * voiceJitter;
+    filter.frequency.setValueAtTime(Math.max(40, freqStart * ps), t);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd * ps), t + duration);
     filter.Q.value = q;
 
     const g = ctx.createGain();
@@ -482,6 +658,52 @@ function createAudioController() {
     playTone(f * 1.5, f * 1.5, 0.055, 'sine', g * 0.35, 0.012, 0.14, 0.003);
   }
 
+  // ---------------- footsteps, landings, UI (new in the audio milestone) ----------------
+  // Surface character per zone: brushed aluminium (intake), solder-mask PCB (board), silicon/gold (finale).
+  const SURFACE = {
+    alu: { tick: 3400, body: 180, q: 3.0, ring: 0.06 },
+    pcb: { tick: 2200, body: 120, q: 1.6, ring: 0.0 },
+    silicon: { tick: 4600, body: 210, q: 4.2, ring: 0.09 },
+  };
+
+  /** One drone foot contact. @param {'alu'|'pcb'|'silicon'} surface @param {number} speedNorm 0..1 */
+  function playFootstep(surface = 'pcb', speedNorm = 1) {
+    const sp = SURFACE[surface] || SURFACE.pcb;
+    const g = 0.035 + 0.035 * Math.max(0, Math.min(1, speedNorm));
+    playNoise(sp.tick, sp.tick * 0.7, 'bandpass', 0.022, g, sp.q, 0, 0.05);
+    playTone(sp.body, sp.body * 0.6, 0.045, 'sine', g * 0.9, 0, 0.02, 0.002);
+    if (sp.ring > 0) playTone(sp.tick * 1.9, sp.tick * 1.88, 0.09, 'sine', g * sp.ring * 4, 0.004, 0.12, 0.002);
+  }
+
+  /** Landing thump scaled by impact speed (m/s, positive). */
+  function playLand(impact = 8, surface = 'pcb') {
+    const k = Math.max(0, Math.min(1, (impact - 3.5) / 20));
+    const sp = SURFACE[surface] || SURFACE.pcb;
+    playNoise(900, 160, 'lowpass', 0.09 + k * 0.08, 0.1 + k * 0.18, 0.9, 0, 0.14, true);
+    playTone(sp.body * 0.8, 40, 0.1 + k * 0.08, 'sine', 0.12 + k * 0.2, 0, 0.1, 0.002);
+    playNoise(sp.tick, sp.tick * 0.5, 'bandpass', 0.03, 0.05 + k * 0.06, sp.q, 0.004, 0.08);
+  }
+
+  /** Menu cursor move / confirm / back: quiet relay clicks (datasheet UI: synthesis is the intended voice). */
+  function playUi(kind = 'move') {
+    if (kind === 'confirm') {
+      playClick(3100, 0.06, 0);
+      playTone(660, 990, 0.06, 'triangle', 0.045, 0.012, 0.04, 0.002);
+    } else if (kind === 'back') {
+      playClick(2200, 0.05, 0);
+      playTone(520, 390, 0.06, 'triangle', 0.035, 0.01, 0.04, 0.002);
+    } else {
+      playClick(4200, 0.035, 0);
+    }
+  }
+
+  /** AGENT/7B comms ping (was inline in game.js); also ducks the music under the line. */
+  function playComms(alert = false) {
+    const f = alert ? 520 : 880;
+    playTone(f, alert ? 390 : 1120, 0.11, alert ? 'sawtooth' : 'triangle', alert ? 0.032 : 0.022, 0, 0.06, 0.01);
+    duck('narrator', -4, alert ? 2.4 : 1.6);
+  }
+
   /** @returns {AudioContext | null} */
   function getContext() {
     ensureContext();
@@ -523,18 +745,45 @@ function createAudioController() {
     setMuted,
     isMuted,
     updateAmbience,
-    playJump,
-    playDoubleJump,
-    playWallJump,
-    playDash,
-    playPound,
-    playToken,
-    playCooler,
-    playCheckpoint,
-    playHurt,
-    playBitflip,
-    playStomp,
-    playAlarmBeep,
+    // one-shots: voice-limited per category, pitch-varied, replaceable by a sample with the same id
+    playJump: sampleOr('jump', 'verb', playJump, 0.03),
+    playDoubleJump: sampleOr('double-jump', 'verb', playDoubleJump, 0.03),
+    playWallJump: sampleOr('wall-jump', 'verb', playWallJump, 0.03),
+    playDash: sampleOr('dash', 'verb', playDash, 0.025),
+    playPound: sampleOr('pound', 'verb', playPound, 0.02),
+    playStomp: sampleOr('stomp', 'verb', playStomp, 0.04),
+    playLand: sampleOr('land', 'verb', playLand, 0.04),
+    playFootstep: sampleOr('footstep', 'step', playFootstep, 0.06),
+    playToken: sampleOr('token', 'pickup', playToken, 0), // token already varies ±6 % itself
+    playCooler: sampleOr('cooler', 'pickup', playCooler, 0.02),
+    playCheckpoint: sampleOr('checkpoint', 'pickup', playCheckpoint, 0),
+    playHurt: sampleOr('hurt', 'critical', playHurt, 0.03),
+    playBitflip: sampleOr('bitflip', 'critical', playBitflip, 0.02),
+    playAlarmBeep: voice('critical', playAlarmBeep, 0),
+    playUi: (kind) => voice('ui', playUi, 0.02, uiBus)(kind),
+    playComms: (alert) => voice('ui', playComms, 0, uiBus)(alert),
+    /** QA snapshot: context state, volumes, active ducks, live voices per category, music duck/LPF targets. */
+    debugState() {
+      const now = ctx?.currentTime ?? 0;
+      const live = {};
+      for (const [k, list] of Object.entries(liveVoices)) live[k] = list.filter((t) => t > now).length;
+      return {
+        context: ctx?.state ?? 'none',
+        volumes: { ...vol },
+        ducks: { ...ducks },
+        paused,
+        live,
+        musicDuck: musicDuck ? +musicDuck.gain.value.toFixed(3) : null,
+        musicLP: musicLP ? Math.round(musicLP.frequency.value) : null,
+        samples: samples?.ids ?? [],
+      };
+    },
+    // mixer
+    setVolumes,
+    getVolumes,
+    setPaused,
+    duck,
+    unduck,
     getContext,
     getMusicDestination,
     getSpatialDestination,

@@ -98,6 +98,50 @@ export function createScreens(uiRoot) {
     keyCleanup = () => window.removeEventListener('keydown', onKeyDown);
   }
 
+  /** Set by game.js so the settings list can show the mixer: { getVolumes(), setVolumes(partial), playUi?(kind) }. */
+  let audioApi = null;
+  function setAudioApi(api) {
+    audioApi = api;
+  }
+
+  /** One settings list for the title and pause menus (←/→ or click steps a value). */
+  function buildSettingsRows({ settings, muted, onToggleMute, onResetSave, includeReset }) {
+    const shakeLevels = [0, 0.5, 1];
+    const shakeName = () => (!settings.screenShake ? 'OFF' : (settings.shakeIntensity ?? 1) < 0.75 ? 'LOW' : 'FULL');
+    const volRow = (key, label) => ({
+      key: `vol-${key}`,
+      label,
+      val: () => `${Math.round((audioApi?.getVolumes?.()[key] ?? 1) * 100)}%`,
+      step: (d) => {
+        const v = audioApi?.getVolumes?.()[key] ?? 1;
+        let n = Math.round((v + (d < 0 ? -0.1 : 0.1)) * 10) / 10;
+        if (n > 1.001) n = 0; // clicking past 100 % wraps to 0 (mouse users step one way)
+        if (n < 0) n = 1;
+        audioApi?.setVolumes?.({ [key]: n });
+      },
+    });
+    const rows = [
+      { key: 'sens', label: 'MOUSE SENSITIVITY', val: () => settings.sensitivity.toFixed(1), step: (d) => { settings.sensitivity = Math.round(Math.max(0.3, Math.min(2.5, settings.sensitivity + d * 0.1)) * 10) / 10; } },
+      { key: 'invertY', label: 'INVERT Y', val: () => (settings.invertY ? 'ON' : 'OFF'), step: () => { settings.invertY = !settings.invertY; } },
+      { key: 'fov', label: 'FOV', val: () => `${settings.fov}°`, step: (d) => { settings.fov = Math.max(70, Math.min(100, settings.fov + d * 5)); } },
+      { key: 'quality', label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: () => { settings.quality = settings.quality === 'high' ? 'low' : 'high'; } },
+      { key: 'shake', label: 'SCREEN SHAKE', val: shakeName, step: (d) => {
+        const cur = !settings.screenShake ? 0 : (settings.shakeIntensity ?? 1) < 0.75 ? 1 : 2;
+        const next = (cur + (d < 0 ? 2 : 1)) % 3;
+        settings.screenShake = next > 0;
+        settings.shakeIntensity = shakeLevels[next] || 0.5;
+      } },
+      { key: 'bob', label: 'CAMERA BOB', val: () => (settings.cameraBob === false ? 'OFF' : 'ON'), step: () => { settings.cameraBob = settings.cameraBob === false; } },
+      { key: 'flash', label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
+      { key: 'audio', label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
+    ];
+    if (audioApi) {
+      rows.push(volRow('master', 'MASTER VOLUME'), volRow('music', 'MUSIC'), volRow('sfx', 'EFFECTS'), volRow('ambience', 'AMBIENCE'), volRow('ui', 'INTERFACE'));
+    }
+    if (includeReset) rows.push({ key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave?.(); } });
+    return rows;
+  }
+
   function showTitle({ levels, save, settings, muted, onStartRun, onStartLevel, onUpdateSettings, onToggleMute, onResetSave }) {
     function renderMain() {
       overlay.innerHTML = `
@@ -158,31 +202,8 @@ export function createScreens(uiRoot) {
       bindListNavigation(items, { onBack: backFn });
     }
 
-    /** One settings list for the title and pause menus (keyboard ←/→ or click steps a value). */
-    function settingsRows(includeReset) {
-      const shakeLevels = [0, 0.5, 1];
-      const shakeName = () => (!settings.screenShake ? 'OFF' : (settings.shakeIntensity ?? 1) < 0.75 ? 'LOW' : 'FULL');
-      const rows = [
-        { key: 'sens', label: 'MOUSE SENSITIVITY', val: () => settings.sensitivity.toFixed(1), step: (d) => { settings.sensitivity = Math.round(Math.max(0.3, Math.min(2.5, settings.sensitivity + d * 0.1)) * 10) / 10; } },
-        { key: 'invertY', label: 'INVERT Y', val: () => (settings.invertY ? 'ON' : 'OFF'), step: () => { settings.invertY = !settings.invertY; } },
-        { key: 'fov', label: 'FOV', val: () => `${settings.fov}°`, step: (d) => { settings.fov = Math.max(70, Math.min(100, settings.fov + d * 5)); } },
-        { key: 'quality', label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: () => { settings.quality = settings.quality === 'high' ? 'low' : 'high'; } },
-        { key: 'shake', label: 'SCREEN SHAKE', val: shakeName, step: (d) => {
-          const cur = !settings.screenShake ? 0 : (settings.shakeIntensity ?? 1) < 0.75 ? 1 : 2;
-          const next = (cur + (d < 0 ? 2 : 1)) % 3;
-          settings.screenShake = next > 0;
-          settings.shakeIntensity = shakeLevels[next] || 0.5;
-        } },
-        { key: 'bob', label: 'CAMERA BOB', val: () => (settings.cameraBob === false ? 'OFF' : 'ON'), step: () => { settings.cameraBob = settings.cameraBob === false; } },
-        { key: 'flash', label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
-        { key: 'audio', label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
-      ];
-      if (includeReset) rows.push({ key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave(); } });
-      return rows;
-    }
-
     function renderSettings(backFn) {
-      const rows = settingsRows(true);
+      const rows = buildSettingsRows({ settings, muted, onToggleMute, onResetSave, includeReset: true });
 
       overlay.innerHTML = `
         <div class="oc-menu-col">
@@ -288,7 +309,7 @@ export function createScreens(uiRoot) {
     }
 
     function renderPauseSettings(backFn) {
-      const rows = settingsRows(false);
+      const rows = buildSettingsRows({ settings, muted, onToggleMute, includeReset: false });
 
       overlay.innerHTML = `
         <div class="oc-menu-col">
@@ -529,6 +550,7 @@ export function createScreens(uiRoot) {
   }
 
   return {
+    setAudioApi,
     showTitle,
     showPause,
     showFrameReveal,

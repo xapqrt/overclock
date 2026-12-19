@@ -84,6 +84,17 @@ export async function startGame(ctx) {
   const hud = createHUD(ctx.ui);
   const upgradeScreen = createUpgradeScreen(ctx.ui);
   const screens = createScreens(ctx.ui);
+  screens.setAudioApi({ getVolumes: () => sfx.getVolumes(), setVolumes: (v) => sfx.setVolumes(v) });
+  // UI sounds by delegation: focus moving onto a menu item = move tick, click = confirm
+  ctx.ui.addEventListener('focusin', (e) => {
+    if (hasUserGesture && e.target?.closest?.('.oc-menu-item')) sfx.playUi('move');
+  });
+  ctx.ui.addEventListener('click', (e) => {
+    if (hasUserGesture && e.target?.closest?.('.oc-menu-item')) sfx.playUi('confirm');
+  });
+  /** zone → footstep/landing surface character (sfx.js SURFACE) */
+  const SURFACE_BY_ZONE = { intake: 'alu', board: 'pcb', finale: 'silicon' };
+  let stepDistance = 0;
 
   let stateBeforePhoto = 'playing';
   const photoMode = createPhotoMode(ctx, {
@@ -167,29 +178,10 @@ export async function startGame(ctx) {
   let routeDir = new ctx.THREE.Vector3(0, 0, -1);
   let routeLen = 1;
 
-  // Crisp, quiet hardware comms ping when AGENT/7B sends a new line
+  // Crisp, quiet hardware comms ping when AGENT/7B sends a new line (UI bus; ducks the music under the line)
   function playCommsBlip(alert = false) {
     if (!hasUserGesture || sfx.isMuted()) return;
-    const ac = sfx.getContext();
-    const dest = sfx.getSpatialDestination?.() || ac?.destination;
-    if (!ac || !dest || ac.state !== 'running') return;
-    try {
-      const now = ac.currentTime;
-      const osc = ac.createOscillator();
-      const gain = ac.createGain();
-      osc.type = alert ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(alert ? 520 : 880, now);
-      osc.frequency.setValueAtTime(alert ? 390 : 1120, now + 0.045);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(alert ? 0.032 : 0.022, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-      osc.connect(gain);
-      gain.connect(dest);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    } catch {
-      // optional audio cue
-    }
+    sfx.playComms(alert);
   }
 
   ctx.bus.on('narrator:blip', (d) => playCommsBlip(Boolean(d?.alert)));
@@ -516,6 +508,7 @@ export async function startGame(ctx) {
   function enterPause() {
     if (state !== 'playing') return;
     state = 'paused';
+    sfx.setPaused(true);
     input.clearQueues();
     hud.setVisible(false);
     ctx.setDashBlur?.(0);
@@ -541,6 +534,7 @@ export async function startGame(ctx) {
     if (state !== 'paused') return;
     screens.hide();
     state = 'playing';
+    sfx.setPaused(false);
     suppressPauseOnUnlock = false;
     input.clearQueues();
     input.requestLock();
@@ -551,6 +545,7 @@ export async function startGame(ctx) {
   }
 
   async function openTitleScreen() {
+    sfx.setPaused(false);
     upgradeScreen.hide();
     screens.hide();
     suppressPauseOnUnlock = input.isLocked;
@@ -796,6 +791,7 @@ export async function startGame(ctx) {
         resumeFromPause();
         return state === 'playing';
       },
+      audio: sfx,
       setHeat(c) {
         if (!Number.isFinite(c)) return false;
         heat.setTemp(c);
@@ -929,9 +925,28 @@ export async function startGame(ctx) {
         hitstopTimer = Math.max(hitstopTimer, lastPlayerStats.hitstop);
       }
       if (lastPlayerStats.dashStarted) vfx.emitDash(player.position);
-      if (lastPlayerStats.landedDust) vfx.emitLandingDust(player.position);
+      if (lastPlayerStats.landedDust) {
+        vfx.emitLandingDust(player.position);
+        sfx.playLand(lastPlayerStats.landSpeed || 8, SURFACE_BY_ZONE[currentLevel.id] || 'pcb');
+        stepDistance = 0;
+      }
       if (lastPlayerStats.poundLanded) vfx.emitPound(player.position);
       accumulator -= FIXED_DT;
+    }
+
+    // Contact ticks: the drone's gait (the camera bob implies legs) — one tick per 1.6 m on the ground
+    if (player.grounded && !player.isDashing) {
+      const v = player.velocity;
+      const sp = Math.hypot(v.x, v.z);
+      if (sp > 1.2) {
+        stepDistance += sp * simDt;
+        if (stepDistance >= 1.6) {
+          stepDistance -= 1.6;
+          sfx.playFootstep(SURFACE_BY_ZONE[currentLevel.id] || 'pcb', sp / 10.6);
+        }
+      }
+    } else {
+      stepDistance = Math.min(stepDistance, 0.8);
     }
 
     // Record 20 Hz ghost samples & update best-run ghost drone
