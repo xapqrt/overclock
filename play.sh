@@ -34,4 +34,4 @@ PORT="${PORT:-5173}"
 echo "Starting OVERCLOCK on http://localhost:$PORT  (Ctrl+C to quit)"
 # exec: Vite replaces this shell, so Ctrl+C reaches it directly and it exits with no child left behind.
 # --open launches the default browser on the URL Vite actually binds (it moves to the next port if $PORT is busy).
-exec npx --no-install vite --host 127.0.0.1 --port "$PORT" --open
+exec ./node_modules/.bin/vite --host 127.0.0.1 --port "$PORT" --open

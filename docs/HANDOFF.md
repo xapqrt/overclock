@@ -19,6 +19,8 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. F
 
 ## Run / test
 ```bash
+# Owner's Mac, first time:  git clone -b arena/f21411e2-overclock https://github.com/xapqrt/overclock.git ~/overclock && ~/overclock/play.sh
+# every time after:        ~/overclock/play.sh   (installs only if package-lock changed; Ctrl+C quits, nothing left running)
 npm ci && npm run dev                      # http://localhost:5173
 npx vite build                             # must pass
 node tools/qa/physics-kinematic.mjs        # 11/11
