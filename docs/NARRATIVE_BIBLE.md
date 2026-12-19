@@ -80,3 +80,13 @@ Data shape for new lines (proposal):
 ## Assets this needs
 None external. New copy (~60 lines), three record texts, six drone tags, the procedural photograph, and the props in
 `ENVIRONMENTAL_STORYTELLING.md`.
+
+## Milestone 2 results (2026-12-19)
+- `src/game/story.js` rewritten for the probe story (all zones, all events; new banks `story:anchor`, `record:read`,
+  `interact:*`, `death:streak`, `reveal:end`). The finale diorama and share image still show the old street until
+  milestone 4.
+- Narrator system: unseen variants preferred across sessions (`localStorage overclock_story_v1`); setting
+  `NARRATOR FULL / STORY / OFF` (STORY hides chatter, OFF hides everything but records the player chose to read); three
+  deaths at one checkpoint give one supportive line and 30 s without death chatter; records play line by line without the
+  6 s cooldown and survive critical interruptions; proximity anchors (`level.storyAnchors`) fire once per attempt.
+- Not done: typewriter-instant and text-size options, pause-menu log. Needs a human: tone of the new lines.

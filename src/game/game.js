@@ -13,6 +13,7 @@ import { createPlayerController } from '../player/controller.js';
 import { createViewmodel } from '../player/viewmodel.js';
 import { createHeatSystem } from './heat.js';
 import { createTelemetry } from './telemetry.js';
+import { createInteractables } from './interactables.js';
 import { createTokens } from './tokens.js';
 import { createPickups } from './pickups.js';
 import { createEnemyManager } from './enemies/index.js';
@@ -153,6 +154,8 @@ export async function startGame(ctx) {
   let tokens = null;
   /** @type {ReturnType<typeof createPickups> | null} */
   let pickups = null;
+  /** @type {ReturnType<typeof createInteractables> | null} */
+  let interactables = null;
   /** @type {ReturnType<typeof createEnemyManager> | null} */
   let enemies = null;
   /** @type {ReturnType<typeof createGhost> | null} */
@@ -176,6 +179,8 @@ export async function startGame(ctx) {
   let checkpointIndex = 0;
   let deathCount = 0;
   let storyMidFired = false;
+  /** Story anchor ids already fired in this zone attempt. */
+  const firedAnchors = new Set();
   let storyLateFired = false;
   let routeSpawn = new ctx.THREE.Vector3();
   let routeDir = new ctx.THREE.Vector3(0, 0, -1);
@@ -350,6 +355,8 @@ export async function startGame(ctx) {
   }
 
   function disposeLevelEntities() {
+    interactables?.dispose();
+    interactables = null;
     if (eventDirector) {
       eventDirector.dispose();
       eventDirector = null;
@@ -405,6 +412,16 @@ export async function startGame(ctx) {
 
     tokens = createTokens(ctx, currentLevel.tokens);
     pickups = createPickups(ctx, currentLevel);
+    interactables = createInteractables(ctx, {
+      level: currentLevel,
+      player,
+      heat,
+      input,
+      sfx,
+      hud,
+      telemetry,
+      getLevelTime: () => levelTime,
+    });
     enemies = createEnemyManager(ctx, currentLevel.enemySpawns, getSpatialBus);
     ghost = createGhost(ctx, loadGhost(currentLevel.id));
     eventDirector = createEventDirector(ctx, { player, heat, level: currentLevel });
@@ -437,6 +454,7 @@ export async function startGame(ctx) {
     checkpointIndex = 0;
     storyMidFired = false;
     storyLateFired = false;
+    firedAnchors.clear();
     currentGhostSamples = [];
     ctx.world.timestep = FIXED_DT;
 
@@ -490,6 +508,7 @@ export async function startGame(ctx) {
     runTokenStats.set(levelIndex, { collected: 0, total: tokens?.total ?? 0 });
     tokens?.reset();
     pickups?.reset();
+    interactables?.reset();
     enemies?.reset();
     eventDirector?.reset();
     hud.setActiveEvent(null);
@@ -509,6 +528,7 @@ export async function startGame(ctx) {
     checkpointIndex = 0;
     storyMidFired = false;
     storyLateFired = false;
+    firedAnchors.clear();
     currentGhostSamples = [];
     startPlayingCurrentLevel({ silentNarration });
   }
@@ -758,6 +778,10 @@ export async function startGame(ctx) {
   if (isDebugHost) {
     window.__overclock = {
       /** Dev telemetry: per-zone attempts, deaths, coolers, heat by source, restart latency, frame/physics timing. */
+      /** Use an interactable by id regardless of range (QA). */
+      interact(id) {
+        return interactables?.debugUse(id) ?? false;
+      },
       runReport() {
         return telemetry.report({ upgrades: { ...save.upgrades }, settings: { quality: settings.quality } });
       },
@@ -852,6 +876,7 @@ export async function startGame(ctx) {
     lastNow = now;
 
     if (!currentLevel || state === 'loading') return;
+    if (state !== 'playing') interactables?.hidePrompt();
     viewmodel?.setVisible(state === 'playing');
 
     if (state === 'title') {
@@ -977,6 +1002,7 @@ export async function startGame(ctx) {
       accumulator -= FIXED_DT;
     }
     telemetry.physics(performance.now() - physT0, physSteps);
+    interactables?.update(simDt, true);
     telemetry.controllableFrame();
 
     // Contact ticks: the drone's gait (the camera bob implies legs) — one tick per 1.6 m on the ground
@@ -1051,6 +1077,7 @@ export async function startGame(ctx) {
         ctx.bus.emit('checkpoint', { index: checkpointIndex });
       }
       if (pRes.reachedExit) {
+        interactables?.hidePrompt();
         handleExitReached();
         return;
       }
@@ -1090,15 +1117,31 @@ export async function startGame(ctx) {
       telemetry.death('fall', checkpointIndex, levelTime);
       hud.playCut('');
       player.teleport(pickups.checkpoint, currentLevel.spawnYaw);
+      interactables?.reset();
       sfx.playHurt();
       music?.stinger('fail');
       hud.showEvent('RELOCATED TO CHECKPOINT');
-      ctx.bus.emit('player:death', { cause: 'fall' });
+      ctx.bus.emit('player:death', { cause: 'fall', checkpoint: checkpointIndex });
       ctx.bus.emit('player:respawn', {});
     }
 
     // Signature set-piece event director (FAN SURGE / BROWNOUT / THERMAL RUNAWAY)
     eventDirector?.update(simDt);
+
+    // Proximity story beats placed by the level (docs/ENVIRONMENTAL_STORYTELLING.md); once per zone attempt
+    const anchors = currentLevel.storyAnchors;
+    if (anchors && anchors.length) {
+      for (const an of anchors) {
+        if (firedAnchors.has(an.id)) continue;
+        const dx = player.position.x - an.position.x;
+        const dy = player.position.y - an.position.y;
+        const dz = player.position.z - an.position.z;
+        if (dx * dx + dy * dy + dz * dz <= an.radius * an.radius) {
+          firedAnchors.add(an.id);
+          ctx.bus.emit('story:anchor', { id: an.id, zone: currentLevel.id });
+        }
+      }
+    }
 
     // Mid- & late-zone story beats (ensures narrative advances even on a clean run)
     const progProj =
@@ -1143,7 +1186,7 @@ export async function startGame(ctx) {
       hud.playCut('THERMAL SHUTDOWN // REBOOT');
       sfx.playHurt();
       music?.stinger('fail');
-      ctx.bus.emit('player:death', { cause: 'shutdown' });
+      ctx.bus.emit('player:death', { cause: 'shutdown', checkpoint: checkpointIndex });
       retryCurrentLevel({ silentNarration: true });
       hud.showEvent('THERMAL SHUTDOWN · REBOOTED', true);
       ctx.bus.emit('player:respawn', {});

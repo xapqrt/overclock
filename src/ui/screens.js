@@ -142,6 +142,10 @@ export function createScreens(uiRoot) {
         settings.shakeIntensity = shakeLevels[next] || 0.5;
       } },
       { key: 'bob', label: 'CAMERA BOB', val: () => (settings.cameraBob === false ? 'OFF' : 'ON'), step: () => { settings.cameraBob = settings.cameraBob === false; } },
+      { key: 'narrator', label: 'NARRATOR', val: () => ({ full: 'FULL', story: 'STORY', off: 'OFF' })[settings.narrator || 'full'], step: () => {
+        const order = ['full', 'story', 'off'];
+        settings.narrator = order[(order.indexOf(settings.narrator || 'full') + 1) % order.length];
+      } },
       { key: 'flash', label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
       { key: 'audio', label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
     ];

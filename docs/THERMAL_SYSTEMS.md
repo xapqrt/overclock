@@ -77,3 +77,16 @@ coil glows amber then white, rising capacitor whine (synth, spatial), mechanism 
   cooler, and the launcher used on at least one run.
 - No softlock possible: an automated check teleports to each receptor at 45 °C and confirms the alternative route exists.
 - Discharge cannot lower temp below 45 °C (unit test on heat.js).
+
+## Milestone 2 results (2026-12-19)
+Implemented as proposed: `src/game/interactables.js` (registry, prompt, CAP BANK, record), INTERACT action (`E`,
+gamepad `Y`, rebindable), `heat.addHeat(-C, false, 'discharge')` with the 45 °C floor, `player.launch()` (ballistic, no air
+control or over-speed decay for the flight, no apex hang), level config `interactables` in `intake.js`.
+- **Checked headless (software WebGL2):** at 52 °C the tag reads `CAP BANK · NEED 65 °C`; at 76.7 °C it reads
+  `[E] DISCHARGE 20 °C · CAP BANK · → 57 °C`; a real `E` key press dropped the drone to 57.8 °C; standing on the sled
+  launched it onto the upper manifold bridge (rest at z −67.8, y 10.54). Frames: `docs/audit/slice/m2-*.jpg`.
+- **Checked in Node:** `node tools/qa/launch-arc.mjs` rebuilds the canyon colliders and lands the real controller on the
+  bridge with and without jump held (2.7 m margin before the bridge end).
+- Once per life: receptors reset on respawn and zone restart. Telemetry logs every use (`interactions`).
+- Not yet true: the trade "launcher route gives up the mid-ledge cooler" holds, but both routes reach the bridge cooler at
+  z −66; that cooler moves off the line in milestone 3. Heat values (C = 20) still need human runs.

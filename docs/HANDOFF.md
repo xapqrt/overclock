@@ -19,6 +19,7 @@ npx vite build                             # must pass
 node tools/qa/physics-kinematic.mjs        # 11/11
 node tools/qa/feel-framerate.mjs           # 7/7
 node tools/qa/measure-moves.mjs            # move reach table (MOVEMENT_DESIGN.md)
+node tools/qa/launch-arc.mjs               # CAP BANK launch lands on the INTAKE bridge
 ```
 URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level=board&shot=board-trace-dolly` trailer camera ·
 `?webgl` force WebGL2 · `?debug=1` exposes `window.__overclock` off localhost. Keys: F3 perf overlay, F4 60 s perf record (JSON copied).

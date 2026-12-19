@@ -18,6 +18,7 @@ export function createInput(pointerTarget) {
   const keys = new Set();
   let jumpBuffer = 0;
   let dashBuffer = 0;
+  let interactBuffer = 0;
   let poundBuffer = 0;
   // gamepad state (polled once per frame by poll())
   let padMoveX = 0;
@@ -60,6 +61,7 @@ export function createInput(pointerTarget) {
     if (!e.repeat) {
       if (isBound('jump', e.code)) jumpBuffer = T.jump.bufferTime;
       if (isBound('dash', e.code)) dashBuffer = T.jump.bufferTime;
+      if (isBound('interact', e.code)) interactBuffer = T.jump.bufferTime;
       if (isBound('pound', e.code)) poundBuffer = T.jump.bufferTime;
       if (isBound('restart', e.code)) restartQueued = true;
       if (e.code === 'KeyM') muteQueued = true;
@@ -166,6 +168,7 @@ export function createInput(pointerTarget) {
     if (jumpBuffer > 0) jumpBuffer = Math.max(0, jumpBuffer - dt);
     if (dashBuffer > 0) dashBuffer = Math.max(0, dashBuffer - dt);
     if (poundBuffer > 0) poundBuffer = Math.max(0, poundBuffer - dt);
+    if (interactBuffer > 0) interactBuffer = Math.max(0, interactBuffer - dt);
   }
 
   function stick(x, y) {
@@ -206,6 +209,7 @@ export function createInput(pointerTarget) {
     if (edge(PAD.A)) jumpBuffer = T.jump.bufferTime;
     if (edge(PAD.X) || edge(PAD.RB) || edge(PAD.RT)) dashBuffer = T.jump.bufferTime;
     if (edge(PAD.B) || edge(PAD.R3)) poundBuffer = T.jump.bufferTime;
+    if (edge(PAD.Y)) interactBuffer = T.jump.bufferTime;
     if (edge(PAD.BACK)) restartQueued = true;
     if (edge(PAD.START)) pauseQueued = true;
     // right stick → mouse-equivalent pixels so sensitivity / invert-Y / bitflip apply unchanged
@@ -254,6 +258,12 @@ export function createInput(pointerTarget) {
     return false;
   }
 
+  function consumeInteract() {
+    const v = interactBuffer > 0;
+    interactBuffer = 0;
+    return v;
+  }
+
   function consumeDash() {
     const v = dashBuffer > 0;
     dashBuffer = 0;
@@ -289,6 +299,7 @@ export function createInput(pointerTarget) {
     jumpBuffer = 0;
     dashBuffer = 0;
     poundBuffer = 0;
+    interactBuffer = 0;
     pauseQueued = false;
     mouseDX = 0;
     mouseDY = 0;
@@ -315,6 +326,7 @@ export function createInput(pointerTarget) {
     getMoveAxes,
     consumeJumpBuffer,
     consumeDash,
+    consumeInteract,
     consumePound,
     consumeRestart,
     consumeMute,

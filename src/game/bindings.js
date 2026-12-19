@@ -16,6 +16,7 @@ export const ACTIONS = [
   { id: 'dash', label: 'DASH' },
   { id: 'sprint', label: 'SPRINT (HOLD)' },
   { id: 'pound', label: 'GROUND POUND' },
+  { id: 'interact', label: 'INTERACT / DISCHARGE' },
   { id: 'restart', label: 'RESTART SECTOR' },
 ];
 
@@ -30,6 +31,7 @@ export function defaultBindings() {
     dash: ['ShiftLeft', 'ShiftRight'],
     sprint: ['ShiftLeft', 'ShiftRight'],
     pound: ['KeyC', 'ControlLeft', 'ControlRight'],
+    interact: ['KeyE'],
     restart: ['KeyR'],
   };
 }

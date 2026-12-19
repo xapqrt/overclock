@@ -13,18 +13,31 @@
  * (plus the V key) and owns no game state.
  */
 
-import { pickLine, NARRATOR_COOLDOWN_S } from '../game/story.js';
+import { pickLine, NARRATOR_COOLDOWN_S, CHATTER_EVENTS } from '../game/story.js';
 import { loadSettings } from '../game/settings.js';
 
 const STYLE_ID = 'overclock-narrator-styles';
 const VOICE_KEY = 'overclock_narrator_voice';
 const TYPE_CPS = 48; // characters per second
 const MAX_LINES = 3; // visible log entries
-const MAX_QUEUE = 2;
+const MAX_QUEUE = 3;
 const IDLE_HIDE_S = 11;
 const VOICE_PITCH = 0.55; // low, dry
 const VOICE_RATE = 1.02;
 const AGENT_PREFIX = 'AGENT/7B ›';
+const LOG_PREFIX = 'LOG ›';
+const DEATH_STREAK = 3; // deaths at one checkpoint before the supportive line
+const DEATH_QUIET_S = 30; // then no death chatter for this long
+
+/** NARRATOR setting: 'full' | 'story' (no chatter) | 'off' (records only). */
+function narratorMode() {
+  try {
+    const m = loadSettings()?.narrator;
+    return m === 'story' || m === 'off' ? m : 'full';
+  } catch {
+    return 'full';
+  }
+}
 const STATUS_PREFIX = 'DRONE ›';
 
 const STYLE_TEXT = `
@@ -292,6 +305,7 @@ export function startNarrator(ctx) {
       text: entry.text,
       prefix: entry.prefix ?? AGENT_PREFIX,
       critical: entry.critical === true,
+      fast: entry.fast === true,
       speak: entry.speak !== false,
       alert: entry.alert === true,
     };
@@ -300,7 +314,7 @@ export function startNarrator(ctx) {
       if (wasIdle) clearLines();
       if (typing) finishTyping();
       for (let i = queue.length - 1; i >= 0; i--) {
-        if (!queue[i].critical) queue.splice(i, 1);
+        if (!queue[i].critical && !queue[i].fast) queue.splice(i, 1);
       }
       if (full.alert) setAlertPulse(true);
       beginLine(full);
@@ -361,7 +375,7 @@ export function startNarrator(ctx) {
 
     if (!typing && queue.length > 0) {
       const next = queue[0];
-      const ready = next.critical || now - lastFinishAt >= NARRATOR_COOLDOWN_S * 1000;
+      const ready = next.critical || next.fast || now - lastFinishAt >= NARRATOR_COOLDOWN_S * 1000;
       if (ready) {
         queue.shift();
         if (next.alert) setAlertPulse(true);
@@ -395,6 +409,9 @@ export function startNarrator(ctx) {
   let startLineTimer = 0;
 
   function emitLine(event, scope, alert = false) {
+    const mode = narratorMode();
+    if (mode === 'off') return;
+    if (mode === 'story' && CHATTER_EVENTS.has(event)) return;
     const line = pickLine(event, scope);
     if (line) push({ text: line.text, critical: line.critical, speak: true, alert });
   }
@@ -428,7 +445,48 @@ export function startNarrator(ctx) {
   listen('story:mid', (d) => ({ zone: d?.zone || currentZone }));
   listen('story:late', (d) => ({ zone: d?.zone || currentZone }));
   listen('checkpoint', () => ({ zone: currentZone }));
-  listen('player:death', (d) => ({ cause: d?.cause }), true);
+  // Deaths: normal line, but after DEATH_STREAK deaths at the same checkpoint one supportive line and then quiet.
+  let streakKey = '';
+  let streak = 0;
+  let deathQuietUntil = 0;
+  unsubs.push(
+    bus.on('player:death', (d) => {
+      if (disposed) return;
+      const key = `${currentZone}:${d?.checkpoint ?? 0}`;
+      streak = key === streakKey ? streak + 1 : 1;
+      streakKey = key;
+      const now = performance.now();
+      if (now < deathQuietUntil) return;
+      if (streak === DEATH_STREAK) {
+        deathQuietUntil = now + DEATH_QUIET_S * 1000;
+        if (narratorMode() !== 'off') emitLine('death:streak', undefined, false);
+        return;
+      }
+      emitLine('player:death', { cause: d?.cause }, true);
+    }),
+  );
+  unsubs.push(
+    bus.on('checkpoint', () => {
+      streak = 0;
+    }),
+  );
+  listen('story:anchor', (d) => ({ name: typeof d?.id === 'string' ? d.id : '' }));
+  listen('interact:discharge', () => ({ zone: currentZone }));
+  listen('interact:launch');
+  listen('interact:refused');
+  listen('reveal:end');
+  // Records: the player chose to read one, so it shows even with NARRATOR: OFF, line by line without the cooldown.
+  unsubs.push(
+    bus.on('record:read', (d) => {
+      if (disposed) return;
+      const lines = Array.isArray(d?.lines) ? d.lines.filter((x) => typeof x === 'string').slice(0, 4) : [];
+      if (narratorMode() !== 'off') {
+        const intro = pickLine('record:read', {});
+        if (intro) push({ text: intro.text, critical: true, speak: true });
+      }
+      for (const text of lines) push({ text, prefix: LOG_PREFIX, fast: true, speak: false });
+    }),
+  );
   listen('throttle:start', undefined, true);
   listen('event:start', (d) => ({ name: typeof d?.name === 'string' ? d.name.trim().toUpperCase() : '' }), true);
   listen('event:end', (d) => ({ name: typeof d?.name === 'string' ? d.name.trim().toUpperCase() : '' }));

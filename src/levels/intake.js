@@ -726,6 +726,31 @@ export default {
           position: new V(0, 9.9, -102.0),
         },
       ],
+      // Thermal discharge + story interactables (src/game/interactables.js, docs/VERTICAL_SLICE.md beats 5 and 7)
+      interactables: [
+        {
+          kind: 'capBank',
+          id: 'intake.capbank',
+          position: new V(-2.35, 4.7, -31.0), // coil + capacitors on the thermal pad, left of the canyon mouth
+          yaw: 0.35,
+          plate: new V(0, 4.7, -32.6), // spring sled on the route
+          plateSize: 1.8,
+          charge: 20, // °C taken from the drone; never below 45 °C
+          target: new V(0, 9.9, -64.6), // upper manifold bridge (skips the wall-jump canyon and its cooler)
+          apexAbove: 2.2,
+        },
+        {
+          kind: 'record',
+          id: 'intake.record1',
+          title: 'MAINT LOG 0017',
+          position: new V(3.05, 9.9, -68.4),
+          yaw: -Math.PI / 2,
+          lines: [
+            'MAINT LOG 0017 // JOB 1142 MIGRATED HOST 3 → HOST 4. PRIORITY: LOW. REASON: NONE GIVEN.',
+            'MAINT LOG 0018 // D-05 LOST IN INTAKE. D-06 DISPATCHED. JOB 1142 STILL RUNNING.',
+          ],
+        },
+      ],
       exit: { position: new V(0, 10.4, -110.2), radius: 2.0 },
       heatRate: 1.05,
       update,

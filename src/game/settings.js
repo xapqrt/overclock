@@ -14,6 +14,7 @@ const SETTINGS_KEY = 'overclock_settings_v1';
  * @property {boolean} reduceFlashing
  * @property {number} shakeIntensity 0.5 (LOW) or 1 (FULL); screenShake false = off
  * @property {boolean} cameraBob head bob + strafe roll
+ * @property {'full'|'story'|'off'} narrator AGENT/7B log: everything, story beats only, or off (records still show)
  */
 
 /** @returns {GameSettings} */
@@ -27,6 +28,7 @@ export function defaultSettings() {
     reduceFlashing: false,
     shakeIntensity: 1,
     cameraBob: true,
+    narrator: 'full',
   };
 }
 
@@ -46,6 +48,7 @@ export function loadSettings() {
       reduceFlashing: typeof p?.reduceFlashing === 'boolean' ? p.reduceFlashing : def.reduceFlashing,
       shakeIntensity: typeof p?.shakeIntensity === 'number' ? Math.max(0, Math.min(1, p.shakeIntensity)) : def.shakeIntensity,
       cameraBob: typeof p?.cameraBob === 'boolean' ? p.cameraBob : def.cameraBob,
+      narrator: p?.narrator === 'story' || p?.narrator === 'off' ? p.narrator : 'full',
     };
   } catch {
     return def;

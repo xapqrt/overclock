@@ -617,6 +617,28 @@ function createAudioController() {
     playTone(880, 1174.7, 0.22, 'triangle', 0.08, 0.07, 0.36, 0.01);
   }
 
+  function playDischarge() {
+    // Thermoelectric dump into a capacitor bank: rising capacitor whine, relay clack, settling hum
+    playTone(1900, 9200, 0.36, 'sine', 0.07, 0, 0.18, 0.02);
+    playTone(950, 4600, 0.36, 'triangle', 0.05, 0, 0.12, 0.02);
+    playNoise(2600, 7800, 'bandpass', 0.34, 0.07, 3.2, 0, 0.2);
+    playClick(3400, 0.2, 0.36);
+    playTone(118, 96, 0.5, 'sine', 0.16, 0.37, 0.2, 0.01);
+  }
+
+  function playDischargeRefused() {
+    // Two short low buzzes: not enough heat to give
+    playTone(150, 146, 0.09, 'square', 0.06, 0, 0.05, 0.003);
+    playTone(150, 146, 0.09, 'square', 0.06, 0.14, 0.05, 0.003);
+  }
+
+  function playLaunch() {
+    // Spring sled release: heavy thunk + rising whoosh
+    playClick(1800, 0.24, 0);
+    playTone(92, 48, 0.22, 'sine', 0.3, 0, 0.12, 0.002);
+    playNoise(600, 4200, 'bandpass', 0.55, 0.16, 0.9, 0.02, 0.3, true);
+  }
+
   function playCheckpoint() {
     // Precision hardware lock chime (fifth + octave shimmer)
     playClick(3800, 0.08, 0);
@@ -756,6 +778,9 @@ function createAudioController() {
     playFootstep: sampleOr('footstep', 'step', playFootstep, 0.06),
     playToken: sampleOr('token', 'pickup', playToken, 0), // token already varies ±6 % itself
     playCooler: sampleOr('cooler', 'pickup', playCooler, 0.02),
+    playDischarge: sampleOr('discharge', 'pickup', playDischarge, 0.02),
+    playDischargeRefused: sampleOr('discharge-refused', 'ui', playDischargeRefused, 0),
+    playLaunch: sampleOr('launch', 'verb', playLaunch, 0.03),
     playCheckpoint: sampleOr('checkpoint', 'pickup', playCheckpoint, 0),
     playHurt: sampleOr('hurt', 'critical', playHurt, 0.03),
     playBitflip: sampleOr('bitflip', 'critical', playBitflip, 0.02),

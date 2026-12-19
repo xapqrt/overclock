@@ -63,6 +63,7 @@ export function createPlayerController(ctx, input, sfx) {
 
   let groundPounding = false;
   let poundHangTimer = 0;
+  let launchTimer = 0; // s of ballistic flight after a machine launch (no air control, no over-speed decay)
   let poundReboundTimer = 0; // s left in which a jump after a pound landing becomes a rebound jump
   let bitflipTimer = 0;
 
@@ -337,6 +338,7 @@ export function createPlayerController(ctx, input, sfx) {
     if (bitflipTimer > 0) bitflipTimer = Math.max(0, bitflipTimer - safeDt);
     if (dashCooldown > 0) dashCooldown = Math.max(0, dashCooldown - safeDt);
     if (poundReboundTimer > 0) poundReboundTimer = Math.max(0, poundReboundTimer - safeDt);
+    if (launchTimer > 0) launchTimer = Math.max(0, launchTimer - safeDt);
     if (wallJumpLockTimer > 0) wallJumpLockTimer = Math.max(0, wallJumpLockTimer - safeDt);
     if (wallContactTimer > 0) wallContactTimer = Math.max(0, wallContactTimer - safeDt);
 
@@ -445,7 +447,9 @@ export function createPlayerController(ctx, input, sfx) {
       const decel = grounded ? groundDecel : T.move.airDecel;
       const hSpeed = Math.hypot(vel.x, vel.z);
 
-      if (!grounded && hSpeed > maxSpeed + 0.01) {
+      if (launchTimer > 0 && !grounded) {
+        // Machine launch: pure ballistic arc so the landing is where the level designer aimed it.
+      } else if (!grounded && hSpeed > maxSpeed + 0.01) {
         // Above run speed in the air (after a dash, stomp or launch): the excess decays at one fixed rate whether or
         // not a key is held, so letting go never carries the drone further (docs/MOVEMENT_DESIGN.md). Input steers
         // the direction; pulling back brakes harder.
@@ -498,7 +502,7 @@ export function createPlayerController(ctx, input, sfx) {
 
       // Gravity: apex hang (0.5x near apex while jump held), fall gravity (1.6x), terminal velocity cap
       let gravScale = 1.0;
-      if (input.jumpHeld && Math.abs(vel.y) < T.jump.apexHangSpeed && !grounded) {
+      if (input.jumpHeld && Math.abs(vel.y) < T.jump.apexHangSpeed && !grounded && launchTimer <= 0) {
         gravScale = T.jump.apexHangScale;
       } else if (vel.y < 0) {
         gravScale = T.jump.fallGravityScale;
@@ -834,6 +838,27 @@ export function createPlayerController(ctx, input, sfx) {
     camera.rotation.z = Number.isFinite(currentRoll) ? currentRoll : 0;
   }
 
+  /**
+   * Launch the drone along a ballistic arc (CAP BANK launcher). Air control and over-speed decay are off for
+   * `carryTime` seconds so the landing is deterministic; gravity and collisions still apply.
+   * @param {{x:number,y:number,z:number}} v initial velocity (m/s)
+   * @param {number} carryTime
+   */
+  function launch(v, carryTime) {
+    vel.set(v.x, v.y, v.z);
+    grounded = false;
+    coyoteTimer = 0;
+    dashTimer = 0;
+    groundPounding = false;
+    jumpCutApplied = true;
+    airBody = null;
+    platformVel.set(0, 0, 0);
+    launchTimer = Math.max(0, carryTime);
+    airJumpsLeft = maxAirJumps;
+    controller.disableSnapToGround();
+    triggerShake(T.shake.stomp.amp, T.shake.stomp.time);
+  }
+
   function bounceFromStomp() {
     vel.y = T.stomp.bounceSpeed;
     airJumpsLeft = maxAirJumps;
@@ -860,6 +885,7 @@ export function createPlayerController(ctx, input, sfx) {
     fixedUpdate,
     updateCamera,
     bounceFromStomp,
+    launch,
     dispose,
     get position() {
       return pos;
