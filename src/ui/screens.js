@@ -301,9 +301,23 @@ export function createScreens(uiRoot) {
     }
 
     function renderLevelSelect(backFn) {
+      const ducks = loadDucks();
+      let memos = [];
+      try {
+        memos = JSON.parse(localStorage.getItem('overclock_memos_v1') || '[]');
+      } catch {
+        memos = [];
+      }
+      const MEMOS_PER_ZONE = { intake: 1, board: 2, finale: 1 };
       const levelRows = levels.map((lvl, i) => {
         const pb = save.bestTimes[lvl.id];
-        const pbStr = typeof pb === 'number' ? `PB ${formatTimeMs(pb)}` : '--:--.---';
+        // Round 18: what you've found per zone (only once you've found something, so the secrets stay secret)
+        const heard = Array.isArray(memos) ? memos.filter((m) => typeof m === 'string' && m.startsWith(`${lvl.id}.`)).length : 0;
+        const extras = [
+          heard ? `MEMO ${heard}/${MEMOS_PER_ZONE[lvl.id] ?? heard}` : '',
+          ducks.has(lvl.id) ? 'DUCK' : '',
+        ].filter(Boolean).join(' · ');
+        const pbStr = (typeof pb === 'number' ? `PB ${formatTimeMs(pb)}` : '--:--.---') + (extras ? ` · ${extras}` : '');
         return `<button class="oc-menu-item" data-lvl="${i}"><span>${String(i + 1).padStart(2, '0')} // ${lvl.title}</span><span class="oc-item-meta">${pbStr}</span></button>`;
       }).join('');
 
@@ -311,7 +325,7 @@ export function createScreens(uiRoot) {
         <div class="oc-menu-col">
           <div class="oc-label oc-spec-kicker">SECTOR DIRECTORY</div>
           <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">LEVEL SELECT</h1>
-          <div class="oc-menu-list">
+          <div class="oc-menu-list" style="align-items:stretch;width:min(560px,calc(100vw - 96px))">
             ${levelRows}
             <button class="oc-menu-item" data-back><span>BACK</span><span class="oc-item-meta">[ESC]</span></button>
           </div>

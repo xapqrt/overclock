@@ -67,3 +67,8 @@ Owner asked for a cleaner, simpler UI. Changes (before/after: `docs/audit/slice/
 
 - Title said REPAIR DRONE UNIT-01; the story calls you D-07. Fixed. The controls line now lists E USE, and the title shows RUBBER DUCKS n/3 once you've found one.
 - DASH setting (LONG SKID / CRISP) and launch-flight FOV + streaks: see `MOVEMENT_DESIGN.md`. Screenshots `m15-title.jpg`, `m15-launch-flight.jpg`.
+
+## Round 18 (2026-12-20): level select
+
+LEVEL SELECT rows are one width now, and each zone shows what you've found there once you've found it: memos heard (MEMO 1/2)
+and the duck. Nothing shows for a zone you haven't explored, so the secrets stay secret. Screenshot `m18-level-select.jpg`.
