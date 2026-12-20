@@ -658,6 +658,7 @@ export function createScreens(uiRoot) {
       elLoadTip.textContent = LOAD_TIPS[tipIdx];
     }
     loadingEl.classList.add('open');
+    document.documentElement.dataset.loading = '1';
   }
 
   function updateLoading(assetName, progress) {
@@ -670,6 +671,7 @@ export function createScreens(uiRoot) {
 
   function hideLoading() {
     loadingEl.classList.remove('open');
+    delete document.documentElement.dataset.loading;
   }
 
   function hide() {

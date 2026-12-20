@@ -33,8 +33,9 @@ Status as of 2026-12-20, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 28 | ~~P0~~ fixed (milestones 2 + 4) | Story script and finale diorama told the rainy-street story | `story.js`, `finale.js`; `NARRATIVE_BIBLE.md` | 05, 15 |
 | 29 | ~~P2~~ fixed (milestone 1) | Ground pound has no movement use outside stomping (rebound jump added) | `MOVEMENT_DESIGN.md` | movement |
 | 30 | P2 | `buildRainyNeonStreetDiorama` and its street textures are now unused code in `finaleProps.js` / `zoneTextures.js` (not bundled-in at runtime, but still in the source) | | later |
-| 31 | P2 | BOARD and FINALE have records, story props and a cap bank (round 11); BROWNOUT and THERMAL RUNAWAY set pieces are still passive | `ENVIRONMENTAL_STORYTELLING.md` | after Dec 25 |
-| 32 | P1 | Nobody has listened to the 257 voice clips, the M8 zone beds or the duck squeak; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
-| 33 | P2 | Loading tips and subtitles can sit close together on short windows | `docs/audit/slice/m8-loading-tip.jpg` | later |
+| 31 | P2 | BROWNOUT is now interactive (pound flare, round 12); THERMAL RUNAWAY is still a timer only | `ENVIRONMENTAL_STORYTELLING.md` | after Dec 25 |
+| 32 | P1 | Nobody has listened to the 260 voice clips, the M8 zone beds or the duck squeak; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
+| 33 | ~~P2~~ fixed (round 12) | Subtitles move up while the loading box is open | `docs/audit/slice/m8-loading-tip.jpg` | later |
 | 34 | P2 | Duck spots were picked from probed floor heights, not by playing; the board and finale ducks may be too easy or too hard to spot | `ducks.js`, level configs | human |
+| 35 | ~~P2~~ fixed (round 12) | EXIT / COOL markers drew over the subtitles; they now fade while a line is on screen | `hud.js` | 12 |
 | 19 | info | WebGPU high path never observed by this audit (software WebGL2 only) | `AUDIT.md` | owner |

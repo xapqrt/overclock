@@ -51,6 +51,14 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
   let phaseTime = 0;
   let eventOpen = false;
   let didInitialSurge = false;
+  // Round 12: a ground pound in the dark flashes the drone's lamp (reuses emergencyLight, so no new light and no
+  // shader recompile). Costs a little heat, so it's a choice.
+  let flare = 0;
+  const offPound = bus.on('pound', () => {
+    if (phase !== 'dark') return;
+    flare = 1;
+    heat?.addHeat?.(1.5, false);
+  });
 
   function emitStart() {
     if (eventOpen) return;
@@ -101,7 +109,9 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
       if (phaseTime >= WARN_DUR) {
         phase = 'dark';
         phaseTime = 0;
+        flare = 0;
         emergencyLight.visible = true;
+        bus.emit('brownout:dark', {});
         player.triggerShake(0.045, 0.3);
       }
       return;
@@ -117,7 +127,10 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
 
       // Subtle drone emergency headlamp (amber LED cast)
       emergencyLight.position.set(player.position.x, player.position.y + 0.9, player.position.z);
-      emergencyLight.intensity = 3.2 + 0.45 * Math.sin(phaseTime * 3.1);
+      flare = Math.max(0, flare - dt / 1.4);
+      const f = flare * flare;
+      emergencyLight.intensity = 3.2 + 0.45 * Math.sin(phaseTime * 3.1) + f * 16;
+      emergencyLight.distance = 18 + f * 20;
 
       // Mild heat tension during blackout (never unfairly instant-kills near 100 °C)
       if (heat && heat.temp < 94) {
@@ -129,6 +142,8 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
         phaseTime = 0;
         emergencyLight.visible = false;
         emergencyLight.intensity = 0;
+        emergencyLight.distance = 18;
+        flare = 0;
       }
       return;
     }
@@ -167,6 +182,7 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
   }
 
   function dispose() {
+    offPound?.();
     reset();
     rig.clear();
     scene.remove(group);

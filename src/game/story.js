@@ -495,6 +495,11 @@ export const STORY = {
       ],
     ],
   },
+  // BROWNOUT, once the lights are out (round 12): teach the pound flare.
+  'brownout:dark': [
+    'Cannot see? Ground pound. The impact flashes your lamp. It costs a little heat.',
+    [W('Visibility: zero.'), A('D-07, pound the deck. Make your own light.')],
+  ],
   // --------------------------------------------------------------- event:end
   'event:end': {
     'FAN SURGE': [

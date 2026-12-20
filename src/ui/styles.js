@@ -343,6 +343,7 @@ export function injectUIStyles() {
       color: var(--ink-dim);
       border-color: var(--ink-dim);
     }
+    .oc-marker.under-sub { opacity: 0.12; }
 
     /* Level intro card: Barlow Condensed 64px + datasheet line */
     .oc-intro {

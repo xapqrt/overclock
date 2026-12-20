@@ -1020,6 +1020,12 @@
    "speaker": "agent",
    "text": "Breakers on the bridge. Hit them hard and the fan steps down. Or ride it. Your call."
   },
+  "a1217071": {
+   "dur": 4.006,
+   "file": "a1217071.ogg",
+   "speaker": "agent",
+   "text": "D-07, pound the deck. Make your own light."
+  },
   "a1950561": {
    "dur": 6.707,
    "file": "a1950561.ogg",
@@ -1338,6 +1344,12 @@
    "speaker": "agent",
    "text": "D-01. The first drone. It got all the way up here, thirty years ago, and the job was not ready. You are not too early."
   },
+  "dc5b426a": {
+   "dur": 5.806,
+   "file": "dc5b426a.ogg",
+   "speaker": "agent",
+   "text": "Cannot see? Ground pound. The impact flashes your lamp. It costs a little heat."
+  },
   "dc92c0e8": {
    "dur": 3.307,
    "file": "dc92c0e8.ogg",
@@ -1445,6 +1457,12 @@
    "file": "eccb1a14.ogg",
    "speaker": "agent",
    "text": "Five recovered. At this rate we finish before the thermal curve wins."
+  },
+  "ed3bbfbc": {
+   "dur": 2.261,
+   "file": "ed3bbfbc.ogg",
+   "speaker": "watchdog",
+   "text": "Visibility: zero."
   },
   "f0d09c67": {
    "dur": 4.106,

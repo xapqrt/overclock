@@ -73,6 +73,7 @@ const STYLE_TEXT = `
     background: rgba(6, 7, 8, 0.72);
     border-radius: 3px;
   }
+  html[data-loading="1"] .oc-narrator { bottom: 38vh; } /* clear of the loading box (round 12) */
   .oc-narrator.on { opacity: 1; }
   .oc-narrator.on.idle { opacity: 0; }
   .oc-narrator-head { display: none; }
@@ -568,6 +569,7 @@ export function startNarrator(ctx) {
   listen('fun:deaths', (d) => ({ id: d?.id }));
   listen('duck:found', (d) => ({ id: d?.id }));
   listen('duck:again');
+  listen('brownout:dark');
   listen('postcredits', (d) => ({ id: d?.id || 'default' }));
   listen('reveal:start');
 

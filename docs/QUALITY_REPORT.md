@@ -48,3 +48,11 @@ Owner asked for a cleaner, simpler UI. Changes (before/after: `docs/audit/slice/
 - Loading screens show one tip, half controls and half world, with no spoilers past INTAKE. Screenshot: `docs/audit/slice/m8-loading-tip.jpg`.
 - Zone beds, heat ticks and the post-surge quiet are described in `AUDIO_DIRECTION.md`. Headless check: `debugState()` reports `zone` and `zoneBed: true` in INTAKE and BOARD.
 - Not tested: a real gamepad, and any of this by ear.
+
+## Round 12 (2026-12-20): readability and BROWNOUT
+
+- EXIT / COOL markers that fall on the subtitles fade to 12 % while someone is talking (band measured every 12th frame to avoid forced reflow).
+- Subtitles sit higher while the loading box is open, so they no longer touch it.
+- Finding a rubber duck shows a HUD line, RUBBER DUCK n/3.
+- BROWNOUT: a ground pound in the dark flashes the drone's lamp for ~1.4 s (+1.5 °C each). It reuses the existing emergency light,
+  so no light is added and no shader recompiles. AGENT/7B teaches it when the lights go out. Screenshots: `docs/audit/slice/m12-brownout-*.jpg`.

@@ -96,6 +96,9 @@ export function createHUD(uiRoot) {
   const elIntroSpec = root.querySelector('[data-intro-spec]');
 
   const scopeBuf = new Array(SCOPE_SAMPLES).fill(45);
+  let subEl = null; // narrator root, found lazily (markers fade under subtitles)
+  let subBandCache = null;
+  let subFrame = 0;
   let scopeTimer = 0;
   let introTimer = 0;
   let transientTimer = 0;
@@ -217,6 +220,16 @@ export function createHUD(uiRoot) {
    */
   function updateSpatial(THREE, camera, playerPos, exitPos, coolerPositions) {
     const targets = [{ label: 'EXIT', pos: exitPos, cooler: false }];
+    // Measured every 12th frame only: reading layout right after the marker innerHTML write forces a reflow.
+    if (++subFrame % 12 === 0) {
+      subEl = subEl && subEl.isConnected ? subEl : document.querySelector('.oc-narrator');
+      subBandCache = null;
+      if (subEl && subEl.classList.contains('on') && !subEl.classList.contains('idle')) {
+        const r = subEl.getBoundingClientRect();
+        if (r.height > 0) subBandCache = { top: r.top - 16, bottom: r.bottom + 16, half: r.width * 0.5 + 40 };
+      }
+    }
+    const subBand = subBandCache;
     let nearestCooler = null;
     let nearestDistSq = Infinity;
     for (let i = 0; i < coolerPositions.length; i++) {
@@ -274,7 +287,9 @@ export function createHUD(uiRoot) {
       }
       placed.push({ x: sx, y: sy });
 
-      html += `<div class="oc-marker ${t.cooler ? 'cooler' : ''}" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px">${t.label} ${Math.round(dist)} m</div>`;
+      // Round 12: a marker that lands on the subtitles fades out of the way while someone is talking
+      const underSub = subBand && sy > subBand.top && sy < subBand.bottom && Math.abs(sx - w * 0.5) < subBand.half;
+      html += `<div class="oc-marker ${t.cooler ? 'cooler' : ''}${underSub ? ' under-sub' : ''}" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px">${t.label} ${Math.round(dist)} m</div>`;
     }
 
     elSpatial.innerHTML = html;

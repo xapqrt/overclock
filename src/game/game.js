@@ -223,6 +223,9 @@ export async function startGame(ctx) {
     const label = typeof d?.name === 'string' ? d.name.trim().toUpperCase() : null;
     if (label && state === 'playing') hud.setActiveEvent(label);
   });
+  ctx.bus.on('duck:found', (d) => {
+    hud.showEvent(`RUBBER DUCK ${d?.id ?? 1}/3${d?.id === 3 ? ' · ALL FOUND' : ''}`);
+  });
   ctx.bus.on('event:end', (d) => {
     hud.setActiveEvent(null);
     // After the surge the intake fan spins down: a few seconds of quiet before the bed climbs back.
