@@ -19,7 +19,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `bb058de` | M5 cast + voiced dialogue | `story.js` (scenes, speakers), `audio/voice.js`, `narrator.js`, `sfx.js` dialogue bus, `tools/voice/**`, `public/assets/voice/**` |
 | `635727e` | M6 story in BOARD + FINALE | `board.js`, `finale.js`, `zones/storyProps.js` (dead drones, Holt note, die image), `story.js` anchors/records |
 | `c2e5ffc` | M7 cleaner UI | `narrator.js` subtitles, `styles.js` HUD pass (also fixes `formatDeltaMs`) |
-| R17 (next commit) | Voice preload per zone + LRU cache | `audio/voice.js` `touch`/`MAX_BUFFERS`, `story.js` `zoneVoiceLines`, `narrator.js` level:start preload |
+| `e2ce464` | R17 Voice preload per zone + LRU cache | `audio/voice.js` `touch`/`MAX_BUFFERS`, `story.js` `zoneVoiceLines`, `narrator.js` level:start preload |
 | `d324884` | R16 Story polish, memo lines survive interruptions | `narrator.js` keep/front queue flags + all-memos scene, `story.js` banter, `controller.js` launch:land |
 | `89b10ae` | R15 Feel: DASH setting, launch FOV/streaks; title fixes | `controller.js` applySettings + launch FOV/blur, `settings.js` dashStyle, `screens.js` DASH row, title D-07 + duck count + USE key |
 | `df07b3d` | R14 Bug sweep: scrolling menus | `styles.js` `.oc-menu-list`, `screens.js` `applySelection` |
