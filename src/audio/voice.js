@@ -52,16 +52,32 @@ export function voiceInfo(speaker, text) {
   return e ? { id, dur: e.dur } : null;
 }
 
+const MAX_BUFFERS = 64; // decoded clips kept (~40 MB at 48 kHz); least recently used are dropped (round 17)
+
+function touch(id, v) {
+  buffers.delete(id);
+  buffers.set(id, v);
+  if (buffers.size > MAX_BUFFERS) {
+    for (const [k, b] of buffers) {
+      if (buffers.size <= MAX_BUFFERS) break;
+      if (!(b instanceof Promise) && k !== id) buffers.delete(k);
+    }
+  }
+}
+
 function getBuffer(id) {
   const have = buffers.get(id);
-  if (have) return have instanceof Promise ? have : Promise.resolve(have);
+  if (have) {
+    if (!(have instanceof Promise)) touch(id, have);
+    return have instanceof Promise ? have : Promise.resolve(have);
+  }
   const e = manifest?.lines[id];
   if (!e || !audioCtx) return Promise.resolve(null);
   const p = fetch(`${BASE}${e.file}`)
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
     .then((ab) => audioCtx.decodeAudioData(ab))
     .then((buf) => {
-      buffers.set(id, buf);
+      touch(id, buf);
       return buf;
     })
     .catch(() => {

@@ -19,6 +19,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `bb058de` | M5 cast + voiced dialogue | `story.js` (scenes, speakers), `audio/voice.js`, `narrator.js`, `sfx.js` dialogue bus, `tools/voice/**`, `public/assets/voice/**` |
 | `635727e` | M6 story in BOARD + FINALE | `board.js`, `finale.js`, `zones/storyProps.js` (dead drones, Holt note, die image), `story.js` anchors/records |
 | `c2e5ffc` | M7 cleaner UI | `narrator.js` subtitles, `styles.js` HUD pass (also fixes `formatDeltaMs`) |
+| R17 (next commit) | Voice preload per zone + LRU cache | `audio/voice.js` `touch`/`MAX_BUFFERS`, `story.js` `zoneVoiceLines`, `narrator.js` level:start preload |
 | `d324884` | R16 Story polish, memo lines survive interruptions | `narrator.js` keep/front queue flags + all-memos scene, `story.js` banter, `controller.js` launch:land |
 | `89b10ae` | R15 Feel: DASH setting, launch FOV/streaks; title fixes | `controller.js` applySettings + launch FOV/blur, `settings.js` dashStyle, `screens.js` DASH row, title D-07 + duck count + USE key |
 | `df07b3d` | R14 Bug sweep: scrolling menus | `styles.js` `.oc-menu-list`, `screens.js` `applySelection` |
@@ -62,6 +63,7 @@ URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level
 | FAN SURGE never starts / never ends | `level.surge.triggerZ` / `endZ`; breakers listen to the `pound` bus event | `intakeFanSurge.js`, `intake.js` |
 | Ending shows black or the old frame | photo not ready after 4 s, or `getRevealImage` empty | `probePhoto.js`, `finale.js` `reveal()` |
 | No voices / voices cut off | manifest not loaded, voices toggled off (`V`, localStorage `overclock_voice_v2`), or no user gesture yet | `audio/voice.js`, `narrator.js` `beginLine` |
+| A line starts late / memory grows | per-zone preload + 64-clip LRU | `voice.js`, `story.js` `zoneVoiceLines` |
 | Music too loud under voices | `voice` duck −8 dB | `sfx.js` `setVoiceActive` |
 | Zone sounds wrong / missing | `setAmbienceZone` not called, or `zoneBed` false in `__overclock.audio.debugState()` | `sfx.js` `buildZoneBed`, `game.js` `startPlayingCurrentLevel` |
 | Gamepad moves two menu rows at once | stick repeat timing (380 ms first, then 140 ms) | `screens.js` `startMenuGamepad` |

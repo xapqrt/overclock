@@ -56,3 +56,11 @@ paste the JSON into this file with date, browser version and macOS version. Repe
 **Milestone 1 check (software WebGL2, not the Mac):** `__overclock.runReport()` returned frame percentiles, physics step
 p50 0.17 ms / p95 2.5 ms (llvmpipe CPU, meaningless for the Air), and for INTAKE two attempts with a shutdown and a fall,
 heat by source and restart latency 346 ms (= one 3 fps frame here, so the number only proves the measurement works).
+
+## Round 17 (2026-12-20): voice memory and latency
+
+- Voice clips used to be fetched and decoded only when a line started, so a death line could begin a fetch late, and decoded
+  clips were never released (a full run could hold ~150 clips, ~90 MB of PCM at 48 kHz).
+- Now each zone start decodes its likely lines in the background (opening scenes, set piece, cap bank, deaths, throttle:
+  41–45 clips), and the cache keeps the 64 most recently used clips (~40 MB). Headless: 41 cached after INTAKE starts, 58 after BOARD.
+- Download is unchanged (21 MB `dist`, voice 4.5 MB of it).

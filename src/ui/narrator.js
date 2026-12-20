@@ -13,8 +13,8 @@
  * (plus the V key) and owns no game state.
  */
 
-import { pickLine, NARRATOR_COOLDOWN_S, CHATTER_EVENTS, SPEAKERS, hasSeenBank } from '../game/story.js';
-import { speakLine, stopVoice, voiceRemainingMs, voiceInfo, loadVoiceManifest } from '../audio/voice.js';
+import { pickLine, NARRATOR_COOLDOWN_S, CHATTER_EVENTS, SPEAKERS, hasSeenBank, zoneVoiceLines } from '../game/story.js';
+import { speakLine, stopVoice, voiceRemainingMs, voiceInfo, loadVoiceManifest, preloadVoice } from '../audio/voice.js';
 import { loadSettings } from '../game/settings.js';
 
 const STYLE_ID = 'overclock-narrator-styles';
@@ -478,6 +478,8 @@ export function startNarrator(ctx) {
     bus.on('level:start', (d) => {
       if (disposed) return;
       if (typeof d?.id === 'string' && d.id) currentZone = d.id;
+      // Round 17: decode this zone's likely lines in the background (opening, set piece, deaths), so they start at once
+      if (voiceOn) setTimeout(() => preloadVoice(zoneVoiceLines(currentZone)), 0);
       if (d?.silent) return;
       setAlertPulse(false);
       // Let the 1.8 s zone intro card own the first moments; the opening line follows it instead of

@@ -749,3 +749,27 @@ export function pickLine(event, scope = {}) {
     bank: bankKey,
   };
 }
+
+/**
+ * Lines worth decoding before they are needed in a zone (round 17): its opening scenes, its set piece, its
+ * discharge/launch lines, and the death and throttle banks, which interrupt and should start without a fetch.
+ * @param {string} zone
+ * @returns {{speaker:string, text:string}[]}
+ */
+export function zoneVoiceLines(zone) {
+  const out = [];
+  const add = (v) => {
+    if (typeof v === 'string') out.push({ speaker: 'agent', text: v });
+    else if (Array.isArray(v)) v.forEach((x) => (x && typeof x === 'object' && 's' in x ? out.push({ speaker: x.s, text: x.t }) : add(x)));
+    else if (v && typeof v === 'object') Object.values(v).forEach(add);
+  };
+  const piece = { intake: 'FAN SURGE', board: 'BROWNOUT', finale: 'THERMAL RUNAWAY' }[zone];
+  add(STORY['level:start']?.[zone]);
+  add(STORY['level:start:repeat']?.[zone]);
+  if (piece) add(STORY['event:start']?.[piece]);
+  add(STORY['interact:discharge']?.[zone]);
+  add(STORY['interact:launch']?.[zone]);
+  add(STORY['player:death']);
+  add(STORY['throttle:start']);
+  return out;
+}
