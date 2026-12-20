@@ -482,6 +482,13 @@ export function injectUIStyles() {
       flex-direction: column;
       align-items: flex-start;
       gap: 4px;
+      /* Round 14: the settings list grew past short windows and cut off BACK; it now scrolls, and the selected
+         row is kept in view (screens.js applySelection). */
+      max-height: calc(88vh - 140px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      padding-right: 6px;
     }
     .oc-menu-item {
       appearance: none;

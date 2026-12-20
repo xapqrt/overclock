@@ -56,3 +56,9 @@ Owner asked for a cleaner, simpler UI. Changes (before/after: `docs/audit/slice/
 - Finding a rubber duck shows a HUD line, RUBBER DUCK n/3.
 - BROWNOUT: a ground pound in the dark flashes the drone's lamp for ~1.4 s (+1.5 °C each). It reuses the existing emergency light,
   so no light is added and no shader recompiles. AGENT/7B teaches it when the lights go out. Screenshots: `docs/audit/slice/m12-brownout-*.jpg`.
+
+## Round 14 (2026-12-20): bug sweep
+
+- Headless smoke run through all three zones with keyboard input, pause and settings navigation: no script errors or rejected promises.
+- Fixed: the settings list (now 21 rows) ran off the bottom of a 760 px window and cut off BACK. Menu lists scroll and the selected row stays in view.
+- Found, not fixable in code: a gamepad press can't unlock browser audio (see KNOWN_ISSUES 37).

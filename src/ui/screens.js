@@ -80,6 +80,7 @@ export function createScreens(uiRoot) {
 
     function applySelection() {
       items.forEach((el, i) => el.classList.toggle('selected', i === idx));
+      items[idx]?.scrollIntoView?.({ block: 'nearest' });
     }
     applySelection();
 

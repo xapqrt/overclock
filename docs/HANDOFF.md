@@ -19,6 +19,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `bb058de` | M5 cast + voiced dialogue | `story.js` (scenes, speakers), `audio/voice.js`, `narrator.js`, `sfx.js` dialogue bus, `tools/voice/**`, `public/assets/voice/**` |
 | `635727e` | M6 story in BOARD + FINALE | `board.js`, `finale.js`, `zones/storyProps.js` (dead drones, Holt note, die image), `story.js` anchors/records |
 | `c2e5ffc` | M7 cleaner UI | `narrator.js` subtitles, `styles.js` HUD pass (also fixes `formatDeltaMs`) |
+| R14 (next commit) | Bug sweep: scrolling menus | `styles.js` `.oc-menu-list`, `screens.js` `applySelection` |
 | `879a827` | R13 THERMAL RUNAWAY push-back + warnings | `finaleThermalRunaway.js`, `story.js` runaway banks, `narrator.js` |
 | `230cb36` | R12 Readability + BROWNOUT flare | `hud.js` markers under subtitles, `screens.js`/`narrator.js` loading offset, `boardBrownout.js` pound flare, `game.js` duck toast |
 | `bac83e2` | R11 Cap banks in BOARD + FINALE, launch landing catch | `board.js`, `finale.js` interactables, `controller.js` `launchCatch`, `story.js` zone-keyed discharge/launch lines |

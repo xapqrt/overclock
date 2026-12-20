@@ -38,4 +38,6 @@ Status as of 2026-12-20, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 33 | ~~P2~~ fixed (round 12) | Subtitles move up while the loading box is open | `docs/audit/slice/m8-loading-tip.jpg` | later |
 | 34 | P2 | Duck spots were picked from probed floor heights, not by playing; the board and finale ducks may be too easy or too hard to spot | `ducks.js`, level configs | human |
 | 35 | ~~P2~~ fixed (round 12) | EXIT / COOL markers drew over the subtitles; they now fade while a line is on screen | `hud.js` | 12 |
+| 36 | ~~P1~~ fixed (round 14) | The settings list grew past short windows and cut off BACK; menus now scroll and keep the selected row in view | `docs/audit/slice/m14-settings-scrolled.jpg` | 14 |
+| 37 | P2 | Starting from the title with a gamepad only: browsers don't count a gamepad press as a user gesture, so sound stays off until a key press or click | browser rule | — |
 | 19 | info | WebGPU high path never observed by this audit (software WebGL2 only) | `AUDIT.md` | owner |
