@@ -34,6 +34,7 @@ Status as of 2026-12-20, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 29 | ~~P2~~ fixed (milestone 1) | Ground pound has no movement use outside stomping (rebound jump added) | `MOVEMENT_DESIGN.md` | movement |
 | 30 | P2 | `buildRainyNeonStreetDiorama` and its street textures are now unused code in `finaleProps.js` / `zoneTextures.js` (not bundled-in at runtime, but still in the source) | | later |
 | 31 | P1 → partly fixed (M6) | BOARD and FINALE now have records, dead drones, a note and the die image; their set pieces are still passive | `ENVIRONMENTAL_STORYTELLING.md` | after Dec 25 |
-| 32 | P1 | Nobody has listened to the 169 voice clips or the M8 zone beds; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
+| 32 | P1 | Nobody has listened to the 214 voice clips, the M8 zone beds or the duck squeak; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
 | 33 | P2 | Loading tips and subtitles can sit close together on short windows | `docs/audit/slice/m8-loading-tip.jpg` | later |
+| 34 | P2 | Duck spots were picked from probed floor heights, not by playing; the board and finale ducks may be too easy or too hard to spot | `ducks.js`, level configs | human |
 | 19 | info | WebGPU high path never observed by this audit (software WebGL2 only) | `AUDIT.md` | owner |

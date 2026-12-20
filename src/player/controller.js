@@ -558,6 +558,7 @@ export function createPlayerController(ctx, input, sfx) {
           jumpCutApplied = false;
           groundPounding = false;
           sfx.playJump();
+          bus.emit('player:jump');
         }
       } else if (wallContactTimer > 0) {
         if (input.consumeJumpBuffer()) {
@@ -585,6 +586,7 @@ export function createPlayerController(ctx, input, sfx) {
           groundPounding = false;
           dashTimer = 0;
           sfx.playDoubleJump();
+          bus.emit('player:jump');
         }
       }
     }

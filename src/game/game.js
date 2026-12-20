@@ -17,6 +17,8 @@ import { createInteractables } from './interactables.js';
 import { createProbePhoto } from '../render/probePhoto.js';
 import { setVoiceOutput, voiceDebug } from '../audio/voice.js';
 import { createTokens } from './tokens.js';
+import { createDuck, loadDucks } from './ducks.js';
+import { createFunMonitor } from './funMonitor.js';
 import { createPickups } from './pickups.js';
 import { createEnemyManager } from './enemies/index.js';
 import { createVFX } from './vfx.js';
@@ -155,6 +157,13 @@ export async function startGame(ctx) {
   let currentLevel = null;
   /** @type {ReturnType<typeof createTokens> | null} */
   let tokens = null;
+  /** @type {ReturnType<typeof createDuck> | null} */
+  let duck = null;
+  const fun = createFunMonitor(ctx.bus);
+  function spawnDuck() {
+    duck?.dispose();
+    duck = currentLevel ? createDuck(ctx, currentLevel.id, currentLevel.duck, sfx) : null;
+  }
   /** @type {ReturnType<typeof createPickups> | null} */
   let pickups = null;
   /** @type {ReturnType<typeof createInteractables> | null} */
@@ -397,6 +406,8 @@ export async function startGame(ctx) {
     ghost = null;
     tokens?.dispose();
     tokens = null;
+    duck?.dispose();
+    duck = null;
     pickups?.dispose();
     pickups = null;
     enemies?.dispose();
@@ -436,6 +447,7 @@ export async function startGame(ctx) {
     screens.updateLoading(`${def.title} READY`, 1);
 
     tokens = createTokens(ctx, currentLevel.tokens);
+    spawnDuck();
     pickups = createPickups(ctx, currentLevel);
     interactables = createInteractables(ctx, {
       level: currentLevel,
@@ -533,6 +545,7 @@ export async function startGame(ctx) {
     }
     runTokenStats.set(levelIndex, { collected: 0, total: tokens?.total ?? 0 });
     tokens?.reset();
+    spawnDuck();
     pickups?.reset();
     interactables?.reset();
     enemies?.reset();
@@ -834,6 +847,13 @@ export async function startGame(ctx) {
       eventState() {
         return eventDirector?.debugState?.() ?? null;
       },
+      /** Fire a bus event (QA: fun reactions, ducks). */
+      emit(event, data) {
+        ctx.bus.emit(String(event), data);
+      },
+      funState() {
+        return { fun: fun.debug(), duck: duck ? { state: duck.state, position: duck.position.toArray() } : null, found: [...loadDucks()] };
+      },
       runReport() {
         return telemetry.report({ upgrades: { ...save.upgrades }, settings: { quality: settings.quality } });
       },
@@ -1055,6 +1075,8 @@ export async function startGame(ctx) {
     }
     telemetry.physics(performance.now() - physT0, physSteps);
     interactables?.update(simDt, true);
+    duck?.update(simDt, player.position);
+    fun.update(simDt, player.position, true);
     telemetry.controllableFrame();
 
     // Contact ticks: the drone's gait (the camera bob implies legs) — one tick per 1.6 m on the ground

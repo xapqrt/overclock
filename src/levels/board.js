@@ -535,6 +535,8 @@ const boardLevel = {
         { id: 'board.note', position: new V(-3.0, TOP.cap1 + 0.8, -13.6), radius: 3.6 },
         { id: 'board.drone04', position: new V(1.0, TOP.island + 0.8, -63.0), radius: 4.2 },
       ],
+      // Rubber duck: left edge of the island, off the line, looking at the route
+      duck: { position: new V(-3.0, TOP.island, -66.0), yaw: -Math.PI / 2 },
       exit: { position: new V(0, TOP.plaza + 0.55, -112.0), radius: 2.1 },
       heatRate: 1.35,
       update,

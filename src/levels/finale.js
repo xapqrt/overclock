@@ -485,6 +485,8 @@ export default {
         new V(2.8, 8.7, -4.2),
         new V(-3.2, 12.3, -41.0),
       ],
+      // Rubber duck: the low left ledge of the first climb, facing the spawn
+      duck: { position: new V(-3.0, 1.25, 27.6), yaw: Math.PI },
       checkpoints: [
         new V(0, 8.25, -4.2),
       ],

@@ -138,3 +138,22 @@ Scenes (ordered lines with speakers) are bank variants; first-run opening conver
 plays its voice file, the subtitle types over ~85 % of the clip, the next line waits for the voice; `Backspace` skips a line;
 `V` toggles voices; NARRATOR FULL / STORY / OFF still apply (records the player chose to read always play); critical beats
 interrupt; speaker colours in the log (WATCHDOG red, HOLT amber italics).
+
+## Humour and surprises (milestone 9, 2026-12-20)
+
+The owner asked for people to giggle. The comedy comes from the two machines' relationship, not from gags:
+WATCHDOG is a literal, bureaucratic supervisor (incident reports, spreadsheets, policies), AGENT/7B answers it deadpan,
+and the joke lands when WATCHDOG almost shows a feeling and denies it ("Logged as a morale improvement." / "Was that a joke?" / "No.").
+
+| Trigger (once per zone attempt) | Bank | Example |
+|---|---|---|
+| Standing still 25 s | `fun:idle` | "Shall I terminate the job?" "No. It is thinking. Drones think." "Policy does not mention thinking." |
+| 6 ground pounds in 5 s | `fun:pounds` | "Filing incident report four thousand and twelve." |
+| 10 jumps in 6 s on one spot | `fun:hops` | "It is dancing, Watchdog." "Dancing is not in the maintenance manual." |
+| 10th / 25th death of a session | `fun:deaths` | "Ten restarts. I have started a spreadsheet." |
+| Death variants | `player:death` | "Gravity has been notified." "Gravity was already aware." |
+
+**Rubber ducks.** One hidden per zone (INTAKE: behind you at spawn; BOARD CITY: left edge of the island; FRAME COMPLETE:
+low left ledge of the first climb). Engineers explain bugs to rubber ducks, so the cast decides someone was debugging in
+here, then that Maren left them. Finding all three gets WATCHDOG's only joke. Found ducks persist on the device, still
+appear on later runs ("Squeak acknowledged."), and the share card shows DUCKS n/3, which gives players something to compare.

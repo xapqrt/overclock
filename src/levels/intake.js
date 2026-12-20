@@ -770,6 +770,8 @@ export default {
         { id: 'intake.drone06', position: new V(-1.2, 5.5, 10.6), radius: 4.2 },
         { id: 'intake.surgeplates', position: new V(1.2, 10.8, -67.2), radius: 3.4 },
       ],
+      // Rubber duck (src/game/ducks.js): behind you at the very start, for the players who look around
+      duck: { position: new V(-2.4, 5.2, 19.8), yaw: 0 }, // faces the deck: you see its face when you turn round
       exit: { position: new V(0, 10.4, -110.2), radius: 2.0 },
       heatRate: 1.05,
       update,

@@ -92,18 +92,18 @@ settles, so the zone's second half starts calm. Needs a human listening pass (no
 ## Voice (2026-12-20)
 - **Engine:** Kokoro-82M (Apache-2.0) via kokoro-onnx 0.6.1 (MIT), offline, CPU, ~4.5× real time here.
   `tools/voice/generate.py` + `tools/voice/dump-lines.mjs`; regenerate after any script change (only new lines are made).
-- **Files:** 169 lines, Ogg Opus 28 kb/s mono 24 kHz, 3.1 MB, 13 min of speech; `public/assets/voice/manifest.json` maps the
+- **Files:** 214 lines (45 comic lines added in milestone 9), Ogg Opus 28 kb/s mono 24 kHz, 3.7 MB; `public/assets/voice/manifest.json` maps the
   line id (FNV-1a of speaker|text, `story.js lineId`) to file and duration.
 - **Treatments:** AGENT/7B band 110 Hz–7.8 kHz + compression; WATCHDOG pitch −7 %, comb echo, light bit reduction;
   HOLT 280 Hz–3.6 kHz voice-recorder band with slow wow. Every clip loudness-normalised (EBU R128 −19 LUFS target);
-  measured range −19.9 … −17.7 LUFS integrated across all 169.
+  measured range −19.9 … −16.8 LUFS integrated across all 214 (the short milestone 9 clips read a little hotter).
 - **Mix:** dialogue bus (`VOICES` volume) → master compressor; while a line plays, music ducks −8 dB and ambience dips
   ~4 dB (verified headless: duck `voice: −8`, music duck gain 0.398).
 - **What was checked without ears:** loudness and peaks of every clip, speech rate per clip (5.7–19.4 chars/s, no truncated
   clip), spectrograms of each speaker showing speech formants. One bug caught this way: the first Holt treatment (mixed
   hiss layer) produced near-silent files; it was removed and those 9 lines regenerated.
 - **Not checked: nobody has listened to any of it.** Pronunciation, pacing, emotion and whether the treatments sound good
-  are unknown. If the owner wants human performances, every line in the manifest is the list for voice actors (169 lines,
+  are unknown. If the owner wants human performances, every line in the manifest is the list for voice actors (214 lines,
   ~13 min); 27 non-AGENT lines first.
 - **Fallback (placeholder):** a line added to the script without a generated clip falls back to the browser speech API.
 
@@ -121,3 +121,8 @@ All zones: above ~67 °C a metallic thermal-expansion tick plays, faster as heat
 After FAN SURGE ends the fan and bed drop to 30 % and climb back over 8 s (`ambienceLull`), so the zone has a quiet beat.
 Nothing here has been listened to. The 7.35 kHz sing and the board ticks are the likeliest to be annoying on headphones;
 their gains are in `buildZoneBed` / `zoneDetails`.
+
+## Squeak (milestone 9)
+
+`playSqueak` in `sfx.js`: two band-passed sawtooth chirps (820→1650→1240 Hz, then a smaller one 200 ms later) with a 38 Hz pitch wobble,
+for the rubber ducks. A sample with id `squeak` replaces it if one is ever added. Not listened to.

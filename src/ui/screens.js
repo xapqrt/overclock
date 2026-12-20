@@ -13,6 +13,7 @@ import { formatTimeMs, formatDeltaMs } from './styles.js';
  * @param {HTMLElement} uiRoot
  */
 import { ACTIONS, getBindings, setBinding, resetBindings, keyLabel } from '../game/bindings.js';
+import { loadDucks } from '../game/ducks.js';
 
 /** Title-screen control line, built from the live key bindings. */
 function controlsLine() {
@@ -489,7 +490,8 @@ export function createScreens(uiRoot) {
     if (deaths === 0 && tokRatio >= 0.85 && totalSeconds <= 150) grade = 'S+';
     else if (deaths <= 1 && tokRatio >= 0.65 && totalSeconds <= 210) grade = 'S';
     else if (deaths <= 3 && tokRatio >= 0.4) grade = 'A';
-    const reportText = `FRAME RENDERED · GRADE ${grade} · T ${timeStr} · COST $${costStr} · PEAK ${peakStr} · TOKENS ${tokStr} · RETRIES ${deaths}`;
+    const ducks = loadDucks().size;
+    const reportText = `FRAME RENDERED · GRADE ${grade} · T ${timeStr} · COST $${costStr} · PEAK ${peakStr} · TOKENS ${tokStr} · RETRIES ${deaths}${ducks ? ` · DUCKS ${ducks}/3` : ''}`;
 
     const splitsRows = splits.length > 0
       ? `
@@ -541,6 +543,7 @@ export function createScreens(uiRoot) {
           <div><div class="oc-label oc-kv-k">GPU COST</div><div class="oc-kv-v">$${costStr}</div></div>
           <div><div class="oc-label oc-kv-k">PEAK TEMP</div><div class="oc-kv-v">${peakStr}</div></div>
           <div><div class="oc-label oc-kv-k">TOKENS</div><div class="oc-kv-v" style="color:var(--gold)">${tokStr}</div></div>
+          ${ducks ? `<div><div class="oc-label oc-kv-k">DUCKS</div><div class="oc-kv-v" style="color:#F6C836">${ducks}/3${ducks === 3 ? ' · ALL' : ''}</div></div>` : ''}
         </div>
         <div style="display:flex;gap:16px;align-items:stretch;margin:10px 0 12px 0;flex-wrap:wrap">
           <div style="flex:0 0 260px;position:relative;border:1px solid rgba(233,230,220,0.28);overflow:hidden;background:#05080f">

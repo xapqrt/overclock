@@ -30,6 +30,7 @@ export const SET_PIECES = ['FAN SURGE', 'BROWNOUT', 'THERMAL RUNAWAY'];
 
 /** Events that bypass the cooldown — losing these would lose the beat. */
 const CRITICAL_EVENTS = new Set([
+  'duck:found',
   'level:start',
   'level:complete',
   'player:death',
@@ -59,6 +60,10 @@ export const CHATTER_EVENTS = new Set([
   'player:death',
   'throttle:start',
   'interact:refused',
+  'fun:idle',
+  'fun:pounds',
+  'fun:hops',
+  'duck:again',
 ]);
 
 /**
@@ -336,12 +341,88 @@ export const STORY = {
     'Core cooled. Watchdog just lowered its eyebrows.',
     'Temperature dipped. Spend it well.',
   ],
+  // --------------------------------------------------------------------- fun (milestone 9)
+  // Reactions to what the player does when nobody asked: standing still, spamming pound, hopping in place,
+  // dying a lot. Each fires at most once per zone attempt (src/game/funMonitor.js).
+  'fun:idle': [
+    [A('D-07, you have stopped. Are you admiring the solder?'), W('Idle drone detected. Logging it as a feature.')],
+    [
+      W('Drone stationary for twenty-five seconds. Shall I terminate the job?'),
+      A('No. It is thinking. Drones think.'),
+      W('Policy does not mention thinking.'),
+    ],
+    'Take your time. The heat will not. The heat is extremely punctual.',
+    [
+      W('Reminder. Standing still still generates heat.'),
+      A('Thank you, Watchdog.'),
+      W('You are welcome. That was not a kindness.'),
+    ],
+  ],
+  'fun:pounds': [
+    [W('Repeated impacts on the board. Is the drone angry?'), A('It is expressing itself.')],
+    'Please stop hitting the motherboard. It has done nothing to you. Recently.',
+    [W('Impact count: six. Filing incident report four thousand and twelve.'), A('Congratulations. It has a folder for you now.')],
+  ],
+  'fun:hops': [
+    'Hopping in place. Either a celebration or a firmware fault. I will assume celebration.',
+    [
+      W('Unscheduled vertical activity.'),
+      A('It is dancing, Watchdog.'),
+      W('Dancing is not in the maintenance manual.'),
+      A('Then the manual is incomplete.'),
+    ],
+    'If you are trying to jump out of the computer, the exit is the other way. Through the socket.',
+  ],
+  'fun:deaths': {
+    10: [
+      [W('Ten restarts. I have started a spreadsheet.'), A('Watchdog loves a spreadsheet.'), W('I do not love. I tabulate.')],
+    ],
+    25: [
+      [
+        A('Twenty-five. D-07, you are now the most determined drone in the history of this building.'),
+        W('Also the most expensive.'),
+      ],
+    ],
+  },
+  // Three rubber ducks, one hidden per zone (src/game/ducks.js). Keyed by how many this device has found.
+  'duck:found': {
+    1: [
+      [
+        A('Is that a rubber duck? Inside a graphics card?'),
+        W('Foreign object detected. Classification: bird. Rubber.'),
+        A('Engineers explain their bugs to rubber ducks. Someone was debugging in here, D-07.'),
+      ],
+    ],
+    2: [
+      [
+        W('A second duck. This is now a pattern.'),
+        A('Someone left these for us. Maren, I think. She seems the type.'),
+        W('I am drafting a policy on waterfowl.'),
+      ],
+    ],
+    3: [
+      [
+        A('Three ducks. All of them. D-07, I have never been prouder of a drone.'),
+        W('Three unlicensed birds in my datacenter.'),
+        W('Logged as a morale improvement.'),
+        A('Watchdog. Was that a joke?'),
+        W('No.'),
+      ],
+    ],
+  },
+  'duck:again': [
+    'The duck again. I think it remembers you.',
+    [W('Duck sighted. Still unlicensed.')],
+    'Squeak acknowledged.',
+  ],
   // ------------------------------------------------------------ player:death
   'player:death': {
     fall: [
       'Fall detected. Requeued from the checkpoint.',
       'You fell. The checkpoint held. Try using it as a starting point, not a habit.',
       'Restored. Physics remains unimpressed by that plan.',
+      [W('Drone has left the board. Gravity has been notified.'), A('Gravity was already aware, Watchdog.')],
+      'That was not a shortcut. I checked. Twice.',
     ],
     shutdown: [
       [W('Thermal limit reached. Sector rebooted.'), A('It rebooted the sector instead of ending the job. That was a warning, D-07.')],
@@ -352,11 +433,13 @@ export const STORY = {
       'A bug ate you. I have seen worse in my own error logs.',
       'Killed by a bug. Filed as an upstream dependency failure.',
       'Something bit you. Logged under thermal side effects.',
+      [W('Drone destroyed by a software bug.'), A('Being software myself, I find that hurtful.')],
     ],
     hazard: [
       'Hazard fatality. That is what the hazard is for.',
       'You walked into it. I am choosing not to record the detail.',
       'Hazard got the drone. The frame did not notice. Neither should you.',
+      'You touched the one thing in here that was glowing. I would love to know why.',
     ],
   },
   // Three deaths at the same checkpoint: one dry, supportive line, then quiet for a while.
@@ -463,7 +546,7 @@ export function lineId(speaker, text) {
 }
 
 /** Banks whose lines only make sense for their own scope. */
-const STRICT_SCOPE = new Set(['story:anchor', 'interact:discharge', 'records', 'upgrade:open']);
+const STRICT_SCOPE = new Set(['story:anchor', 'interact:discharge', 'records', 'upgrade:open', 'duck:found', 'fun:deaths']);
 
 /** Last variant index shown, per bank key — enforces no back-to-back repeats. */
 const lastPick = new Map();

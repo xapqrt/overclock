@@ -837,6 +837,41 @@ function createAudioController() {
     playNoise(2400, 900, 'bandpass', 0.14, 0.1, 3.2, 0.018, 0.28);
   }
 
+  /** Rubber duck squeak: a buzzy reed tone that jumps up and wobbles down, twice (squeeze, release). */
+  function playSqueak() {
+    if (!ensureContext() || !ctx || !sfxBus || muted) return;
+    const t0 = ctx.currentTime;
+    for (const [d, f0, f1, f2, len, amp] of [[0, 820, 1650, 1240, 0.16, 0.16], [0.2, 760, 1380, 980, 0.13, 0.11]]) {
+      const t = t0 + d;
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + 0.03);
+      o.frequency.exponentialRampToValueAtTime(f2, t + len);
+      const wob = ctx.createOscillator();
+      wob.frequency.value = 38;
+      const wobG = ctx.createGain();
+      wobG.gain.value = 55;
+      wob.connect(wobG);
+      wobG.connect(o.frequency);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2100;
+      bp.Q.value = 1.6;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(amp, t + 0.012);
+      g.gain.setTargetAtTime(0.0001, t + len * 0.6, 0.03);
+      o.connect(bp);
+      bp.connect(g);
+      routeVoice(g, 0.12);
+      o.start(t);
+      wob.start(t);
+      o.stop(t + len + 0.15);
+      wob.stop(t + len + 0.15);
+    }
+  }
+
   function playToken() {
     // ±6% random pitch variation per DESIGN.md; glassy gold chime with shimmer
     const jitter = 1 + (Math.random() * 2 - 1) * 0.06;
@@ -1026,6 +1061,7 @@ function createAudioController() {
     playLand: sampleOr('land', 'verb', playLand, 0.04),
     playFootstep: sampleOr('footstep', 'step', playFootstep, 0.06),
     playToken: sampleOr('token', 'pickup', playToken, 0), // token already varies ±6 % itself
+    playSqueak: sampleOr('squeak', 'pickup', playSqueak, 0.03),
     playCooler: sampleOr('cooler', 'pickup', playCooler, 0.02),
     playDischarge: sampleOr('discharge', 'pickup', playDischarge, 0.02),
     playDischargeRefused: sampleOr('discharge-refused', 'ui', playDischargeRefused, 0),

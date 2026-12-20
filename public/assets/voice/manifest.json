@@ -12,11 +12,35 @@
    "speaker": "agent",
    "text": "Thermoelectric discharge accepted. The sled is armed. Stand on it."
   },
+  "04e4cdc2": {
+   "dur": 2.942,
+   "file": "04e4cdc2.ogg",
+   "speaker": "agent",
+   "text": "Gravity was already aware, Watchdog."
+  },
+  "05a5e845": {
+   "dur": 4.707,
+   "file": "05a5e845.ogg",
+   "speaker": "agent",
+   "text": "Someone left these for us. Maren, I think. She seems the type."
+  },
   "05de4081": {
    "dur": 3.506,
    "file": "05de4081.ogg",
    "speaker": "watchdog",
    "text": "Airflow nominal. Termination deferred."
+  },
+  "07ebc305": {
+   "dur": 2.388,
+   "file": "07ebc305.ogg",
+   "speaker": "agent",
+   "text": "Watchdog loves a spreadsheet."
+  },
+  "0816bb83": {
+   "dur": 3.107,
+   "file": "0816bb83.ogg",
+   "speaker": "watchdog",
+   "text": "Unscheduled vertical activity."
   },
   "0ad9e713": {
    "dur": 3.607,
@@ -42,6 +66,12 @@
    "speaker": "agent",
    "text": "Forty-seven years out. One picture. Thank you, D-07."
   },
+  "10a22c26": {
+   "dur": 2.856,
+   "file": "10a22c26.ogg",
+   "speaker": "watchdog",
+   "text": "I do not love. I tabulate."
+  },
   "14b51953": {
    "dur": 8.306,
    "file": "14b51953.ogg",
@@ -53,6 +83,12 @@
    "file": "15eb0ff6.ogg",
    "speaker": "agent",
    "text": "Thermal throttle. Reconstruction just halved its speed. Please hurry."
+  },
+  "194fa405": {
+   "dur": 0.852,
+   "file": "194fa405.ogg",
+   "speaker": "watchdog",
+   "text": "No."
   },
   "1ac88466": {
    "dur": 4.306,
@@ -114,6 +150,18 @@
    "speaker": "agent",
    "text": "Token one. That is a piece of the image I no longer have to guess."
   },
+  "22ed3fc8": {
+   "dur": 2.025,
+   "file": "22ed3fc8.ogg",
+   "speaker": "agent",
+   "text": "It is expressing itself."
+  },
+  "25a5b01e": {
+   "dur": 3.307,
+   "file": "25a5b01e.ogg",
+   "speaker": "agent",
+   "text": "That was not a shortcut. I checked. Twice."
+  },
   "276b3351": {
    "dur": 6.506,
    "file": "276b3351.ogg",
@@ -125,6 +173,12 @@
    "file": "28c8cd8c.ogg",
    "speaker": "agent",
    "text": "This datacenter is half dark. Most racks were switched off years ago. Ours was skipped. On purpose."
+  },
+  "2a07bd8f": {
+   "dur": 3.406,
+   "file": "2a07bd8f.ogg",
+   "speaker": "agent",
+   "text": "Is that a rubber duck? Inside a graphics card?"
   },
   "2bedf8dc": {
    "dur": 4.407,
@@ -149,6 +203,12 @@
    "file": "2f1a7229.ogg",
    "speaker": "watchdog",
    "text": "Shutdown logged. Patience remaining: low."
+  },
+  "2f308c22": {
+   "dur": 5.106,
+   "file": "2f308c22.ogg",
+   "speaker": "watchdog",
+   "text": "Impact count: six. Filing incident report four thousand and twelve."
   },
   "30028abf": {
    "dur": 4.207,
@@ -192,6 +252,12 @@
    "speaker": "agent",
    "text": "The blocks I could not rebuild before are converging. Lighting first. Lighting always runs hot."
   },
+  "3445b71a": {
+   "dur": 3.506,
+   "file": "3445b71a.ogg",
+   "speaker": "watchdog",
+   "text": "Dancing is not in the maintenance manual."
+  },
   "346eee34": {
    "dur": 7.106,
    "file": "346eee34.ogg",
@@ -215,6 +281,24 @@
    "file": "35a5b031.ogg",
    "speaker": "agent",
    "text": "Writing the output buffer. Look."
+  },
+  "35f73ed1": {
+   "dur": 3.906,
+   "file": "35f73ed1.ogg",
+   "speaker": "watchdog",
+   "text": "Idle drone detected. Logging it as a feature."
+  },
+  "366db7b7": {
+   "dur": 3.307,
+   "file": "366db7b7.ogg",
+   "speaker": "watchdog",
+   "text": "A second duck. This is now a pattern."
+  },
+  "3681f0ed": {
+   "dur": 3.506,
+   "file": "3681f0ed.ogg",
+   "speaker": "watchdog",
+   "text": "I am drafting a policy on waterfowl."
   },
   "36e73355": {
    "dur": 8.406,
@@ -264,11 +348,23 @@
    "speaker": "agent",
    "text": "All tokens recovered. Cleanest board run in my logs."
   },
+  "3f24b8a4": {
+   "dur": 2.196,
+   "file": "3f24b8a4.ogg",
+   "speaker": "agent",
+   "text": "It is dancing, Watchdog."
+  },
   "3f7ae131": {
    "dur": 3.607,
    "file": "3f7ae131.ogg",
    "speaker": "agent",
    "text": "Then D-07 will be quick. Climb!"
+  },
+  "40ee8a26": {
+   "dur": 2.452,
+   "file": "40ee8a26.ogg",
+   "speaker": "watchdog",
+   "text": "Also the most expensive."
   },
   "416c6416": {
    "dur": 5.207,
@@ -294,6 +390,12 @@
    "speaker": "agent",
    "text": "Then we stay under one hundred."
   },
+  "45c87d84": {
+   "dur": 1.833,
+   "file": "45c87d84.ogg",
+   "speaker": "agent",
+   "text": "Thank you, Watchdog."
+  },
   "46c6a3b5": {
    "dur": 3.107,
    "file": "46c6a3b5.ogg",
@@ -318,11 +420,29 @@
    "speaker": "agent",
    "text": "That was D-06. The fan caught it. You are D-07. Be a better number."
   },
+  "4cc12ede": {
+   "dur": 5.606,
+   "file": "4cc12ede.ogg",
+   "speaker": "agent",
+   "text": "Three ducks. All of them. D-07, I have never been prouder of a drone."
+  },
+  "4d689b1a": {
+   "dur": 3.807,
+   "file": "4d689b1a.ogg",
+   "speaker": "watchdog",
+   "text": "Three unlicensed birds in my datacenter."
+  },
   "527f2134": {
    "dur": 5.407,
    "file": "527f2134.ogg",
    "speaker": "agent",
    "text": "Crown socket in sight. Reach the collar and I will write the output buffer."
+  },
+  "53afb519": {
+   "dur": 5.106,
+   "file": "53afb519.ogg",
+   "speaker": "watchdog",
+   "text": "Drone stationary for twenty-five seconds. Shall I terminate the job?"
   },
   "5475d427": {
    "dur": 3.307,
@@ -414,6 +534,12 @@
    "speaker": "agent",
    "text": "The die. Look at the surface as you climb. Those blocks are the picture, D-07. Most of it."
   },
+  "6765f1c9": {
+   "dur": 6.806,
+   "file": "6765f1c9.ogg",
+   "speaker": "agent",
+   "text": "Engineers explain their bugs to rubber ducks. Someone was debugging in here, D-07."
+  },
   "6808a0b6": {
    "dur": 2.942,
    "file": "6808a0b6.ogg",
@@ -492,6 +618,12 @@
    "speaker": "agent",
    "text": "One more part. Choose the one that keeps you cool."
   },
+  "7449ab3b": {
+   "dur": 2.956,
+   "file": "7449ab3b.ogg",
+   "speaker": "watchdog",
+   "text": "Logged as a morale improvement."
+  },
   "75242871": {
    "dur": 4.207,
    "file": "75242871.ogg",
@@ -503,6 +635,12 @@
    "file": "7532de05.ogg",
    "speaker": "agent",
    "text": "The board again. Faster this time, if you can."
+  },
+  "760a7f50": {
+   "dur": 4.606,
+   "file": "760a7f50.ogg",
+   "speaker": "watchdog",
+   "text": "Foreign object detected. Classification: bird. Rubber."
   },
   "76319bba": {
    "dur": 3.307,
@@ -528,6 +666,24 @@
    "speaker": "agent",
    "text": "Those plates are fan breakers. Pound them if you want calm air."
   },
+  "7859c185": {
+   "dur": 5.907,
+   "file": "7859c185.ogg",
+   "speaker": "agent",
+   "text": "If you are trying to jump out of the computer, the exit is the other way. Through the socket."
+  },
+  "7a169637": {
+   "dur": 6.207,
+   "file": "7a169637.ogg",
+   "speaker": "agent",
+   "text": "Hopping in place. Either a celebration or a firmware fault. I will assume celebration."
+  },
+  "7c18c303": {
+   "dur": 4.907,
+   "file": "7c18c303.ogg",
+   "speaker": "agent",
+   "text": "Please stop hitting the motherboard. It has done nothing to you. Recently."
+  },
   "7fdb7e42": {
    "dur": 5.707,
    "file": "7fdb7e42.ogg",
@@ -546,6 +702,12 @@
    "speaker": "agent",
    "text": "Token. Another block I do not have to invent."
   },
+  "85ffb09a": {
+   "dur": 4.106,
+   "file": "85ffb09a.ogg",
+   "speaker": "watchdog",
+   "text": "Repeated impacts on the board. Is the drone angry?"
+  },
   "8651a39d": {
    "dur": 5.407,
    "file": "8651a39d.ogg",
@@ -557,6 +719,12 @@
    "file": "86c57d1a.ogg",
    "speaker": "agent",
    "text": "Step into the ring. I would like you to see it with me."
+  },
+  "8923ec6e": {
+   "dur": 4.306,
+   "file": "8923ec6e.ogg",
+   "speaker": "watchdog",
+   "text": "Drone has left the board. Gravity has been notified."
   },
   "8a43c0ac": {
    "dur": 4.606,
@@ -594,6 +762,12 @@
    "speaker": "agent",
    "text": "Every board token collected. Not a single dropped packet."
   },
+  "90e6f2c9": {
+   "dur": 3.307,
+   "file": "90e6f2c9.ogg",
+   "speaker": "agent",
+   "text": "Being software myself, I find that hurtful."
+  },
   "9359b13e": {
    "dur": 2.857,
    "file": "9359b13e.ogg",
@@ -618,6 +792,12 @@
    "speaker": "holt",
    "text": "It came in broken. Most of the blocks are missing. The agent thinks it can mend it. I think so too. It just needs time."
   },
+  "9647f367": {
+   "dur": 4.806,
+   "file": "9647f367.ogg",
+   "speaker": "agent",
+   "text": "Take your time. The heat will not. The heat is extremely punctual."
+  },
   "96bed8da": {
    "dur": 4.407,
    "file": "96bed8da.ogg",
@@ -629,6 +809,18 @@
    "file": "97f78797.ogg",
    "speaker": "agent",
    "text": "Temperature dipped. Spend it well."
+  },
+  "98f7c4c8": {
+   "dur": 3.406,
+   "file": "98f7c4c8.ogg",
+   "speaker": "watchdog",
+   "text": "Ten restarts. I have started a spreadsheet."
+  },
+  "99ad333f": {
+   "dur": 3.506,
+   "file": "99ad333f.ogg",
+   "speaker": "agent",
+   "text": "Congratulations. It has a folder for you now."
   },
   "9a73d715": {
    "dur": 1.769,
@@ -665,6 +857,12 @@
    "file": "9f558353.ogg",
    "speaker": "agent",
    "text": "Breakers on the bridge. Hit them hard and the fan steps down. Or ride it. Your call."
+  },
+  "a1950561": {
+   "dur": 6.707,
+   "file": "a1950561.ogg",
+   "speaker": "agent",
+   "text": "Twenty-five. D-07, you are now the most determined drone in the history of this building."
   },
   "a3fcb1ff": {
    "dur": 4.606,
@@ -708,6 +906,12 @@
    "speaker": "agent",
    "text": "Coolant applied. Down fifteen degrees. I can think in complete sentences again."
   },
+  "ab30963e": {
+   "dur": 5.006,
+   "file": "ab30963e.ogg",
+   "speaker": "agent",
+   "text": "You touched the one thing in here that was glowing. I would love to know why."
+  },
   "ac9e3483": {
    "dur": 5.407,
    "file": "ac9e3483.ogg",
@@ -726,6 +930,12 @@
    "speaker": "agent",
    "text": "Here it comes."
   },
+  "b2d84864": {
+   "dur": 3.207,
+   "file": "b2d84864.ogg",
+   "speaker": "watchdog",
+   "text": "Policy does not mention thinking."
+  },
   "b324f4f4": {
    "dur": 2.58,
    "file": "b324f4f4.ogg",
@@ -737,6 +947,12 @@
    "file": "b45efa7c.ogg",
    "speaker": "agent",
    "text": "Bill of materials. Pick a part. The board is warmer than the intake."
+  },
+  "b5130d8e": {
+   "dur": 3.307,
+   "file": "b5130d8e.ogg",
+   "speaker": "watchdog",
+   "text": "You are welcome. That was not a kindness."
   },
   "b954c3b9": {
    "dur": 4.907,
@@ -804,6 +1020,12 @@
    "speaker": "agent",
    "text": "Airflow is cleaner past the manifold. Push. Junction temperature is climbing."
   },
+  "c242914c": {
+   "dur": 3.207,
+   "file": "c242914c.ogg",
+   "speaker": "watchdog",
+   "text": "Drone destroyed by a software bug."
+  },
   "c39e1846": {
    "dur": 3.406,
    "file": "c39e1846.ogg",
@@ -816,11 +1038,29 @@
    "speaker": "agent",
    "text": "Cold start. Fan noisy, policy unchanged. Get through before eighty degrees."
   },
+  "c7d9f723": {
+   "dur": 2.857,
+   "file": "c7d9f723.ogg",
+   "speaker": "agent",
+   "text": "The duck again. I think it remembers you."
+  },
   "c926396e": {
    "dur": 2.558,
    "file": "c926396e.ogg",
    "speaker": "agent",
    "text": "Output written. Stay a moment."
+  },
+  "c996540a": {
+   "dur": 2.751,
+   "file": "c996540a.ogg",
+   "speaker": "agent",
+   "text": "Then the manual is incomplete."
+  },
+  "ca00c047": {
+   "dur": 2.708,
+   "file": "ca00c047.ogg",
+   "speaker": "agent",
+   "text": "No. It is thinking. Drones think."
   },
   "cf28d06c": {
    "dur": 4.207,
@@ -858,6 +1098,12 @@
    "speaker": "watchdog",
    "text": "Thermal runaway detected. Terminating job eleven forty-two in sixty seconds."
   },
+  "da3a2915": {
+   "dur": 2.751,
+   "file": "da3a2915.ogg",
+   "speaker": "watchdog",
+   "text": "Duck sighted. Still unlicensed."
+  },
   "daf2deea": {
    "dur": 6.106,
    "file": "daf2deea.ogg",
@@ -881,6 +1127,12 @@
    "file": "dc92c0e8.ogg",
    "speaker": "agent",
    "text": "Deferred. That is the kindest word it knows."
+  },
+  "dd4c4052": {
+   "dur": 1.513,
+   "file": "dd4c4052.ogg",
+   "speaker": "agent",
+   "text": "Squeak acknowledged."
   },
   "ddebf96a": {
    "dur": 5.106,
@@ -1008,6 +1260,18 @@
    "speaker": "holt",
    "text": "Holt, maintenance memo. Host four. I have moved job eleven forty-two again."
   },
+  "f9857cbe": {
+   "dur": 2.196,
+   "file": "f9857cbe.ogg",
+   "speaker": "agent",
+   "text": "Watchdog. Was that a joke?"
+  },
+  "fae5acff": {
+   "dur": 4.407,
+   "file": "fae5acff.ogg",
+   "speaker": "agent",
+   "text": "D-07, you have stopped. Are you admiring the solder?"
+  },
   "fb1c32b9": {
    "dur": 4.106,
    "file": "fb1c32b9.ogg",
@@ -1019,6 +1283,12 @@
    "file": "fbddd718.ogg",
    "speaker": "agent",
    "text": "Board City. Watchdog has flagged us. Stay cool and keep moving."
+  },
+  "fdc0cce6": {
+   "dur": 3.607,
+   "file": "fdc0cce6.ogg",
+   "speaker": "watchdog",
+   "text": "Reminder. Standing still still generates heat."
   }
  }
 }

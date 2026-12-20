@@ -317,8 +317,11 @@ export function startNarrator(ctx) {
       if (wasIdle) clearLines();
       if (typing) finishTyping();
       stopVoice();
+      // A critical line interrupts the current conversation: drop queued chatter and the rest of the
+      // interrupted scene (its fast follow-ups), so two conversations never interleave. The new scene's own
+      // follow-ups are queued after this call by pushScene.
       for (let i = queue.length - 1; i >= 0; i--) {
-        if (!queue[i].critical && !queue[i].fast) queue.splice(i, 1);
+        if (!queue[i].critical) queue.splice(i, 1);
       }
       if (full.alert) setAlertPulse(true);
       beginLine(full);
@@ -533,6 +536,12 @@ export function startNarrator(ctx) {
   listen('event:end', (d) => ({ name: typeof d?.name === 'string' ? d.name.trim().toUpperCase() : '' }));
   listen('enemy:kill');
   listen('cooler');
+  listen('fun:idle');
+  listen('fun:pounds');
+  listen('fun:hops');
+  listen('fun:deaths', (d) => ({ id: d?.id }));
+  listen('duck:found', (d) => ({ id: d?.id }));
+  listen('duck:again');
   listen('reveal:start');
 
   // Hide narrator cleanly when returning to title screen or pause menus request it

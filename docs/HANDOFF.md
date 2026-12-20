@@ -19,6 +19,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `bb058de` | M5 cast + voiced dialogue | `story.js` (scenes, speakers), `audio/voice.js`, `narrator.js`, `sfx.js` dialogue bus, `tools/voice/**`, `public/assets/voice/**` |
 | `635727e` | M6 story in BOARD + FINALE | `board.js`, `finale.js`, `zones/storyProps.js` (dead drones, Holt note, die image), `story.js` anchors/records |
 | `c2e5ffc` | M7 cleaner UI | `narrator.js` subtitles, `styles.js` HUD pass (also fixes `formatDeltaMs`) |
+| M9 (next commit) | Fun: comic reactions + rubber ducks | `funMonitor.js`, `ducks.js`, `story.js` fun/duck banks, `narrator.js` (critical lines drop the interrupted scene), `sfx.js` squeak, level `duck:` entries, share card DUCKS |
 | `24b4f19` | M8 sound, menus, subtitles | `screens.js` gamepad menus + subtitle rows + loading tips, `settings.js` subtitle fields, `sfx.js` zone beds / heat ticks / surge lull, `game.js` wiring |
 
 ## Run / test
@@ -33,7 +34,7 @@ node tools/qa/measure-moves.mjs            # move reach table (MOVEMENT_DESIGN.m
 node tools/qa/launch-arc.mjs               # CAP BANK launch lands on the INTAKE bridge
 ```
 Voices: `node tools/voice/dump-lines.mjs > /tmp/lines.json && python tools/voice/generate.py /tmp/lines.json --models <dir>` (see the script header); `__overclock.voiceState()`.
-Debug API additions: `__overclock.runReport()`, `.interact(id)`, `.eventState()`, `.probePhoto(cityLights)`.
+Debug API additions: `__overclock.runReport()`, `.interact(id)`, `.eventState()`, `.probePhoto(cityLights)`, `.funState()`, `.emit(event, data)`. Reset ducks: `localStorage.removeItem('overclock_ducks_v1')`.
 URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level=board&shot=board-trace-dolly` trailer camera ·
 `?webgl` force WebGL2 · `?debug=1` exposes `window.__overclock` off localhost. Keys: F3 perf overlay, F4 60 s perf record (JSON copied).
 
@@ -57,6 +58,9 @@ URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level
 | Zone sounds wrong / missing | `setAmbienceZone` not called, or `zoneBed` false in `__overclock.audio.debugState()` | `sfx.js` `buildZoneBed`, `game.js` `startPlayingCurrentLevel` |
 | Gamepad moves two menu rows at once | stick repeat timing (380 ms first, then 140 ms) | `screens.js` `startMenuGamepad` |
 | Subtitles too small / unreadable | SUBTITLE SIZE / SUBTITLE BACKING settings, `<html data-sub-size data-sub-backing>` | `settings.js` `applySubtitleSettings`, `narrator.js` CSS |
+| A duck can't be picked up / is in a wall | `duck.position` in the level config is the floor point; pickup radius 1.35 m from the drone's centre | `ducks.js`, `intake.js` / `board.js` / `finale.js` `duck:` |
+| Jokes never fire | `fun:*` events once per zone attempt; idle needs 25 s still; `__overclock.funState()`, `__overclock.emit('fun:hops')` | `funMonitor.js` |
+| Two conversations mixed together | a critical line must drop the rest of the interrupted scene | `narrator.js` `push` critical branch |
 | Narrator silent | setting NARRATOR OFF/STORY, or strict banks with an unknown id | `narrator.js` `narratorMode`, `story.js` `STRICT_SCOPE` |
 
 ## Owner TODO (only possible on real hardware)
