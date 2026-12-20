@@ -19,7 +19,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `bb058de` | M5 cast + voiced dialogue | `story.js` (scenes, speakers), `audio/voice.js`, `narrator.js`, `sfx.js` dialogue bus, `tools/voice/**`, `public/assets/voice/**` |
 | `635727e` | M6 story in BOARD + FINALE | `board.js`, `finale.js`, `zones/storyProps.js` (dead drones, Holt note, die image), `story.js` anchors/records |
 | `c2e5ffc` | M7 cleaner UI | `narrator.js` subtitles, `styles.js` HUD pass (also fixes `formatDeltaMs`) |
-| M8 (this commit) | Sound, menus, accessibility | `screens.js` gamepad menus + subtitle rows + loading tips, `settings.js` subtitle fields, `sfx.js` zone beds / heat ticks / surge lull, `game.js` wiring |
+| `24b4f19` | M8 sound, menus, subtitles | `screens.js` gamepad menus + subtitle rows + loading tips, `settings.js` subtitle fields, `sfx.js` zone beds / heat ticks / surge lull, `game.js` wiring |
 
 ## Run / test
 ```bash
