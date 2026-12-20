@@ -106,3 +106,18 @@ settles, so the zone's second half starts calm. Needs a human listening pass (no
   are unknown. If the owner wants human performances, every line in the manifest is the list for voice actors (169 lines,
   ~13 min); 27 non-AGENT lines first.
 - **Fallback (placeholder):** a line added to the script without a generated clip falls back to the browser speech API.
+
+## Zone beds and details (milestone 8, 2026-12-20)
+
+Each zone now has its own room tone under the shared fan/whine bed (`sfx.js` `buildZoneBed`, crossfaded on zone start):
+
+| Zone | Bed | Details (random, panned) |
+|---|---|---|
+| INTAKE | low-passed pink-noise airflow breathing on a 0.07 Hz LFO | dust rattles in the shroud every 4–10 s |
+| BOARD CITY | 100 Hz VRM buzz (band-passed sawtooth), faint 7.35 kHz inductor sing, brown-noise air | capacitor ticks every 0.7–3 s, a relay double-click now and then |
+| FRAME COMPLETE | 41 / 41.6 / 82.4 Hz drone beating slowly, sub-90 Hz pressure noise | silicon crackle clusters, denser and louder with heat |
+
+All zones: above ~67 °C a metallic thermal-expansion tick plays, faster as heat rises. The bed swells up to +45 % with heat.
+After FAN SURGE ends the fan and bed drop to 30 % and climb back over 8 s (`ambienceLull`), so the zone has a quiet beat.
+Nothing here has been listened to. The 7.35 kHz sing and the board ticks are the likeliest to be annoying on headphones;
+their gains are in `buildZoneBed` / `zoneDetails`.

@@ -40,3 +40,11 @@ Owner asked for a cleaner, simpler UI. Changes (before/after: `docs/audit/slice/
 - Timer smaller and dimmer; the segment/delta row shows only while racing a best time; token counter and event text dimmer.
 - **Bug fixed:** since milestone 2 the interaction-prompt CSS had been pasted into `formatDeltaMs`'s template string, so split
   deltas carried CSS text and the prompt had no styling. Both corrected.
+
+## Milestone 8 (2026-12-20): menus, subtitles, sound
+
+- Menus take a standard gamepad: d-pad or left stick moves, A picks, B goes back. A button held when a menu opens is ignored until released.
+- Settings gain SUBTITLE SIZE (small / medium / large) and SUBTITLE BACKING (dark band behind the lines). Screenshot: `docs/audit/slice/m8-subtitles-large-backing.jpg`.
+- Loading screens show one tip, half controls and half world, with no spoilers past INTAKE. Screenshot: `docs/audit/slice/m8-loading-tip.jpg`.
+- Zone beds, heat ticks and the post-surge quiet are described in `AUDIO_DIRECTION.md`. Headless check: `debugState()` reports `zone` and `zoneBed: true` in INTAKE and BOARD.
+- Not tested: a real gamepad, and any of this by ear.

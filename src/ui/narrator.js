@@ -63,6 +63,16 @@ const STYLE_TEXT = `
     transition: opacity 220ms ease-out;
     z-index: 45; /* above the frame-reveal plate so the closing conversation is readable over the photograph */
   }
+  html[data-sub-size="s"] .oc-narrator { font-size: clamp(12px, 0.95vw, 14px); }
+  html[data-sub-size="l"] .oc-narrator { font-size: clamp(18px, 1.55vw, 24px); width: min(980px, calc(100vw - 48px)); }
+  html[data-sub-backing="on"] .oc-narrator-line:not(.r2) {
+    display: table;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 6px 14px 7px;
+    background: rgba(6, 7, 8, 0.72);
+    border-radius: 3px;
+  }
   .oc-narrator.on { opacity: 1; }
   .oc-narrator.on.idle { opacity: 0; }
   .oc-narrator-head { display: none; }

@@ -15,6 +15,8 @@ const SETTINGS_KEY = 'overclock_settings_v1';
  * @property {number} shakeIntensity 0.5 (LOW) or 1 (FULL); screenShake false = off
  * @property {boolean} cameraBob head bob + strafe roll
  * @property {'full'|'story'|'off'} narrator AGENT/7B log: everything, story beats only, or off (records still show)
+ * @property {'s'|'m'|'l'} subtitleSize subtitle text size
+ * @property {boolean} subtitleBacking dark band behind subtitles for readability
  */
 
 /** @returns {GameSettings} */
@@ -29,6 +31,8 @@ export function defaultSettings() {
     shakeIntensity: 1,
     cameraBob: true,
     narrator: 'full',
+    subtitleSize: 'm',
+    subtitleBacking: false,
   };
 }
 
@@ -49,6 +53,8 @@ export function loadSettings() {
       shakeIntensity: typeof p?.shakeIntensity === 'number' ? Math.max(0, Math.min(1, p.shakeIntensity)) : def.shakeIntensity,
       cameraBob: typeof p?.cameraBob === 'boolean' ? p.cameraBob : def.cameraBob,
       narrator: p?.narrator === 'story' || p?.narrator === 'off' ? p.narrator : 'full',
+      subtitleSize: p?.subtitleSize === 's' || p?.subtitleSize === 'l' ? p.subtitleSize : 'm',
+      subtitleBacking: p?.subtitleBacking === true,
     };
   } catch {
     return def;
@@ -64,4 +70,12 @@ export function saveSettings(settings) {
   } catch {
     // ignore storage failures
   }
+}
+
+/** Subtitle presentation lives on <html> data attributes so the narrator CSS can follow it without a reload. */
+export function applySubtitleSettings(settings) {
+  if (typeof document === 'undefined') return;
+  const el = document.documentElement;
+  el.dataset.subSize = settings?.subtitleSize || 'm';
+  el.dataset.subBacking = settings?.subtitleBacking ? 'on' : 'off';
 }

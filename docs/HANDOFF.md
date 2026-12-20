@@ -1,6 +1,6 @@
 # HANDOFF — for the next agent (e.g. on the owner's Mac)
 
-Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. Five milestone commits on top of
+Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. Milestone commits on top of
 `10e72ac`; each is self-contained and can be reverted alone:
 
 | Commit | Milestone | Touches |
@@ -16,6 +16,10 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. F
 | `f756b86` | M2 discharge + story | `interactables.js`, `controller.launch`, `input.js`/`bindings.js` interact, `story.js`, `narrator.js`, `intake.js` config |
 | `4409d8d` | M3 INTAKE + FAN SURGE v2 | `events/intakeFanSurge.js`, `zones/storyProps.js`, `intake.js` |
 | `c2e0af4` | M4 ending photograph | `render/probePhoto.js`, `finale.js` reveal, `game.js` share image, `screens.js` copy |
+| `bb058de` | M5 cast + voiced dialogue | `story.js` (scenes, speakers), `audio/voice.js`, `narrator.js`, `sfx.js` dialogue bus, `tools/voice/**`, `public/assets/voice/**` |
+| `635727e` | M6 story in BOARD + FINALE | `board.js`, `finale.js`, `zones/storyProps.js` (dead drones, Holt note, die image), `story.js` anchors/records |
+| `c2e5ffc` | M7 cleaner UI | `narrator.js` subtitles, `styles.js` HUD pass (also fixes `formatDeltaMs`) |
+| M8 (this commit) | Sound, menus, accessibility | `screens.js` gamepad menus + subtitle rows + loading tips, `settings.js` subtitle fields, `sfx.js` zone beds / heat ticks / surge lull, `game.js` wiring |
 
 ## Run / test
 ```bash
@@ -50,12 +54,15 @@ URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level
 | Ending shows black or the old frame | photo not ready after 4 s, or `getRevealImage` empty | `probePhoto.js`, `finale.js` `reveal()` |
 | No voices / voices cut off | manifest not loaded, voices toggled off (`V`, localStorage `overclock_voice_v2`), or no user gesture yet | `audio/voice.js`, `narrator.js` `beginLine` |
 | Music too loud under voices | `voice` duck −8 dB | `sfx.js` `setVoiceActive` |
+| Zone sounds wrong / missing | `setAmbienceZone` not called, or `zoneBed` false in `__overclock.audio.debugState()` | `sfx.js` `buildZoneBed`, `game.js` `startPlayingCurrentLevel` |
+| Gamepad moves two menu rows at once | stick repeat timing (380 ms first, then 140 ms) | `screens.js` `startMenuGamepad` |
+| Subtitles too small / unreadable | SUBTITLE SIZE / SUBTITLE BACKING settings, `<html data-sub-size data-sub-backing>` | `settings.js` `applySubtitleSettings`, `narrator.js` CSS |
 | Narrator silent | setting NARRATOR OFF/STORY, or strict banks with an unknown id | `narrator.js` `narratorMode`, `story.js` `STRICT_SCOPE` |
 
 ## Owner TODO (only possible on real hardware)
 1. F4 in each zone on the M4 Air (Chrome, then Safari); paste results into `docs/PERFORMANCE_BUDGET.md`.
 2. Walk the visual checklist at the end of `docs/ART_DIRECTION.md` and the playtest list in `docs/GAME_FEEL.md` (dash length!).
-3. Headphone pass: `docs/AUDIO_DIRECTION.md` "Needs a human".
+3. Headphone pass: `docs/AUDIO_DIRECTION.md` "Needs a human", including all three voices and the zone beds.
 4. Record the demo video in capture mode.
 
 Open issues with priorities: `docs/KNOWN_ISSUES.md`. Everything about why: `docs/AUDIT.md`.

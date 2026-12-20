@@ -23,7 +23,7 @@ import { createVFX } from './vfx.js';
 import { createGhost } from './ghost.js';
 import { createEventDirector } from './events/index.js';
 import { loadSave, writeSave, recordBestTime, loadGhost, saveGhost } from './upgrades.js';
-import { loadSettings, saveSettings } from './settings.js';
+import { loadSettings, saveSettings, applySubtitleSettings } from './settings.js';
 import { injectUIStyles } from '../ui/styles.js';
 import { createHUD } from '../ui/hud.js';
 import { createUpgradeScreen } from '../ui/upgrades.js';
@@ -144,6 +144,7 @@ export async function startGame(ctx) {
   if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
   player.applySettings(settings);
   ctx.setReduceFlashing?.(settings.reduceFlashing);
+  applySubtitleSettings(settings);
 
   /** @type {'loading'|'title'|'playing'|'paused'|'photo'|'upgrade'|'transitioning'|'share'} */
   let state = 'loading';
@@ -213,8 +214,10 @@ export async function startGame(ctx) {
     const label = typeof d?.name === 'string' ? d.name.trim().toUpperCase() : null;
     if (label && state === 'playing') hud.setActiveEvent(label);
   });
-  ctx.bus.on('event:end', () => {
+  ctx.bus.on('event:end', (d) => {
     hud.setActiveEvent(null);
+    // After the surge the intake fan spins down: a few seconds of quiet before the bed climbs back.
+    if (d?.zone === 'intake') sfx.ambienceLull(8);
   });
   /** @type {number[][]} */
   let currentGhostSamples = [];
@@ -373,6 +376,7 @@ export async function startGame(ctx) {
     if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
     player.applySettings(settings);
     ctx.setReduceFlashing?.(settings.reduceFlashing);
+    applySubtitleSettings(settings);
   }
 
   function disposeLevelEntities() {
@@ -499,6 +503,7 @@ export async function startGame(ctx) {
     state = 'playing';
     if (currentLevel) {
       telemetry.zoneStart(currentLevel.id);
+      sfx.setAmbienceZone(currentLevel.id);
       heat.resetSources();
       zonePeak = 45;
     }

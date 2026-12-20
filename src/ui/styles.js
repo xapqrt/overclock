@@ -673,6 +673,16 @@ export function injectUIStyles() {
       text-overflow: ellipsis;
     }
 
+    .oc-loading-tip {
+      margin-top: 18px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-dim);
+      opacity: 0.85;
+      white-space: normal;
+      max-width: 420px;
+    }
+
     /* Full-bleed Photorealistic Frame Complete Reveal Plate */
     .oc-frame-reveal {
       position: absolute;

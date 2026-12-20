@@ -133,6 +133,13 @@ function createAudioController() {
   let alarmTimer = 0;
   let pitchScale = 1;
   let ambienceStarted = false;
+  // Zone beds + detail one-shots (milestone 8): each zone gets its own room tone under the shared fan/whine bed.
+  let zoneId = 'intake';
+  let zoneBed = null;
+  let zoneDetailTimer = 2;
+  let heatTickTimer = 3;
+  let lullStart = 0;
+  let lullEnd = 0;
 
   function ensureContext() {
     if (ctx) {
@@ -424,6 +431,219 @@ function createAudioController() {
     fanSubOsc.start();
     whineOsc.start();
     whineOsc2.start();
+    buildZoneBed();
+  }
+
+  function bufSource(buf) {
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    return src;
+  }
+
+  /** Continuous room tone for the current zone, faded in under the fan bed. */
+  function buildZoneBed() {
+    if (!ctx || !ambienceStarted || !pinkNoise || !brownNoise) return;
+    const out = ambienceBus || sfxBus;
+    if (!out) return;
+    if (zoneBed) {
+      const old = zoneBed;
+      old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
+      setTimeout(() => {
+        for (const n of old.nodes) {
+          try { n.stop?.(); } catch { /* already stopped */ }
+          try { n.disconnect(); } catch { /* ignore */ }
+        }
+        try { old.gain.disconnect(); } catch { /* ignore */ }
+      }, 3000);
+      zoneBed = null;
+    }
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    g.connect(out);
+    const nodes = [];
+    const add = (...n) => nodes.push(...n);
+    if (zoneId === 'board') {
+      // VRM buzz: a 100 Hz sawtooth band-passed into a dry, electrical hum, plus a faint inductor sing.
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = 100;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 420;
+      bp.Q.value = 2.4;
+      const og = ctx.createGain();
+      og.gain.value = 0.045;
+      o.connect(bp); bp.connect(og); og.connect(g);
+      const sing = ctx.createOscillator();
+      sing.type = 'sine';
+      sing.frequency.value = 7350;
+      const sg = ctx.createGain();
+      sg.gain.value = 0.0045;
+      sing.connect(sg); sg.connect(g);
+      const air = bufSource(brownNoise);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 260;
+      const ag = ctx.createGain();
+      ag.gain.value = 0.18;
+      air.connect(lp); lp.connect(ag); ag.connect(g);
+      o.start(); sing.start(); air.start();
+      add(o, bp, og, sing, sg, air, lp, ag);
+    } else if (zoneId === 'finale') {
+      // Die-level drone: two detuned low sines beating slowly, an octave above, and pressure noise.
+      for (const [f, a] of [[41, 0.11], [41.6, 0.09], [82.4, 0.035]]) {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f;
+        const og = ctx.createGain();
+        og.gain.value = a;
+        o.connect(og); og.connect(g);
+        o.start();
+        add(o, og);
+      }
+      const press = bufSource(brownNoise);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 90;
+      const pg = ctx.createGain();
+      pg.gain.value = 0.35;
+      press.connect(lp); lp.connect(pg); pg.connect(g);
+      press.start();
+      add(press, lp, pg);
+    } else {
+      // INTAKE: slow airflow gusts, a low-passed pink noise whose level breathes with a very slow LFO.
+      const air = bufSource(pinkNoise);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 560;
+      const ag = ctx.createGain();
+      ag.gain.value = 0.06;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.07;
+      const depth = ctx.createGain();
+      depth.gain.value = 0.045;
+      lfo.connect(depth); depth.connect(ag.gain);
+      air.connect(lp); lp.connect(ag); ag.connect(g);
+      air.start(); lfo.start();
+      add(air, lp, ag, lfo, depth);
+    }
+    zoneBed = { gain: g, nodes };
+  }
+
+  /** @param {string} id zone id ('intake' | 'board' | 'finale') */
+  function setAmbienceZone(id) {
+    const next = id === 'board' || id === 'finale' ? id : 'intake';
+    if (next === zoneId && zoneBed) return;
+    zoneId = next;
+    zoneDetailTimer = 1.5 + Math.random() * 2;
+    buildZoneBed();
+  }
+
+  /** Fan spin-down after a set piece: ambience drops, then climbs back over `seconds`. */
+  function ambienceLull(seconds = 7) {
+    if (!ctx) return;
+    lullStart = ctx.currentTime;
+    lullEnd = lullStart + Math.max(1, seconds);
+  }
+
+  function lullFactor(now) {
+    if (now >= lullEnd) return 1;
+    const k = (now - lullStart) / (lullEnd - lullStart);
+    return k < 0.55 ? 0.3 : 0.3 + 0.7 * ((k - 0.55) / 0.45);
+  }
+
+  /** One filtered noise grain on the ambience bus (ticks, crackle, rattles). */
+  function grain(delay, { dur = 0.006, freq = 4000, q = 1.2, type = 'bandpass', gain = 0.05, pan = 0 } = {}) {
+    const out = ambienceBus || sfxBus;
+    if (!ctx || !whiteNoise || !out || muted) return;
+    const t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = whiteNoise;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.0012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let last = g;
+    if (ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p);
+      last = p;
+    }
+    src.connect(f); f.connect(g); last.connect(out);
+    src.start(t, Math.random() * 1.2, dur + 0.02);
+  }
+
+  /** Metallic thermal-expansion tick: heatsink fins and solder settling as the die heats. */
+  function heatTink(pan) {
+    const out = ambienceBus || sfxBus;
+    if (!ctx || !out || muted) return;
+    const t = ctx.currentTime;
+    const f = 2700 + Math.random() * 1600;
+    for (const [mul, amp] of [[1, 0.03], [2.76, 0.012]]) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f * mul;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(amp, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+      let last = g;
+      if (ctx.createStereoPanner) {
+        const p = ctx.createStereoPanner();
+        p.pan.value = pan;
+        g.connect(p);
+        last = p;
+      }
+      o.connect(g); last.connect(out);
+      o.start(t);
+      o.stop(t + 0.12);
+    }
+  }
+
+  function zoneDetails(dt, heatNorm) {
+    zoneDetailTimer -= dt;
+    const pan = () => Math.random() * 1.6 - 0.8;
+    if (zoneDetailTimer <= 0) {
+      if (zoneId === 'board') {
+        if (Math.random() < 0.18) {
+          // relay: two clicks a few ms apart
+          const p = pan();
+          grain(0, { dur: 0.008, freq: 2200, q: 0.9, gain: 0.07, pan: p });
+          grain(0.011, { dur: 0.006, freq: 3100, q: 0.9, gain: 0.05, pan: p });
+        } else {
+          grain(0, { dur: 0.004, freq: 3800 + Math.random() * 2400, q: 1.6, gain: 0.04 + heatNorm * 0.03, pan: pan() });
+        }
+        zoneDetailTimer = 0.7 + Math.random() * 2.4 * (1 - heatNorm * 0.5);
+      } else if (zoneId === 'finale') {
+        const n = 3 + Math.floor(Math.random() * (4 + heatNorm * 8));
+        const p = pan();
+        for (let i = 0; i < n; i++) {
+          grain(Math.random() * 0.35, { dur: 0.003 + Math.random() * 0.004, freq: 1800 + Math.random() * 5000, q: 0.8, gain: 0.02 + heatNorm * 0.035, pan: p + (Math.random() - 0.5) * 0.3 });
+        }
+        zoneDetailTimer = 1.0 + Math.random() * 3.2 * (1 - heatNorm * 0.65);
+      } else {
+        // dust rattling in the fan shroud
+        const p = pan();
+        const n = 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) grain(i * (0.03 + Math.random() * 0.03), { dur: 0.005, freq: 1600 + Math.random() * 900, q: 2, gain: 0.025, pan: p });
+        zoneDetailTimer = 4 + Math.random() * 6;
+      }
+    }
+    if (heatNorm > 0.4) {
+      heatTickTimer -= dt;
+      if (heatTickTimer <= 0) {
+        heatTink(pan());
+        heatTickTimer = (5.5 - heatNorm * 4.2) * (0.6 + Math.random() * 0.8);
+      }
+    } else {
+      heatTickTimer = 2 + Math.random() * 2;
+    }
   }
 
   function unlock() {
@@ -468,7 +688,10 @@ function createAudioController() {
     const now = ctx.currentTime;
     const heatNorm = clamp((tempC - 45) / 55, 0, 1);
 
-    const targetGain = active ? 0.038 + heatNorm * 0.14 : 0.014;
+    const lull = lullFactor(now);
+    const targetGain = (active ? 0.038 + heatNorm * 0.14 : 0.014) * lull;
+    if (zoneBed) zoneBed.gain.gain.setTargetAtTime((active ? 1 + heatNorm * 0.45 : 0.3) * (0.5 + 0.5 * lull), now, 0.4);
+    if (active) zoneDetails(dt, heatNorm);
     fanGain.gain.setTargetAtTime(targetGain, now, 0.12);
     fanFilter.frequency.setTargetAtTime((160 + heatNorm * 680) * pitchScale, now, 0.15);
     fanOsc.frequency.setTargetAtTime((62 + heatNorm * 92) * pitchScale, now, 0.15);
@@ -791,6 +1014,8 @@ function createAudioController() {
     setMuted,
     isMuted,
     updateAmbience,
+    setAmbienceZone,
+    ambienceLull,
     // one-shots: voice-limited per category, pitch-varied, replaceable by a sample with the same id
     playJump: sampleOr('jump', 'verb', playJump, 0.03),
     playDoubleJump: sampleOr('double-jump', 'verb', playDoubleJump, 0.03),
@@ -825,6 +1050,9 @@ function createAudioController() {
         volumes: { ...vol },
         ducks: { ...ducks },
         paused,
+        zone: zoneId,
+        zoneBed: Boolean(zoneBed),
+        lull: ctx ? +lullFactor(ctx.currentTime).toFixed(2) : 1,
         live,
         musicDuck: musicDuck ? +musicDuck.gain.value.toFixed(3) : null,
         musicLP: musicLP ? Math.round(musicLP.frequency.value) : null,

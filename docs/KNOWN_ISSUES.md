@@ -1,6 +1,6 @@
 # KNOWN_ISSUES — OVERCLOCK
 
-Status as of 2026-12-19, branch `claude/project-thread-jmzn19`. P0 = must fix before submission.
+Status as of 2026-12-20, branch `claude/project-thread-jmzn19`. P0 = must fix before submission.
 
 | # | Pri | Issue | Evidence | Milestone |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Status as of 2026-12-19, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 4 | ~~P0~~ fixed | ~~Reduce flashing incomplete~~ now covers frame-holding, tear and flood (milestone 3) | | 3 |
 | 5 | ~~P1~~ fixed | ~~Board ferries drift~~ (kinematic now, 0.0000 m) | | 2 |
 | 6 | ~~P1~~ fixed | ~~Dash/pound presses dropped~~ (buffered 0.12 s) | | 2 |
-| 7 | ~~P1~~ fixed | Gamepad (milestone 2) + rebinding screen (milestone 5); menus not gamepad-navigable | | 5 |
+| 7 | ~~P1~~ fixed | Gamepad (milestone 2) + rebinding screen (milestone 5); menus gamepad-navigable (M8, untested on a real pad) | | M8 |
 | 8 | ~~P1~~ fixed | ~~No volume sliders~~ five bus volumes (milestone 4) | | 4 |
 | 9 | P1 → review | Flat decks: micro-surface added (milestone 3); judge on the Mac | `docs/audit/visuals/` | human |
 | 10 | ~~P1~~ fixed | ~~Viewmodel rail over the gauge~~ lowered (milestone 3) | | 3 |
@@ -27,11 +27,13 @@ Status as of 2026-12-19, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 22 | P1 | No recorded/licensed audio; all synthesized (pipeline ready) | `docs/AUDIO_ASSETS.md` | owner |
 | 23 | P2 | Surface sounds are per zone, not per collider | `game.js` SURFACE_BY_ZONE | later |
 | 24 | ~~P0~~ fixed | First-frame / zone-entry shader-compile hitch (milestone 5) | `QUALITY_REPORT.md` | 5 |
-| 25 | P2 | Share card / BOM are big framed panels; menus not gamepad-navigable | `QUALITY_REPORT.md` | human |
+| 25 | P2 | Share card / BOM are big framed panels (menus are gamepad-navigable since M8) | `QUALITY_REPORT.md` | human |
 | 26 | ~~P1~~ fixed (milestone 1) | Releasing forward before an air dash carries it **further** (23.3 m vs 18.2 m held): air control bleeds dash speed only while a key is held | `tools/qa/measure-moves.mjs`, `MOVEMENT_DESIGN.md` | movement |
 | 27 | P1 → partly fixed (milestone 3) | INTAKE now has a launcher route and two off-line coolers; BOARD and FINALE are still single-route | `THERMAL_SYSTEMS.md` | slice |
 | 28 | ~~P0~~ fixed (milestones 2 + 4) | Story script and finale diorama told the rainy-street story | `story.js`, `finale.js`; `NARRATIVE_BIBLE.md` | 05, 15 |
 | 29 | ~~P2~~ fixed (milestone 1) | Ground pound has no movement use outside stomping (rebound jump added) | `MOVEMENT_DESIGN.md` | movement |
 | 30 | P2 | `buildRainyNeonStreetDiorama` and its street textures are now unused code in `finaleProps.js` / `zoneTextures.js` (not bundled-in at runtime, but still in the source) | | later |
-| 31 | P1 | BOARD CITY and FRAME COMPLETE have no interactables or new story props yet; their set pieces are still passive | `PRODUCTION_ROADMAP.md` 11, 12 | after Dec 25 |
+| 31 | P1 → partly fixed (M6) | BOARD and FINALE now have records, dead drones, a note and the die image; their set pieces are still passive | `ENVIRONMENTAL_STORYTELLING.md` | after Dec 25 |
+| 32 | P1 | Nobody has listened to the 169 voice clips or the M8 zone beds; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
+| 33 | P2 | Loading tips and subtitles can sit close together on short windows | `docs/audit/slice/m8-loading-tip.jpg` | later |
 | 19 | info | WebGPU high path never observed by this audit (software WebGL2 only) | `AUDIT.md` | owner |

@@ -37,12 +37,28 @@ export function createScreens(uiRoot) {
       </div>
       <div class="oc-loading-track"><div class="oc-loading-fill" data-load-fill></div></div>
       <div class="oc-loading-asset" data-load-asset>INITIALIZING PIPELINE</div>
+      <div class="oc-loading-tip" data-load-tip></div>
     </div>
   `;
   uiRoot.appendChild(loadingEl);
   const elLoadPct = loadingEl.querySelector('[data-load-pct]');
   const elLoadFill = loadingEl.querySelector('[data-load-fill]');
   const elLoadAsset = loadingEl.querySelector('[data-load-asset]');
+  const elLoadTip = loadingEl.querySelector('[data-load-tip]');
+  // Loading tips: half controls, half the world. No spoilers past what the first zone tells you.
+  const LOAD_TIPS = [
+    'Holt left voice memos on the board. Press E near an amber record to play one.',
+    'Press E at a charged capacitor bank to dump heat into it. Each bank works once.',
+    'Pound onto a launch sled to throw yourself further than any jump.',
+    'Pound just before you land and you bounce higher than a normal jump.',
+    'Coolers sit off the fastest line on purpose. Decide if the detour is worth it.',
+    'Backspace skips a subtitle line. V turns the voices on or off.',
+    'WATCHDOG is not your enemy. It protects the building, and it only counts degrees.',
+    'Six drones went in before you. Their asset tags are still in there.',
+    'Job 1142 is still running. Someone asked for it not to be cancelled.',
+    'Finish a zone and your best run comes back as a ghost you can race.',
+  ];
+  let tipIdx = Math.floor(Math.random() * LOAD_TIPS.length);
 
   /** @type {(() => void) | null} */
   let keyCleanup = null;
@@ -105,7 +121,54 @@ export function createScreens(uiRoot) {
     }
 
     window.addEventListener('keydown', onKeyDown);
-    keyCleanup = () => window.removeEventListener('keydown', onKeyDown);
+    const stopPad = startMenuGamepad(onKeyDown);
+    keyCleanup = () => {
+      window.removeEventListener('keydown', onKeyDown);
+      stopPad();
+    };
+  }
+
+  // Gamepad menu navigation: d-pad / left stick move, A confirms, B goes back.
+  // Buttons held when the menu opens are ignored until released, so the press
+  // that opened a menu can't also pick its first item.
+  function startMenuGamepad(onKeyDown) {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) return () => {};
+    const MAP = { 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 0: 'Enter', 1: 'Escape' };
+    let prev = null;
+    let stickDir = 0;
+    let stickNext = 0;
+    let raf = 0;
+    const fire = (code) => onKeyDown({ code, preventDefault() {} });
+    function pad() {
+      for (const p of navigator.getGamepads() || []) if (p && p.connected && p.mapping === 'standard') return p;
+      return null;
+    }
+    function tick(now) {
+      raf = requestAnimationFrame(tick);
+      const gp = pad();
+      if (!gp) {
+        prev = null;
+        return;
+      }
+      const pressed = gp.buttons.map((b) => b.pressed);
+      if (prev) {
+        for (const k of Object.keys(MAP)) if (pressed[k] && !prev[k]) fire(MAP[k]);
+      }
+      prev = pressed;
+      const y = gp.axes[1] || 0;
+      const x = gp.axes[0] || 0;
+      const dir = Math.abs(y) > 0.55 ? (y > 0 ? 2 : 1) : Math.abs(x) > 0.55 ? (x > 0 ? 4 : 3) : 0;
+      if (dir !== stickDir) {
+        stickDir = dir;
+        stickNext = now;
+      }
+      if (dir && now >= stickNext) {
+        fire(['', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'][dir]);
+        stickNext = now + (stickNext === now ? 380 : 140);
+      }
+    }
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }
 
   /** Set by game.js so the settings list can show the mixer: { getVolumes(), setVolumes(partial), playUi?(kind) }. */
@@ -146,6 +209,12 @@ export function createScreens(uiRoot) {
         const order = ['full', 'story', 'off'];
         settings.narrator = order[(order.indexOf(settings.narrator || 'full') + 1) % order.length];
       } },
+      { key: 'subSize', label: 'SUBTITLE SIZE', val: () => ({ s: 'SMALL', m: 'MEDIUM', l: 'LARGE' })[settings.subtitleSize || 'm'], step: (d) => {
+        const order = ['s', 'm', 'l'];
+        const i = order.indexOf(settings.subtitleSize || 'm');
+        settings.subtitleSize = order[(i + (d < 0 ? 2 : 1)) % 3];
+      } },
+      { key: 'subBg', label: 'SUBTITLE BACKING', val: () => (settings.subtitleBacking ? 'ON' : 'OFF'), step: () => { settings.subtitleBacking = !settings.subtitleBacking; } },
       { key: 'flash', label: 'REDUCE FLASHING', val: () => (settings.reduceFlashing ? 'ON' : 'OFF'), step: () => { settings.reduceFlashing = !settings.reduceFlashing; } },
       { key: 'audio', label: 'AUDIO', val: () => (muted() ? 'OFF' : 'ON'), step: () => { onToggleMute(); } },
     ];
@@ -581,6 +650,10 @@ export function createScreens(uiRoot) {
     elLoadPct.textContent = `${pct}%`;
     elLoadFill.style.width = `${pct}%`;
     elLoadAsset.textContent = String(assetName || 'LOADING');
+    if (elLoadTip && !loadingEl.classList.contains('open')) {
+      tipIdx = (tipIdx + 1 + Math.floor(Math.random() * (LOAD_TIPS.length - 1))) % LOAD_TIPS.length;
+      elLoadTip.textContent = LOAD_TIPS[tipIdx];
+    }
     loadingEl.classList.add('open');
   }
 
