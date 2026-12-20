@@ -19,7 +19,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `bb058de` | M5 cast + voiced dialogue | `story.js` (scenes, speakers), `audio/voice.js`, `narrator.js`, `sfx.js` dialogue bus, `tools/voice/**`, `public/assets/voice/**` |
 | `635727e` | M6 story in BOARD + FINALE | `board.js`, `finale.js`, `zones/storyProps.js` (dead drones, Holt note, die image), `story.js` anchors/records |
 | `c2e5ffc` | M7 cleaner UI | `narrator.js` subtitles, `styles.js` HUD pass (also fixes `formatDeltaMs`) |
-| R11 (next commit) | Cap banks in BOARD + FINALE, launch landing catch | `board.js`, `finale.js` interactables, `controller.js` `launchCatch`, `story.js` zone-keyed discharge/launch lines |
+| `bac83e2` | R11 Cap banks in BOARD + FINALE, launch landing catch | `board.js`, `finale.js` interactables, `controller.js` `launchCatch`, `story.js` zone-keyed discharge/launch lines |
 | `84c44b6` | M10 Repeat-clear reactions + post-credits | `story.js` fun:newbest/bigbest/flawless + postcredits, `narrator.js` level:complete handler, `game.js` prevBest + postcredits timer |
 | `8a87851` | M9 fun: comic reactions + rubber ducks | `funMonitor.js`, `ducks.js`, `story.js` fun/duck banks, `narrator.js` (critical lines drop the interrupted scene), `sfx.js` squeak, level `duck:` entries, share card DUCKS |
 | `24b4f19` | M8 sound, menus, subtitles | `screens.js` gamepad menus + subtitle rows + loading tips, `settings.js` subtitle fields, `sfx.js` zone beds / heat ticks / surge lull, `game.js` wiring |
