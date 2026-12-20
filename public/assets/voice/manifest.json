@@ -228,6 +228,12 @@
    "speaker": "agent",
    "text": "Is that a rubber duck? Inside a graphics card?"
   },
+  "2a5ef432": {
+   "dur": 1.193,
+   "file": "2a5ef432.ogg",
+   "speaker": "agent",
+   "text": "Hold on."
+  },
   "2bedf8dc": {
    "dur": 4.407,
    "file": "2bedf8dc.ogg",
@@ -264,11 +270,23 @@
    "speaker": "watchdog",
    "text": "Impact count: six. Filing incident report four thousand and twelve."
   },
+  "2f5d11e2": {
+   "dur": 3.307,
+   "file": "2f5d11e2.ogg",
+   "speaker": "watchdog",
+   "text": "That sled is not rated for drones."
+  },
   "30028abf": {
    "dur": 4.207,
    "file": "30028abf.ogg",
    "speaker": "agent",
    "text": "Segment done. The fan is behind us. The board is not."
+  },
+  "30709e8d": {
+   "dur": 3.207,
+   "file": "30709e8d.ogg",
+   "speaker": "agent",
+   "text": "Straight up the die. Maren would have liked this."
   },
   "3082b068": {
    "dur": 5.707,
@@ -510,6 +528,12 @@
    "speaker": "watchdog",
    "text": "Three unlicensed birds in my datacenter."
   },
+  "4f1fc04c": {
+   "dur": 4.907,
+   "file": "4f1fc04c.ogg",
+   "speaker": "agent",
+   "text": "Discharged. The sled is aimed at the overpass, D-07."
+  },
   "527f2134": {
    "dur": 5.407,
    "file": "527f2134.ogg",
@@ -594,6 +618,12 @@
    "speaker": "watchdog",
    "text": "Policy."
   },
+  "6250de3c": {
+   "dur": 3.506,
+   "file": "6250de3c.ogg",
+   "speaker": "watchdog",
+   "text": "Unauthorised use of board capacitors."
+  },
   "62fb3653": {
    "dur": 4.006,
    "file": "62fb3653.ogg",
@@ -665,6 +695,12 @@
    "file": "6cb2324f.ogg",
    "speaker": "agent",
    "text": "Again. Breathe, if you have that function. Then go."
+  },
+  "6cf95eb8": {
+   "dur": 3.906,
+   "file": "6cf95eb8.ogg",
+   "speaker": "watchdog",
+   "text": "Trajectory: the high ledge. Clearance: unpleasant."
   },
   "6de65fa2": {
    "dur": 7.407,
@@ -774,11 +810,29 @@
    "speaker": "agent",
    "text": "Please stop hitting the motherboard. It has done nothing to you. Recently."
   },
+  "7d3527d0": {
+   "dur": 6.506,
+   "file": "7d3527d0.ogg",
+   "speaker": "agent",
+   "text": "Heat banked. Stand on the sled and keep your rotors tucked. It is a long way over the heat sink."
+  },
+  "7e01d91d": {
+   "dur": 1.812,
+   "file": "7e01d91d.ogg",
+   "speaker": "agent",
+   "text": "Authorised by me."
+  },
   "7fdb7e42": {
    "dur": 5.707,
    "file": "7fdb7e42.ogg",
    "speaker": "holt",
    "text": "If you are reading this and thinking of cancelling it, do not. It is not a render job. Ask the agent."
+  },
+  "80de611b": {
+   "dur": 3.307,
+   "file": "80de611b.ogg",
+   "speaker": "watchdog",
+   "text": "Drone is airborne over a live board."
   },
   "8120fb8e": {
    "dur": 7.506,
@@ -1038,6 +1092,12 @@
    "speaker": "watchdog",
    "text": "Board load above policy. Job eleven forty-two flagged for termination at the next thermal event."
   },
+  "b121a159": {
+   "dur": 1.087,
+   "file": "b121a159.ogg",
+   "speaker": "agent",
+   "text": "Briefly."
+  },
   "b1baa212": {
    "dur": 1.407,
    "file": "b1baa212.ogg",
@@ -1194,6 +1254,12 @@
    "speaker": "agent",
    "text": "No. It is thinking. Drones think."
   },
+  "cb8b8b48": {
+   "dur": 3.307,
+   "file": "cb8b8b48.ogg",
+   "speaker": "agent",
+   "text": "Over the heat sink. Wave at the capacitors."
+  },
   "cd831d98": {
    "dur": 1.748,
    "file": "cd831d98.ogg",
@@ -1205,6 +1271,12 @@
    "file": "cf28d06c.ogg",
    "speaker": "agent",
    "text": "You walked into it. I am choosing not to record the detail."
+  },
+  "d2a07bf6": {
+   "dur": 5.207,
+   "file": "d2a07bf6.ogg",
+   "speaker": "agent",
+   "text": "Charged. Step on the sled, and do not look down at the picture until you land."
   },
   "d489b45d": {
    "dur": 2.9,
@@ -1295,6 +1367,12 @@
    "file": "e11b7330.ogg",
    "speaker": "agent",
    "text": "Fall detected. Requeued from the checkpoint."
+  },
+  "e2d0dfed": {
+   "dur": 3.707,
+   "file": "e2d0dfed.ogg",
+   "speaker": "agent",
+   "text": "Last bank on the die. It points at the high ledge."
   },
   "e321802c": {
    "dur": 4.606,
@@ -1415,6 +1493,12 @@
    "file": "f5643b54.ogg",
    "speaker": "agent",
    "text": "Checkpoint. Flushing buffer."
+  },
+  "f6e45d79": {
+   "dur": 2.004,
+   "file": "f6e45d79.ogg",
+   "speaker": "agent",
+   "text": "Neither was any of this."
   },
   "f6f7d6c2": {
    "dur": 4.806,

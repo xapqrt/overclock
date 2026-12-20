@@ -29,12 +29,12 @@ Status as of 2026-12-20, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 24 | ~~P0~~ fixed | First-frame / zone-entry shader-compile hitch (milestone 5) | `QUALITY_REPORT.md` | 5 |
 | 25 | P2 | Share card / BOM are big framed panels (menus are gamepad-navigable since M8) | `QUALITY_REPORT.md` | human |
 | 26 | ~~P1~~ fixed (milestone 1) | Releasing forward before an air dash carries it **further** (23.3 m vs 18.2 m held): air control bleeds dash speed only while a key is held | `tools/qa/measure-moves.mjs`, `MOVEMENT_DESIGN.md` | movement |
-| 27 | P1 → partly fixed (milestone 3) | INTAKE now has a launcher route and two off-line coolers; BOARD and FINALE are still single-route | `THERMAL_SYSTEMS.md` | slice |
+| 27 | ~~P1~~ fixed (round 11) | Every zone now has a cap bank launcher route: INTAKE (canyon), BOARD CITY (court → overpass), FRAME COMPLETE (checkpoint ledge → high right ledge) | `THERMAL_SYSTEMS.md` | slice |
 | 28 | ~~P0~~ fixed (milestones 2 + 4) | Story script and finale diorama told the rainy-street story | `story.js`, `finale.js`; `NARRATIVE_BIBLE.md` | 05, 15 |
 | 29 | ~~P2~~ fixed (milestone 1) | Ground pound has no movement use outside stomping (rebound jump added) | `MOVEMENT_DESIGN.md` | movement |
 | 30 | P2 | `buildRainyNeonStreetDiorama` and its street textures are now unused code in `finaleProps.js` / `zoneTextures.js` (not bundled-in at runtime, but still in the source) | | later |
-| 31 | P1 → partly fixed (M6) | BOARD and FINALE now have records, dead drones, a note and the die image; their set pieces are still passive | `ENVIRONMENTAL_STORYTELLING.md` | after Dec 25 |
-| 32 | P1 | Nobody has listened to the 243 voice clips, the M8 zone beds or the duck squeak; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
+| 31 | P2 | BOARD and FINALE have records, story props and a cap bank (round 11); BROWNOUT and THERMAL RUNAWAY set pieces are still passive | `ENVIRONMENTAL_STORYTELLING.md` | after Dec 25 |
+| 32 | P1 | Nobody has listened to the 257 voice clips, the M8 zone beds or the duck squeak; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
 | 33 | P2 | Loading tips and subtitles can sit close together on short windows | `docs/audit/slice/m8-loading-tip.jpg` | later |
 | 34 | P2 | Duck spots were picked from probed floor heights, not by playing; the board and finale ducks may be too easy or too hard to spot | `ducks.js`, level configs | human |
 | 19 | info | WebGPU high path never observed by this audit (software WebGL2 only) | `AUDIT.md` | owner |

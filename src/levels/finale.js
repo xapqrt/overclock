@@ -511,6 +511,19 @@ export default {
         },
       ],
       interactables: [
+        {
+          // Round 11: the last cap bank, on the checkpoint ledge. Dump heat and fly to the high right ledge, past memo 4
+          // and the two middle ledges; the last climb to the summit stays yours. Worth it during THERMAL RUNAWAY.
+          kind: 'capBank',
+          id: 'finale.capbank',
+          position: new V(3.0, 7.8, -2.0),
+          yaw: -0.5,
+          plate: new V(0, 7.8, -7.0),
+          plateSize: 1.8,
+          charge: 24,
+          target: new V(1.8, 10.6, -28.5),
+          apexAbove: 2.0,
+        },
         { kind: 'record', id: 'finale.record4', title: 'HOLT · VOICE MEMO 4', position: new V(-1.25, 8.9, -15.0), yaw: Math.PI / 2 },
       ],
       storyAnchors: [

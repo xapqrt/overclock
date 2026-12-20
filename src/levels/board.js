@@ -527,6 +527,19 @@ const boardLevel = {
         { type: 'leak', position: new V(4.5, TOP.plaza, -100) },
       ],
       interactables: [
+        {
+          // Round 11: BOARD CITY's cap bank. Discharge heat at the court, ride the sled over cap row 1, the heat sink
+          // and cap row 2 to the overpass (skips three tokens and the sink cooler; the long way is the safe way).
+          kind: 'capBank',
+          id: 'board.capbank',
+          position: new V(3.6, TOP.court, -7.0),
+          yaw: -0.4,
+          plate: new V(0, TOP.court, -7.5),
+          plateSize: 1.8,
+          charge: 22,
+          target: new V(-1.0, TOP.over, -43.5),
+          apexAbove: 2.6,
+        },
         { kind: 'record', id: 'board.record2', title: 'HOLT · VOICE MEMO 2', position: new V(3.3, TOP.court, -0.4), yaw: -Math.PI / 2 },
         { kind: 'record', id: 'board.record3', title: 'HOLT · VOICE MEMO 3', position: new V(-4.6, TOP.plaza, -95.5), yaw: Math.PI / 2 },
       ],

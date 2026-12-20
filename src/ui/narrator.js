@@ -534,7 +534,7 @@ export function startNarrator(ctx) {
   );
   listen('story:anchor', (d) => ({ name: typeof d?.id === 'string' ? d.id : '' }));
   listen('interact:discharge', () => ({ zone: currentZone }));
-  listen('interact:launch');
+  listen('interact:launch', () => ({ zone: currentZone }));
   listen('interact:refused');
   listen('reveal:end');
   listen('upgrade:open', (d) => ({ zone: typeof d?.next === 'string' ? d.next : '' }));

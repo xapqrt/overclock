@@ -64,6 +64,7 @@ export function createPlayerController(ctx, input, sfx) {
   let groundPounding = false;
   let poundHangTimer = 0;
   let launchTimer = 0; // s of ballistic flight after a machine launch (no air control, no over-speed decay)
+  let launchCatch = false; // first landing after a launch: the sled's skid is caught so the drone stops near the aim point
   let poundReboundTimer = 0; // s left in which a jump after a pound landing becomes a rebound jump
   let bitflipTimer = 0;
 
@@ -173,6 +174,7 @@ export function createPlayerController(ctx, input, sfx) {
     pos.set(tx, ty, tz);
     prevPos.copy(pos);
     vel.set(0, 0, 0);
+    launchCatch = false;
     rigidBody.setTranslation({ x: pos.x, y: pos.y, z: pos.z }, true);
     if (typeof targetYaw === 'number' && Number.isFinite(targetYaw)) {
       yaw = targetYaw;
@@ -692,6 +694,14 @@ export function createPlayerController(ctx, input, sfx) {
     }
 
     if (grounded) {
+      if (!wasGrounded && launchCatch) {
+        // Launch landing catch (round 11): keep a quarter of the ~30 m/s horizontal speed, so a launch lands
+        // where it was aimed instead of skidding 4–6 m past it (and off short ledges).
+        launchCatch = false;
+        vel.x *= 0.25;
+        vel.z *= 0.25;
+        triggerShake(T.shake.stomp.amp, T.shake.stomp.time);
+      }
       if (!wasGrounded) {
         if (groundPounding) {
           groundPounding = false;
@@ -856,6 +866,7 @@ export function createPlayerController(ctx, input, sfx) {
     airBody = null;
     platformVel.set(0, 0, 0);
     launchTimer = Math.max(0, carryTime);
+    launchCatch = true;
     airJumpsLeft = maxAirJumps;
     controller.disableSnapToGround();
     triggerShake(T.shake.stomp.amp, T.shake.stomp.time);

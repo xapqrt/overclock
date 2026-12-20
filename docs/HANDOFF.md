@@ -19,6 +19,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `bb058de` | M5 cast + voiced dialogue | `story.js` (scenes, speakers), `audio/voice.js`, `narrator.js`, `sfx.js` dialogue bus, `tools/voice/**`, `public/assets/voice/**` |
 | `635727e` | M6 story in BOARD + FINALE | `board.js`, `finale.js`, `zones/storyProps.js` (dead drones, Holt note, die image), `story.js` anchors/records |
 | `c2e5ffc` | M7 cleaner UI | `narrator.js` subtitles, `styles.js` HUD pass (also fixes `formatDeltaMs`) |
+| R11 (next commit) | Cap banks in BOARD + FINALE, launch landing catch | `board.js`, `finale.js` interactables, `controller.js` `launchCatch`, `story.js` zone-keyed discharge/launch lines |
 | `84c44b6` | M10 Repeat-clear reactions + post-credits | `story.js` fun:newbest/bigbest/flawless + postcredits, `narrator.js` level:complete handler, `game.js` prevBest + postcredits timer |
 | `8a87851` | M9 fun: comic reactions + rubber ducks | `funMonitor.js`, `ducks.js`, `story.js` fun/duck banks, `narrator.js` (critical lines drop the interrupted scene), `sfx.js` squeak, level `duck:` entries, share card DUCKS |
 | `24b4f19` | M8 sound, menus, subtitles | `screens.js` gamepad menus + subtitle rows + loading tips, `settings.js` subtitle fields, `sfx.js` zone beds / heat ticks / surge lull, `game.js` wiring |
@@ -51,6 +52,7 @@ URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level
 | No sound / wrong balance | bus volumes in localStorage `overclock_audio_v1`; `__overclock.audio.debugState()` | `sfx.js` |
 | Settings/controls menu errors | shared `buildSettingsRows` / `renderControls` | `screens.js` |
 | E does nothing / no prompt | range 3.2 m + facing check, binding `interact` | `interactables.js` `pickFocus`, `bindings.js` |
+| BOARD / FINALE launch misses | targets in the level configs; landing catch keeps 25 % speed | `board.js` / `finale.js` `capBank`, `controller.js` `launchCatch` |
 | CAP BANK launch misses the bridge | arc solver assumes gravity −24 and fall ×1.6 | `interactables.js` `solveLaunch`; `node tools/qa/launch-arc.mjs` |
 | FAN SURGE never starts / never ends | `level.surge.triggerZ` / `endZ`; breakers listen to the `pound` bus event | `intakeFanSurge.js`, `intake.js` |
 | Ending shows black or the old frame | photo not ready after 4 s, or `getRevealImage` empty | `probePhoto.js`, `finale.js` `reveal()` |

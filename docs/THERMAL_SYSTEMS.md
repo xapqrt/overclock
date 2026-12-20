@@ -90,3 +90,16 @@ control or over-speed decay for the flight, no apex hang), level config `interac
 - Once per life: receptors reset on respawn and zone restart. Telemetry logs every use (`interactions`).
 - Not yet true: the trade "launcher route gives up the mid-ledge cooler" holds, but both routes reach the bridge cooler at
   z −66; that cooler moves off the line in milestone 3. Heat values (C = 20) still need human runs.
+
+## Cap banks in every zone (round 11, 2026-12-20)
+
+| Zone | Bank | Charge | Sled → target | Skips |
+|---|---|---|---|---|
+| INTAKE | left of the canyon mouth | 20 °C | thermal pad → upper manifold bridge | wall-kick canyon and its cooler |
+| BOARD CITY | right side of the court | 22 °C | court (z −7.5) → overpass (z −43.5) | cap row 1, the heat sink, cap row 2 (3 tokens, 1 cooler) |
+| FRAME COMPLETE | checkpoint ledge | 24 °C | ledge (z −7) → high right ledge (z −28.5) | memo 4 and two middle ledges; the summit climb stays |
+
+Launch landings now keep 25 % of horizontal speed on touchdown (`controller.js` `launchCatch`), so the drone stops within
+~1 m of the aim point instead of skidding 4–6 m. Headless checks: BOARD rests at (−1.0, 6.4, −43.6), FINALE at (1.8, 10.6, −28.1);
+`launch-arc.mjs` still passes for INTAKE. The FINALE bank first aimed at the summit; that landed next to the exit and skipped the
+whole climb, so it was moved.

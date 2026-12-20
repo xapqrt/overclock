@@ -246,12 +246,30 @@ export const STORY = {
       'Thermoelectric discharge accepted. The sled is armed. Stand on it.',
       'Good. You were hot enough to be useful. Sled is charged.',
     ],
+    board: [
+      [A('Discharged. The sled is aimed at the overpass, D-07.'), W('Unauthorised use of board capacitors.'), A('Authorised by me.')],
+      'Heat banked. Stand on the sled and keep your rotors tucked. It is a long way over the heat sink.',
+    ],
+    finale: [
+      [A('Last bank on the die. It points at the high ledge.'), W('That sled is not rated for drones.'), A('Neither was any of this.')],
+      'Charged. Step on the sled, and do not look down at the picture until you land.',
+    ],
   },
-  'interact:launch': [
-    'Launching. Tuck in your rotors.',
-    'Sled released. The canyon is optional now.',
-    'Airborne. That saved us the climb.',
-  ],
+  'interact:launch': {
+    intake: [
+      'Launching. Tuck in your rotors.',
+      'Sled released. The canyon is optional now.',
+      'Airborne. That saved us the climb.',
+    ],
+    board: [
+      'Over the heat sink. Wave at the capacitors.',
+      [W('Drone is airborne over a live board.'), A('Briefly.')],
+    ],
+    finale: [
+      'Straight up the die. Maren would have liked this.',
+      [W('Trajectory: the high ledge. Clearance: unpleasant.'), A('Hold on.')],
+    ],
+  },
   'interact:refused': [
     'Not enough heat to give. Run hotter, or take the canyon.',
     'The bank needs more than you have. Sprint, dash, come back.',
