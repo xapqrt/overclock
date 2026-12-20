@@ -1,5 +1,6 @@
 import { createLevelBuilder } from './levelUtils.js';
 import { addServerBackdrop } from './env/backdrop.js';
+import { buildDeadDrone, buildAssetSticker } from './zones/storyProps.js';
 import {
   createKit,
   vramChip,
@@ -466,6 +467,20 @@ const boardLevel = {
     // ================================================================
     // 3. HANDLE
     // ================================================================
+    // Story props (docs/ENVIRONMENTAL_STORYTELLING.md): D-03 on the court, D-04 on the island, Maren's repair note
+    const storyTextures = [];
+    for (const d of [
+      buildDeadDrone(THREE, b, { position: new V(-3.4, TOP.court + 0.06, -0.8), yaw: 0.6, tilt: 0.25, tag: 'D-03' }),
+      buildDeadDrone(THREE, b, { position: new V(1.7, TOP.island + 0.06, -63.6), yaw: -1.1, tilt: 0.5, tag: 'D-04' }),
+    ]) storyTextures.push(...d.userData.textures);
+    const holtNote = buildAssetSticker(THREE, b, {
+      position: new V(-3.5, TOP.cap1 + 0.012, -13.3),
+      yaw: 0.3,
+      width: 1.3,
+      lines: ['C114 REPLACED · M. HOLT', 'keep it running. it matters.', 'job 1142 · do not cancel'],
+    });
+    storyTextures.push(...holtNote.userData.textures);
+
     function update(dt, t) {
       ferry1.setPose(0, 16 + Math.sin(t * 0.65) * 8.5);
       ferry2.setPose(Math.sin(t * 0.85) * 3.8, -56);
@@ -511,6 +526,15 @@ const boardLevel = {
         { type: 'bug', position: new V(0, TOP.plaza, -102), patrol: [new V(-6, TOP.plaza, -102), new V(6, TOP.plaza, -102)] },
         { type: 'leak', position: new V(4.5, TOP.plaza, -100) },
       ],
+      interactables: [
+        { kind: 'record', id: 'board.record2', title: 'HOLT · VOICE MEMO 2', position: new V(3.3, TOP.court, -0.4), yaw: -Math.PI / 2 },
+        { kind: 'record', id: 'board.record3', title: 'HOLT · VOICE MEMO 3', position: new V(-4.6, TOP.plaza, -95.5), yaw: Math.PI / 2 },
+      ],
+      storyAnchors: [
+        { id: 'board.drone03', position: new V(-2.4, TOP.court + 0.8, -1.5), radius: 4.2 },
+        { id: 'board.note', position: new V(-3.0, TOP.cap1 + 0.8, -13.6), radius: 3.6 },
+        { id: 'board.drone04', position: new V(1.0, TOP.island + 0.8, -63.0), radius: 4.2 },
+      ],
       exit: { position: new V(0, TOP.plaza + 0.55, -112.0), radius: 2.1 },
       heatRate: 1.35,
       update,
@@ -526,6 +550,7 @@ const boardLevel = {
         }
         bodies.length = 0;
         kit.dispose();
+        for (const tx of storyTextures) tx.dispose();
         b.dispose();
       },
     };

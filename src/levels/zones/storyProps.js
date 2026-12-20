@@ -144,3 +144,65 @@ export function buildAssetSticker(THREE, b, opts) {
   b.root.add(mesh);
   return mesh;
 }
+
+/**
+ * The half-reconstructed photograph shown on the far wall of the die cavity (FRAME COMPLETE). More blocks resolve as the
+ * drone climbs, so the player watches the picture assemble. Uses the finale's probe photo generator.
+ * @param {typeof import('three')} THREE
+ * @param {any} b
+ * @param {{ position: import('three').Vector3, width: number, photo: any, yaw?: number }} opts
+ * @returns {{ mesh: import('three').Object3D, setProgress: (k: number) => void, dispose: () => void }}
+ */
+export function buildDieImage(THREE, b, opts) {
+  const w = opts.width;
+  const h = w * (9 / 16);
+  const group = new THREE.Group();
+  group.position.copy(opts.position);
+  group.rotation.y = opts.yaw ?? 0;
+  const mat = b.trackMat(new THREE.MeshBasicMaterial({ color: 0xa6a6a6, toneMapped: false, transparent: true, opacity: 0 }));
+  const mesh = new THREE.Mesh(b.trackGeo(new THREE.PlaneGeometry(w, h)), mat);
+  const frame = new THREE.Mesh(
+    b.trackGeo(new THREE.PlaneGeometry(w * 1.015, h * 1.03)),
+    b.trackMat(new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 0.6, roughness: 0.5 })),
+  );
+  frame.position.z = -0.04;
+  group.add(frame, mesh);
+  b.root.add(group);
+
+  let tex = null;
+  let recon = null;
+  let target = 0.25;
+  let shown = 0;
+  let acc = 0;
+  opts.photo.ready.then(() => {
+    const full = opts.photo.compose({ cityLights: false });
+    recon = opts.photo.createReconstruction(full);
+    tex = new THREE.CanvasTexture(recon.canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    mat.map = tex;
+    mat.needsUpdate = true;
+  });
+
+  return {
+    mesh: group,
+    /** k: 0..1 climb progress; the reconstruction follows it (25 % → 85 %), never backwards. */
+    setProgress(k, dt = 0.016) {
+      target = Math.max(target, 0.25 + 0.6 * Math.min(1, Math.max(0, k)));
+      if (!recon || !tex) return;
+      mat.opacity = Math.min(1, mat.opacity + dt * 0.8);
+      acc += dt;
+      // Upload at most ~3 times a second, and only when more blocks resolved
+      if (acc < 0.33) return;
+      acc = 0;
+      if (target > shown + 0.004 && recon.progress(target)) {
+        shown = target;
+        tex.needsUpdate = true;
+      }
+    },
+    dispose() {
+      tex?.dispose();
+    },
+  };
+}

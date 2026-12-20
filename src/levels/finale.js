@@ -8,6 +8,7 @@ import {
   createBrushedAluTexture,
 } from './zones/zoneTextures.js';
 import { createProbePhoto } from '../render/probePhoto.js';
+import { buildDeadDrone, buildDieImage } from './zones/storyProps.js';
 import {
   createIridescentSiliconMaterial,
   buildSubstrateDecouplingCaps,
@@ -320,6 +321,12 @@ export default {
     let recon = null;
     let finalPhoto = null;
 
+    // Story in the world (docs/ENVIRONMENTAL_STORYTELLING.md): the half-built photograph hangs over the summit and
+    // assembles as the drone climbs; D-01, the first drone, waits at the top.
+    const dieImage = buildDieImage(THREE, b, { position: new V(0, 19.5, -56.5), width: 30, photo });
+    const d01 = buildDeadDrone(THREE, b, { position: new V(1.5, 11.42, -38.4), yaw: 2.4, tilt: 0.12, tag: 'D-01', scale: 1.05 });
+    localTextures.push(...d01.userData.textures);
+
     // Subtle rising heat-haze / dust particles over the mirror silicon die
     const motes = b.addFloatingMotes({
       count: 180,
@@ -376,6 +383,8 @@ export default {
 
     function update(dt, t) {
       if (!revealSwapped) {
+        const climb = (36 - ctx.camera.position.z) / (36 + 45.5);
+        dieImage.setProgress(climb, dt);
         const liftY = 5.85 + Math.sin(t * 0.9) * 1.95;
         coreLift.setPose(0, liftY, 4.0);
         const haloBoost = revealActive ? 1.0 + revealTime * 1.4 : 1.0;
@@ -428,6 +437,7 @@ export default {
             lightC.intensity = 0;
             if (motes.mesh) motes.mesh.visible = false;
             haloOuter.visible = false;
+            dieImage.mesh.visible = false;
             haloInner.visible = false;
           }
 
@@ -498,6 +508,13 @@ export default {
           patrol: [new V(-3.8, 11.4, -41.5), new V(3.8, 11.4, -41.5)],
         },
       ],
+      interactables: [
+        { kind: 'record', id: 'finale.record4', title: 'HOLT · VOICE MEMO 4', position: new V(-1.25, 8.9, -15.0), yaw: Math.PI / 2 },
+      ],
+      storyAnchors: [
+        { id: 'finale.image', position: new V(0, 3.5, 24), radius: 6 },
+        { id: 'finale.drone01', position: new V(1.0, 12.0, -37.5), radius: 4.5 },
+      ],
       exit: { position: new V(0, 11.9, -45.5), radius: 2.2 },
       heatRate: 1.5,
       update,
@@ -513,6 +530,7 @@ export default {
           revealResolver = null;
         }
         for (const tex of localTextures) tex.dispose();
+        dieImage.dispose();
         b.dispose();
       },
     };

@@ -31,3 +31,15 @@ a fictional fan maker "KESTREL THERMAL" on the fan hub. None of it refers to the
 - 3 of 5 first-time players mention the dead drone unprompted after INTAKE.
 - No tester reports being slowed by a story object on the main line.
 - Speedrun check: route time with and without reading the record differs by ≤ 2 s.
+
+## Build status (2026-12-20, milestone 6)
+| Object | Zone | State | Evidence |
+|---|---|---|---|
+| D-06, asset tag, Holt memo 1 | INTAKE | Done (milestones 3, 5) | `docs/audit/slice/m3-*` |
+| D-03 on the court, D-04 on the island | BOARD | Done, with proximity lines (lines fired headless) | |
+| Maren's repair note on capacitor C114 | BOARD | Done: "C114 REPLACED · M. HOLT / keep it running. it matters." | `m6-board-holt-note.jpg` |
+| Holt memos 2 and 3 (record terminals) | BOARD | Done (court, plaza) | prompt not captured headless in the brownout dark |
+| Half-built photograph over the summit | FINALE | Done: assembles from 25 % to 85 % of its blocks as the drone climbs; hidden at the reveal | `m6-finale-die-image.jpg` |
+| D-01 at the summit | FINALE | Done, with proximity line | `m6-finale-d01.jpg` |
+| Holt memo 4 | FINALE | Done (prompt seen headless) | `m6-finale-memo4.jpg` |
+| Copper oxidation gradient, aged paste | all | Not done | |
