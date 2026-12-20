@@ -90,6 +90,12 @@
    "speaker": "watchdog",
    "text": "Final inventory. One photograph. One drone. Three ducks."
   },
+  "0ef6e6d6": {
+   "dur": 4.506,
+   "file": "0ef6e6d6.ogg",
+   "speaker": "agent",
+   "text": "Ghost overtaken. It will not take this well. It is a ghost."
+  },
   "0f556fd3": {
    "dur": 6.407,
    "file": "0f556fd3.ogg",
@@ -209,6 +215,12 @@
    "file": "209a3722.ogg",
    "speaker": "agent",
    "text": "Something bit you. Logged under thermal side effects."
+  },
+  "211edfa1": {
+   "dur": 2.324,
+   "file": "211edfa1.ogg",
+   "speaker": "agent",
+   "text": "You just passed your own ghost."
   },
   "2178647e": {
    "dur": 3.607,
@@ -984,6 +996,12 @@
    "speaker": "agent",
    "text": "Being software myself, I find that hurtful."
   },
+  "91526e8a": {
+   "dur": 2.751,
+   "file": "91526e8a.ogg",
+   "speaker": "agent",
+   "text": "Keep it that way, D-07."
+  },
   "929fb2d3": {
    "dur": 3.506,
    "file": "929fb2d3.ogg",
@@ -1266,11 +1284,23 @@
    "speaker": "agent",
    "text": "Token one, final zone. Each of these sharpens the last pass."
   },
+  "bdc6581c": {
+   "dur": 1.385,
+   "file": "bdc6581c.ogg",
+   "speaker": "agent",
+   "text": "The slow one."
+  },
   "be2296f4": {
    "dur": 2.792,
    "file": "be2296f4.ogg",
    "speaker": "watchdog",
    "text": "Heat front contact imminent."
+  },
+  "be445ddc": {
+   "dur": 3.906,
+   "file": "be445ddc.ogg",
+   "speaker": "watchdog",
+   "text": "Two drones on the board. One of them is a recording."
   },
   "be6c67a5": {
    "dur": 3.506,
@@ -1499,6 +1529,12 @@
    "file": "e321802c.ogg",
    "speaker": "agent",
    "text": "Power is back. It did that on purpose. I would like that noted."
+  },
+  "e4e917e5": {
+   "dur": 3.207,
+   "file": "e4e917e5.ogg",
+   "speaker": "watchdog",
+   "text": "Drone is ahead of its previous best."
   },
   "e59ce94b": {
    "dur": 3.107,

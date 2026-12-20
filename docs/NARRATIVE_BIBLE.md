@@ -167,7 +167,7 @@ appear on later runs ("Squeak acknowledged."), and the share card shows DUCKS n/
   ("I did not wait. I was delayed."), all three ducks found ("I have also named them." "That information is classified."),
   and 25+ restarts ("And yet.").
 - The zone clear line is no longer cut off by the upgrade line: `upgrade:open` now queues behind it.
-- Not done: a reaction when you overtake the ghost mid-run (needs route progress for the ghost; `ghost.js`).
+- Overtaking the ghost mid-run: done in round 19 (`ghost:passed`, see below).
 
 ## Round 16 (2026-12-20): story polish
 
@@ -176,3 +176,9 @@ appear on later runs ("Squeak acknowledged."), and the share card shows DUCKS n/
 - Memo lines the player chose to hear now survive an interruption: a death line plays, then the memo carries on. A critical scene's
   own follow-ups go ahead of the memo, so the scene is never split.
 - Launch landings make a stomp sound as well as the shake (`launch:land` event).
+
+## Round 19 (2026-12-20): overtaking your ghost
+
+Once per attempt, when your ghost has been at least 3 m ahead along the route and you get 1.5 m past it, `ghost:passed` plays
+("Two drones on the board. One of them is a recording." "The slow one."). It is chatter: NARRATOR STORY hides it, and a
+critical line arriving at the same moment (a story anchor, a death) replaces it. Headless: the event fires (`funState().ghost`).

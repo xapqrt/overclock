@@ -186,6 +186,8 @@ export async function startGame(ctx) {
   let hitstopTimer = 0;
   let spendableTokens = 0;
   let ghostSampleTimer = 0;
+  let ghostBehind = false; // the ghost was ahead of you this attempt
+  let ghostPassed = false;
   let heatEmitTimer = 0;
   let wasThrottled = false;
   let checkpointIndex = 0;
@@ -516,6 +518,8 @@ export async function startGame(ctx) {
 
   function startPlayingCurrentLevel({ silentNarration = false } = {}) {
     state = 'playing';
+    ghostBehind = false;
+    ghostPassed = false;
     if (currentLevel) {
       telemetry.zoneStart(currentLevel.id);
       sfx.setAmbienceZone(currentLevel.id);
@@ -860,7 +864,7 @@ export async function startGame(ctx) {
         ctx.bus.emit(String(event), data);
       },
       funState() {
-        return { fun: fun.debug(), duck: duck ? { state: duck.state, position: duck.position.toArray() } : null, found: [...loadDucks()] };
+        return { fun: fun.debug(), ghost: { pos: ghost?.position ? ghost.position.toArray() : null, behind: ghostBehind, passed: ghostPassed }, duck: duck ? { state: duck.state, position: duck.position.toArray() } : null, found: [...loadDucks()] };
       },
       runReport() {
         return telemetry.report({ upgrades: { ...save.upgrades }, settings: { quality: settings.quality } });
@@ -1117,6 +1121,16 @@ export async function startGame(ctx) {
       }
     }
     ghost?.update(levelTime);
+    // Round 19: overtaking your own ghost mid-run gets a reaction (once per attempt)
+    const gp = ghost?.position;
+    if (gp && !ghostPassed && levelTime > 3) {
+      const lead = (player.position.x - gp.x) * routeDir.x + (player.position.z - gp.z) * routeDir.z;
+      if (lead < -3) ghostBehind = true;
+      else if (ghostBehind && lead > 1.5) {
+        ghostPassed = true;
+        ctx.bus.emit('ghost:passed', { zone: currentLevel.id });
+      }
+    }
 
     // Tokens
     if (tokens) {

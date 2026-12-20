@@ -608,6 +608,7 @@ export function startNarrator(ctx) {
   listen('duck:found', (d) => ({ id: d?.id }));
   listen('duck:again');
   listen('brownout:dark');
+  listen('ghost:passed');
   listen('runaway:close', undefined, true);
   listen('runaway:pushed');
   listen('postcredits', (d) => ({ id: d?.id || 'default' }));

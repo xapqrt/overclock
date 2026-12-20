@@ -66,6 +66,7 @@ export const CHATTER_EVENTS = new Set([
   'fun:pounds',
   'fun:hops',
   'duck:again',
+  'ghost:passed',
 ]);
 
 /**
@@ -501,6 +502,12 @@ export const STORY = {
       ],
     ],
   },
+  // Overtaking your own ghost during a run (round 19)
+  'ghost:passed': [
+    [A('You just passed your own ghost.'), W('Two drones on the board. One of them is a recording.'), A('The slow one.')],
+    'Ghost overtaken. It will not take this well. It is a ghost.',
+    [W('Drone is ahead of its previous best.'), A('Keep it that way, D-07.')],
+  ],
   // All four Holt memos heard on this device (round 16)
   'records:all': [
     [

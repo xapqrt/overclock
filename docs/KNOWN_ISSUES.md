@@ -34,7 +34,7 @@ Status as of 2026-12-20, branch `claude/project-thread-jmzn19`. P0 = must fix be
 | 29 | ~~P2~~ fixed (milestone 1) | Ground pound has no movement use outside stomping (rebound jump added) | `MOVEMENT_DESIGN.md` | movement |
 | 30 | P2 | `buildRainyNeonStreetDiorama` and its street textures are now unused code in `finaleProps.js` / `zoneTextures.js` (not bundled-in at runtime, but still in the source) | | later |
 | 31 | ~~P2~~ fixed (rounds 12–13) | BROWNOUT: pound flare. THERMAL RUNAWAY: a cap bank discharge knocks the heat front back 10 m, and the cast warns when it is at your back | `ENVIRONMENTAL_STORYTELLING.md` | after Dec 25 |
-| 32 | P1 | Nobody has listened to the 281 voice clips, the M8 zone beds or the duck squeak; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
+| 32 | P1 | Nobody has listened to the 287 voice clips, the M8 zone beds or the duck squeak; synthetic voices (Kokoro-82M) may mispronounce names | `AUDIO_DIRECTION.md` Voice | owner |
 | 33 | ~~P2~~ fixed (round 12) | Subtitles move up while the loading box is open | `docs/audit/slice/m8-loading-tip.jpg` | later |
 | 34 | P2 | Duck spots were picked from probed floor heights, not by playing; the board and finale ducks may be too easy or too hard to spot | `ducks.js`, level configs | human |
 | 35 | ~~P2~~ fixed (round 12) | EXIT / COOL markers drew over the subtitles; they now fade while a line is on screen | `hud.js` | 12 |

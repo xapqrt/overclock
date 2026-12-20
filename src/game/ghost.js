@@ -108,5 +108,9 @@ export function createGhost(ctx, samples) {
     get active() {
       return hasGhost;
     },
+    /** Current ghost position, or null when the ghost isn't showing. */
+    get position() {
+      return group.visible ? group.position : null;
+    },
   };
 }
