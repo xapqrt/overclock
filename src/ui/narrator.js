@@ -26,8 +26,8 @@ const MAX_QUEUE = 6; // a scene is up to four lines
 const IDLE_HIDE_S = 11;
 const VOICE_PITCH = 0.55; // low, dry
 const VOICE_RATE = 1.02;
-const AGENT_PREFIX = 'AGENT/7B ›';
-const LOG_PREFIX = 'LOG ›';
+const AGENT_PREFIX = 'AGENT/7B';
+const LOG_PREFIX = 'LOG';
 const DEATH_STREAK = 3; // deaths at one checkpoint before the supportive line
 const DEATH_QUIET_S = 30; // then no death chatter for this long
 
@@ -40,85 +40,55 @@ function narratorMode() {
     return 'full';
   }
 }
-const STATUS_PREFIX = 'DRONE ›';
+const STATUS_PREFIX = 'DRONE';
 
 const STYLE_TEXT = `
+  /* Subtitles (2026-12-20 UI pass): bottom centre, no panel, speaker name above the line like a film subtitle.
+     The old top-left terminal box competed with the HUD and read as a log, not as people talking. */
   .oc-narrator {
     position: absolute;
-    top: 18px;
-    left: 24px;
-    width: min(468px, calc(100vw - 48px));
-    padding: 0;
-    background: rgba(10, 15, 12, 0.84);
-    border: 1px solid rgba(233, 230, 220, 0.22);
-    border-left: 2px solid #C9773A;
-    border-radius: 0;
-    box-sizing: border-box;
+    left: 50%;
+    bottom: 21vh;
+    transform: translateX(-50%);
+    width: min(820px, calc(100vw - 64px));
     font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13px;
-    line-height: 1.45;
-    font-variant-numeric: tabular-nums;
-    color: #E9E6DC;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    font-size: clamp(14px, 1.15vw, 17px);
+    line-height: 1.42;
+    color: #F2EFE6;
+    text-align: center;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 8px rgba(0, 0, 0, 0.85);
     pointer-events: none;
     user-select: none;
     opacity: 0;
-    transition: opacity 180ms ease-out, border-left-color 150ms ease-out;
+    transition: opacity 220ms ease-out;
     z-index: 45; /* above the frame-reveal plate so the closing conversation is readable over the photograph */
   }
   .oc-narrator.on { opacity: 1; }
   .oc-narrator.on.idle { opacity: 0; }
-  .oc-narrator.alert { border-left-color: #FF3B2F; }
-  .oc-narrator-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 3px 10px;
-    border-bottom: 1px solid rgba(233, 230, 220, 0.12);
-    font-family: 'Barlow Condensed', sans-serif;
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #8D8A80;
-  }
-  .oc-narrator-head .oc-narrator-dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 6px;
-    background: #C9773A;
-    vertical-align: 1px;
-    opacity: 0.6;
-  }
-  .oc-narrator.typing .oc-narrator-dot { opacity: 1; }
-  .oc-narrator.alert .oc-narrator-dot { background: #FF3B2F; }
-  .oc-narrator-voice { color: #8D8A80; }
-  .oc-narrator-skip { color: #6E6B63; margin-left: 10px; }
-  .oc-narrator-line[data-speaker="watchdog"] .oc-narrator-prefix { color: #E2664E; }
-  .oc-narrator-line[data-speaker="holt"] .oc-narrator-prefix { color: #D7B46A; }
-  .oc-narrator-line[data-speaker="holt"] .oc-narrator-text { font-style: italic; }
-  .oc-narrator-voice.on { color: #C9773A; }
-  .oc-narrator-body {
-    padding: 7px 10px 8px;
-  }
+  .oc-narrator-head { display: none; }
+  .oc-narrator-body { padding: 0; }
   .oc-narrator-line {
     display: block;
     overflow-wrap: anywhere;
+    transition: opacity 260ms ease-out;
   }
-  .oc-narrator-line + .oc-narrator-line { margin-top: 4px; }
-  .oc-narrator-line.r1 { opacity: 0.56; }
-  .oc-narrator-line.r2 { opacity: 0.30; }
-  .oc-narrator-prefix { color: #C9773A; }
-  .oc-narrator-line.alert-line .oc-narrator-prefix { color: #FF3B2F; }
-  .oc-narrator-caret {
-    display: inline-block;
-    width: 7px;
-    height: 12px;
-    margin-left: 1px;
-    vertical-align: -1px;
-    background: #E9E6DC;
-    animation: oc-narrator-blink 700ms steps(1, end) infinite;
+  .oc-narrator-line + .oc-narrator-line { margin-top: 10px; }
+  .oc-narrator-line.r1 { opacity: 0.38; font-size: 0.9em; }
+  .oc-narrator-line.r2 { display: none; }
+  .oc-narrator-prefix {
+    display: block;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 0.78em;
+    letter-spacing: 0.16em;
+    color: #D08A4E;
+    margin-bottom: 1px;
   }
+  .oc-narrator-line[data-speaker="watchdog"] .oc-narrator-prefix { color: #E8705A; }
+  .oc-narrator-line[data-speaker="holt"] .oc-narrator-prefix { color: #DDBE7C; }
+  .oc-narrator-line[data-speaker="holt"] .oc-narrator-text { font-style: italic; }
+  .oc-narrator-line.alert-line .oc-narrator-prefix { color: #FF5A47; }
+  .oc-narrator-caret { display: none; }
   @keyframes oc-narrator-blink { 50% { opacity: 0; } }
 `;
 

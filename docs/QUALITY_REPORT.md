@@ -30,3 +30,13 @@ Date 2026-12-19. Evidence: `docs/audit/quality/` (before/after, WebGL2 low path,
 4. Gamepad: menus are mouse/keyboard only (gamepad drives gameplay and pause/resume, not menu navigation).
 5. Colour-blind check: temperature uses amber/red plus the `THERMAL THROTTLE` text label, which helps; tokens gold vs coolers cyan untested.
 6. Exit torus in the finale (art direction) and the dash length decision (`GAME_FEEL.md`).
+
+## UI pass 2 (2026-12-20, milestone 7)
+Owner asked for a cleaner, simpler UI. Changes (before/after: `docs/audit/slice/m7-hud-*.jpg`):
+- Dialogue moved from a top-left terminal box to film-style subtitles at the bottom centre: speaker name above the line,
+  no panel, two lines at most, older line dimmed. Speaker colours: AGENT/7B copper, WATCHDOG red, HOLT amber italics.
+- Temperature: panel, CORE TEMP/TJMAX header, scope graph and tick labels removed. One big number and a thin bar; it is still
+  the only element that changes colour.
+- Timer smaller and dimmer; the segment/delta row shows only while racing a best time; token counter and event text dimmer.
+- **Bug fixed:** since milestone 2 the interaction-prompt CSS had been pasted into `formatDeltaMs`'s template string, so split
+  deltas carried CSS text and the prompt had no styling. Both corrected.

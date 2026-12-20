@@ -69,9 +69,9 @@ export const CHATTER_EVENTS = new Set([
  *   holt     MAREN HOLT, the last human technician, heard only in old voice memos (records). She worked on the probe.
  */
 export const SPEAKERS = {
-  agent: { prefix: 'AGENT/7B ›' },
-  watchdog: { prefix: 'WATCHDOG ›' },
-  holt: { prefix: 'HOLT (MEMO) ›' },
+  agent: { prefix: 'AGENT/7B' },
+  watchdog: { prefix: 'WATCHDOG' },
+  holt: { prefix: 'MAREN HOLT · VOICE MEMO' },
 };
 
 const W = (t) => ({ s: 'watchdog', t });

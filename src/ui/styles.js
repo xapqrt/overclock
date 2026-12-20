@@ -710,7 +710,37 @@ export function injectUIStyles() {
       color: var(--ink);
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
-  `;
+  
+.oc-prompt {
+  position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none;
+  margin: -34px 0 0 14px; padding: 3px 7px 3px 9px;
+  font: 500 11px/1.35 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0.04em;
+  color: rgba(236, 242, 246, 0.96); background: rgba(8, 11, 14, 0.8);
+  border-left: 2px solid rgba(120, 196, 255, 0.85); white-space: nowrap;
+}
+.oc-prompt::before {
+  content: ''; position: absolute; left: -14px; top: 100%; width: 14px; height: 1px;
+  background: rgba(120, 196, 255, 0.6); transform-origin: right; transform: rotate(-38deg);
+}
+
+/* ---- 2026-12-20 UI pass: fewer, quieter elements (docs/QUALITY_REPORT.md "UI pass 2") ----
+   Temperature stays the one colour-changing element; everything else is small, dim and panel-free. */
+.oc-bottom-left {
+  background: none; border-left: none; padding: 0; width: 210px; bottom: 26px; left: 30px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+.oc-temp-head, .oc-scope, .oc-gauge-ticks { display: none; }
+.oc-temp-num { font-size: 52px; margin-bottom: 6px; }
+.oc-temp-unit { font-size: 18px; }
+.oc-gauge-bar { height: 3px; background: rgba(233, 230, 220, 0.12); }
+.oc-top-center { top: 16px; }
+.oc-run-timer { font-size: 14px; font-weight: 400; color: rgba(233, 230, 220, 0.78); }
+.oc-split-row { display: none; }
+.oc-split-row:has(> [data-seg-delta]:not(:empty)) { display: flex; } /* only when racing a best time */
+.oc-top-right { opacity: 0.82; }
+.oc-transient { opacity: 0.85; font-size: 11px; }
+
+`;
   document.head.appendChild(style);
 }
 
@@ -733,17 +763,5 @@ export function formatTimeMs(sec) {
  */
 export function formatDeltaMs(deltaSec) {
   const sign = deltaSec <= 0 ? '-' : '+';
-  return `${sign}${formatTimeMs(Math.abs(deltaSec))}
-.oc-prompt {
-  position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none;
-  margin: -34px 0 0 14px; padding: 3px 7px 3px 9px;
-  font: 500 11px/1.35 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0.04em;
-  color: rgba(236, 242, 246, 0.96); background: rgba(8, 11, 14, 0.8);
-  border-left: 2px solid rgba(120, 196, 255, 0.85); white-space: nowrap;
-}
-.oc-prompt::before {
-  content: ''; position: absolute; left: -14px; top: 100%; width: 14px; height: 1px;
-  background: rgba(120, 196, 255, 0.6); transform-origin: right; transform: rotate(-38deg);
-}
-`;
+  return `${sign}${formatTimeMs(Math.abs(deltaSec))}`;
 }
