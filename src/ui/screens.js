@@ -151,7 +151,7 @@ export function createScreens(uiRoot) {
     ];
     if (openControls) rows.splice(2, 0, { key: 'controls', label: 'CONTROLS', val: () => 'KEYS', step: () => openControls() });
     if (audioApi) {
-      rows.push(volRow('master', 'MASTER VOLUME'), volRow('music', 'MUSIC'), volRow('sfx', 'EFFECTS'), volRow('ambience', 'AMBIENCE'), volRow('ui', 'INTERFACE'));
+      rows.push(volRow('master', 'MASTER VOLUME'), volRow('music', 'MUSIC'), volRow('sfx', 'EFFECTS'), volRow('ambience', 'AMBIENCE'), volRow('ui', 'INTERFACE'), volRow('voice', 'VOICES'));
     }
     if (includeReset) rows.push({ key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave?.(); } });
     return rows;
@@ -569,7 +569,8 @@ export function createScreens(uiRoot) {
         finish();
       }
     };
-    const timer = setTimeout(finish, 5200);
+    // Long enough for the closing conversation (Watchdog, AGENT/7B, Holt's memo) over the photograph; click skips.
+    const timer = setTimeout(finish, 22000);
     window.addEventListener('keydown', onKey);
     overlay.addEventListener('click', finish);
   }

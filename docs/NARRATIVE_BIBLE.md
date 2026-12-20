@@ -104,3 +104,37 @@ None external. New copy (~60 lines), three record texts, six drone tags, the pro
 - Seen headless: `docs/audit/slice/m4-reveal-photograph.jpg`, `m4-share-card.jpg`, `m4-photo-full-sweep-city-lights.jpg`.
 - Not measured: generation CPU time on the Mac. Headless it took 19 s of wall time because the software renderer's
   ~300 ms frames starve the time slices; on a 60 fps machine expect a few seconds, well inside the finale's ≥ 9 s.
+
+## Second pass (2026-12-20): why the first version read as "uninteresting", and what changed
+Owner's verdict after playing: genuinely uninteresting, "a cheap subway surfer". Causes, from the build itself:
+1. **No characters, only a log.** One unseen narrator typing in a corner box. Nobody to like, fear or argue with.
+2. **No stakes.** Heat was a number. Nothing in the world *wanted* the run to fail, so nothing was at risk.
+3. **Story only as text, only as chatter.** Most lines reacted to tokens and checkpoints; the few story lines were easy to miss
+   while moving, and nothing was spoken.
+4. **Story not tied to moments.** Beats fired at 38 % / 72 % of the route, not at the fan, the brownout or the climb.
+5. **Two of three zones had no story in the world** (no props, no records) and passive set pieces.
+
+### Cast (src/game/story.js `SPEAKERS`)
+| Character | Who | Voice | Arc |
+|---|---|---|---|
+| **AGENT/7B** | The reconstruction model. Dry, precise. | `bm_george`, console-speaker treatment | Routine → attached → grateful |
+| **WATCHDOG** | The scheduler's thermal supervisor. Not evil: it protects the datacenter and wants Job 1142 killed before the GPU dies. | `am_onyx`, lower, metallic | Policy → warnings → termination countdown → "logging an exception" |
+| **MAREN HOLT** | The last human technician. Heard only in old voice memos (records). She wrote WREN's camera software. | `bf_emma`, voice-recorder band | Her four memos reveal the probe; her final memo plays over the photograph |
+| D-07 | The player. Silent. | — | Becomes "a better number" |
+
+### Spine (every beat tied to a level moment)
+- **INTAKE:** WATCHDOG announces the termination policy as the zone opens; 7B dismisses it. D-06 at the fan. Holt memo 1
+  ("it is not a render job"). FAN SURGE: WATCHDOG recommends termination, 7B declines; breakers. Surge end: "termination
+  deferred".
+- **BOARD CITY:** WATCHDOG flags the job; D-03, D-04 and Maren's handwritten repair note; Holt memos 2–3 (WREN, her camera
+  software, the broken signal); BROWNOUT is WATCHDOG cutting 7B's power; 7B asks D-07 what it would choose to see.
+- **FRAME COMPLETE:** the half-built photograph on the die; D-01 at the summit; Holt memo 4 ("tell it somebody looked");
+  THERMAL RUNAWAY is a 60-second termination countdown ("Give it ninety." "Policy."); the reveal: WATCHDOG cancels the
+  termination and logs an exception, 7B thanks D-07, Holt's last memo plays over the photograph.
+- Shutdown deaths are WATCHDOG's warnings; throttle is WATCHDOG throttling everyone.
+
+### Dialogue system
+Scenes (ordered lines with speakers) are bank variants; first-run opening conversations, short repeat-run lines; each line
+plays its voice file, the subtitle types over ~85 % of the clip, the next line waits for the voice; `Backspace` skips a line;
+`V` toggles voices; NARRATOR FULL / STORY / OFF still apply (records the player chose to read always play); critical beats
+interrupt; speaker colours in the log (WATCHDOG red, HOLT amber italics).

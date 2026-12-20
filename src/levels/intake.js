@@ -754,13 +754,10 @@ export default {
         {
           kind: 'record',
           id: 'intake.record1',
-          title: 'MAINT LOG 0017',
+          title: 'HOLT · VOICE MEMO 1',
           position: new V(3.1, 9.9, -63.4),
           yaw: -Math.PI / 2,
-          lines: [
-            'MAINT LOG 0017 // JOB 1142 MIGRATED HOST 3 → HOST 4. PRIORITY: LOW. REASON: NONE GIVEN.',
-            'MAINT LOG 0018 // D-05 LOST IN INTAKE. D-06 DISPATCHED. JOB 1142 STILL RUNNING.',
-          ],
+          // Spoken memo text lives in src/game/story.js STORY.records['intake.record1'] (one source for subtitles + TTS)
         },
       ],
       // FAN SURGE v2: starts on the upper manifold bridge, ends at the pre-exit deck; three optional breaker plates

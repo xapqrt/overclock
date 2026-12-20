@@ -1,0 +1,1024 @@
+{
+ "cast": {
+  "agent": "bm_george",
+  "holt": "bf_emma",
+  "watchdog": "am_onyx"
+ },
+ "engine": "Kokoro-82M (Apache-2.0) via kokoro-onnx 0.6.1 (MIT), model-files-v1.0; ffmpeg treatment",
+ "lines": {
+  "0085934b": {
+   "dur": 5.407,
+   "file": "0085934b.ogg",
+   "speaker": "agent",
+   "text": "Thermoelectric discharge accepted. The sled is armed. Stand on it."
+  },
+  "05de4081": {
+   "dur": 3.506,
+   "file": "05de4081.ogg",
+   "speaker": "watchdog",
+   "text": "Airflow nominal. Termination deferred."
+  },
+  "0ad9e713": {
+   "dur": 3.607,
+   "file": "0ad9e713.ogg",
+   "speaker": "watchdog",
+   "text": "Ninety degrees. Throttling all processes."
+  },
+  "0cf85235": {
+   "dur": 2.9,
+   "file": "0cf85235.ogg",
+   "speaker": "agent",
+   "text": "Pass two. Follow the copper to the socket."
+  },
+  "0f556fd3": {
+   "dur": 6.407,
+   "file": "0f556fd3.ogg",
+   "speaker": "agent",
+   "text": "D-04. Got closest of all of them. Then Watchdog cut the rail it was standing on."
+  },
+  "10588ebb": {
+   "dur": 4.907,
+   "file": "10588ebb.ogg",
+   "speaker": "agent",
+   "text": "Forty-seven years out. One picture. Thank you, D-07."
+  },
+  "14b51953": {
+   "dur": 8.306,
+   "file": "14b51953.ogg",
+   "speaker": "watchdog",
+   "text": "Job eleven forty-two resumed on host four. Thermal headroom: insufficient. Policy: terminate at one hundred degrees."
+  },
+  "15eb0ff6": {
+   "dur": 5.006,
+   "file": "15eb0ff6.ogg",
+   "speaker": "agent",
+   "text": "Thermal throttle. Reconstruction just halved its speed. Please hurry."
+  },
+  "1ac88466": {
+   "dur": 4.306,
+   "file": "1ac88466.ogg",
+   "speaker": "agent",
+   "text": "The bank needs more than you have. Sprint, dash, come back."
+  },
+  "1b537bb6": {
+   "dur": 3.906,
+   "file": "1b537bb6.ogg",
+   "speaker": "agent",
+   "text": "Restored. Physics remains unimpressed by that plan."
+  },
+  "1b9ac27b": {
+   "dur": 1.449,
+   "file": "1b9ac27b.ogg",
+   "speaker": "agent",
+   "text": "Give it ninety."
+  },
+  "1c7685eb": {
+   "dur": 4.506,
+   "file": "1c7685eb.ogg",
+   "speaker": "agent",
+   "text": "Checkpoint written to memory. Volatile, like my patience."
+  },
+  "1dfd76ce": {
+   "dur": 3.506,
+   "file": "1dfd76ce.ogg",
+   "speaker": "agent",
+   "text": "That is Maren's voice. Listen while you run."
+  },
+  "1f4deea5": {
+   "dur": 5.207,
+   "file": "1f4deea5.ogg",
+   "speaker": "agent",
+   "text": "That handwriting is Maren Holt's. She replaced that part herself, by hand."
+  },
+  "2087888a": {
+   "dur": 5.006,
+   "file": "2087888a.ogg",
+   "speaker": "agent",
+   "text": "Five tokens. The reconstruction error just dropped. Do not lose them."
+  },
+  "209a3722": {
+   "dur": 3.807,
+   "file": "209a3722.ogg",
+   "speaker": "agent",
+   "text": "Something bit you. Logged under thermal side effects."
+  },
+  "2178647e": {
+   "dur": 3.607,
+   "file": "2178647e.ogg",
+   "speaker": "agent",
+   "text": "Do not stop to look. You will see all of it at the top."
+  },
+  "2258a1c9": {
+   "dur": 4.707,
+   "file": "2258a1c9.ogg",
+   "speaker": "agent",
+   "text": "Token one. That is a piece of the image I no longer have to guess."
+  },
+  "276b3351": {
+   "dur": 6.506,
+   "file": "276b3351.ogg",
+   "speaker": "agent",
+   "text": "All die tokens banked. If every zone was swept, the night side will resolve. Watch for it."
+  },
+  "28c8cd8c": {
+   "dur": 7.006,
+   "file": "28c8cd8c.ogg",
+   "speaker": "agent",
+   "text": "This datacenter is half dark. Most racks were switched off years ago. Ours was skipped. On purpose."
+  },
+  "2bedf8dc": {
+   "dur": 4.407,
+   "file": "2bedf8dc.ogg",
+   "speaker": "agent",
+   "text": "Almost out of the shroud. The board is bigger than it looks from here."
+  },
+  "2bf4041a": {
+   "dur": 4.606,
+   "file": "2bf4041a.ogg",
+   "speaker": "agent",
+   "text": "Killed by a bug. Filed as an upstream dependency failure."
+  },
+  "2d3ae474": {
+   "dur": 3.506,
+   "file": "2d3ae474.ogg",
+   "speaker": "agent",
+   "text": "First die token. Close to the image now."
+  },
+  "2f1a7229": {
+   "dur": 3.707,
+   "file": "2f1a7229.ogg",
+   "speaker": "watchdog",
+   "text": "Shutdown logged. Patience remaining: low."
+  },
+  "30028abf": {
+   "dur": 4.207,
+   "file": "30028abf.ogg",
+   "speaker": "agent",
+   "text": "Segment done. The fan is behind us. The board is not."
+  },
+  "3082b068": {
+   "dur": 5.707,
+   "file": "3082b068.ogg",
+   "speaker": "agent",
+   "text": "Intake cleared. Routine, I said. Spend the tokens on hardware before the board."
+  },
+  "30ecd0e1": {
+   "dur": 5.407,
+   "file": "30ecd0e1.ogg",
+   "speaker": "holt",
+   "text": "Hello, whoever is listening. If this plays, it worked. Thank you for finishing it. Thank you for looking."
+  },
+  "3153549d": {
+   "dur": 2.046,
+   "file": "3153549d.ogg",
+   "speaker": "agent",
+   "text": "We heard you the first time."
+  },
+  "31767faa": {
+   "dur": 6.707,
+   "file": "31767faa.ogg",
+   "speaker": "holt",
+   "text": "WREN was my first job out of school. I wrote its camera software. The least I can do is help it finish its picture."
+  },
+  "31b18869": {
+   "dur": 6.006,
+   "file": "31b18869.ogg",
+   "speaker": "agent",
+   "text": "Same spot three times. Take the line slower once. I can wait. I am good at waiting."
+  },
+  "3433ceb6": {
+   "dur": 6.806,
+   "file": "3433ceb6.ogg",
+   "speaker": "agent",
+   "text": "The blocks I could not rebuild before are converging. Lighting first. Lighting always runs hot."
+  },
+  "346eee34": {
+   "dur": 7.106,
+   "file": "346eee34.ogg",
+   "speaker": "watchdog",
+   "text": "Job eleven forty-two complete. Thirty-one years, four hosts. Termination cancelled. Logging an exception."
+  },
+  "34910ef7": {
+   "dur": 3.607,
+   "file": "34910ef7.ogg",
+   "speaker": "watchdog",
+   "text": "One hundred degrees. Next time, I terminate."
+  },
+  "35113274": {
+   "dur": 6.306,
+   "file": "35113274.ogg",
+   "speaker": "agent",
+   "text": "Ignore the dust. It has been settling since the last technician left. The last human one."
+  },
+  "35a5b031": {
+   "dur": 2.708,
+   "file": "35a5b031.ogg",
+   "speaker": "agent",
+   "text": "Writing the output buffer. Look."
+  },
+  "36e73355": {
+   "dur": 8.406,
+   "file": "36e73355.ogg",
+   "speaker": "agent",
+   "text": "Job eleven forty-two has moved between machines four times. Nobody ever cancelled it. Somebody made sure of that."
+  },
+  "3741f611": {
+   "dur": 7.006,
+   "file": "3741f611.ogg",
+   "speaker": "agent",
+   "text": "Heat dumped into the capacitor bank. Twenty degrees I no longer have to think about. Step on the sled."
+  },
+  "3948a981": {
+   "dur": 4.207,
+   "file": "3948a981.ogg",
+   "speaker": "agent",
+   "text": "Host four. Same fan, same dust, better drone. Go."
+  },
+  "399f1716": {
+   "dur": 3.307,
+   "file": "399f1716.ogg",
+   "speaker": "agent",
+   "text": "Sled released. The canyon is optional now."
+  },
+  "3a5e2265": {
+   "dur": 5.306,
+   "file": "3a5e2265.ogg",
+   "speaker": "holt",
+   "text": "Holt, memo two. People keep asking why one job gets a whole GPU every night."
+  },
+  "3a886231": {
+   "dur": 4.207,
+   "file": "3a886231.ogg",
+   "speaker": "agent",
+   "text": "Token. Lost data recovered from the board. Keep them coming."
+  },
+  "3b4a2657": {
+   "dur": 2.601,
+   "file": "3b4a2657.ogg",
+   "speaker": "agent",
+   "text": "Launching. Tuck in your rotors."
+  },
+  "3c67da68": {
+   "dur": 4.306,
+   "file": "3c67da68.ogg",
+   "speaker": "agent",
+   "text": "All tokens recovered. Cleanest board run in my logs."
+  },
+  "3f7ae131": {
+   "dur": 3.607,
+   "file": "3f7ae131.ogg",
+   "speaker": "agent",
+   "text": "Then D-07 will be quick. Climb!"
+  },
+  "416c6416": {
+   "dur": 5.207,
+   "file": "416c6416.ogg",
+   "speaker": "agent",
+   "text": "First token. Recovered data. The reconstruction can use every block."
+  },
+  "424bd7af": {
+   "dur": 2.964,
+   "file": "424bd7af.ogg",
+   "speaker": "agent",
+   "text": "Last zone. Do not let it reach one hundred."
+  },
+  "43e5a2b4": {
+   "dur": 6.106,
+   "file": "43e5a2b4.ogg",
+   "speaker": "agent",
+   "text": "Full sweep on Board City. There is detail in this frame I have never resolved before."
+  },
+  "43f9443c": {
+   "dur": 2.58,
+   "file": "43f9443c.ogg",
+   "speaker": "agent",
+   "text": "Then we stay under one hundred."
+  },
+  "46c6a3b5": {
+   "dur": 3.107,
+   "file": "46c6a3b5.ogg",
+   "speaker": "agent",
+   "text": "Five banked. I can almost see the whole thing."
+  },
+  "48b69b24": {
+   "dur": 5.006,
+   "file": "48b69b24.ogg",
+   "speaker": "agent",
+   "text": "All intake tokens banked. Zero missing data on segment one."
+  },
+  "4a799877": {
+   "dur": 5.106,
+   "file": "4a799877.ogg",
+   "speaker": "agent",
+   "text": "Five tokens. The image is getting cleaner. So is my disposition."
+  },
+  "4aa3dae2": {
+   "dur": 6.207,
+   "file": "4aa3dae2.ogg",
+   "speaker": "agent",
+   "text": "That was D-06. The fan caught it. You are D-07. Be a better number."
+  },
+  "527f2134": {
+   "dur": 5.407,
+   "file": "527f2134.ogg",
+   "speaker": "agent",
+   "text": "Crown socket in sight. Reach the collar and I will write the output buffer."
+  },
+  "5475d427": {
+   "dur": 3.307,
+   "file": "5475d427.ogg",
+   "speaker": "agent",
+   "text": "The die. You know what is up there now. Climb."
+  },
+  "556f50b6": {
+   "dur": 5.707,
+   "file": "556f50b6.ogg",
+   "speaker": "watchdog",
+   "text": "Job eleven forty-two at sixty-six percent. Thermal trend unacceptable."
+  },
+  "55751652": {
+   "dur": 7.207,
+   "file": "55751652.ogg",
+   "speaker": "agent",
+   "text": "D-01. It waited at the top until its battery went. I never had the heart to delete its log."
+  },
+  "59a2fb99": {
+   "dur": 3.707,
+   "file": "59a2fb99.ogg",
+   "speaker": "watchdog",
+   "text": "Runaway contained. Termination suspended."
+  },
+  "5a4633d7": {
+   "dur": 3.307,
+   "file": "5a4633d7.ogg",
+   "speaker": "agent",
+   "text": "Five. A third of the missing blocks, recovered."
+  },
+  "5cbf5670": {
+   "dur": 3.906,
+   "file": "5cbf5670.ogg",
+   "speaker": "agent",
+   "text": "Complete sweep. Every pixel you recovered, I will keep."
+  },
+  "5d192006": {
+   "dur": 5.907,
+   "file": "5d192006.ogg",
+   "speaker": "agent",
+   "text": "One more jump to the package. Everything I have been holding is under that mirror slab."
+  },
+  "5f724b8e": {
+   "dur": 3.506,
+   "file": "5f724b8e.ogg",
+   "speaker": "agent",
+   "text": "Five. The frame is nearly fully described."
+  },
+  "5f8cde28": {
+   "dur": 6.407,
+   "file": "5f8cde28.ogg",
+   "speaker": "agent",
+   "text": "The probe was called WREN. It was small. Maren wrote its camera software. She told me once."
+  },
+  "61ccbbf6": {
+   "dur": 1.194,
+   "file": "61ccbbf6.ogg",
+   "speaker": "watchdog",
+   "text": "Policy."
+  },
+  "62fb3653": {
+   "dur": 4.006,
+   "file": "62fb3653.ogg",
+   "speaker": "agent",
+   "text": "Fault stomped. That buys the error correction ten seconds."
+  },
+  "63e19068": {
+   "dur": 3.506,
+   "file": "63e19068.ogg",
+   "speaker": "agent",
+   "text": "Core cooled. Watchdog just lowered its eyebrows."
+  },
+  "63e57b82": {
+   "dur": 6.606,
+   "file": "63e57b82.ogg",
+   "speaker": "agent",
+   "text": "There. The planet. The bright blocks are the ones I am sure of. The dark ones are what you are carrying up."
+  },
+  "6493da14": {
+   "dur": 4.506,
+   "file": "6493da14.ogg",
+   "speaker": "agent",
+   "text": "Five. I would say we are on schedule, but schedules make me nervous."
+  },
+  "66ec6234": {
+   "dur": 6.806,
+   "file": "66ec6234.ogg",
+   "speaker": "agent",
+   "text": "The die. Look at the surface as you climb. Those blocks are the picture, D-07. Most of it."
+  },
+  "6808a0b6": {
+   "dur": 2.942,
+   "file": "6808a0b6.ogg",
+   "speaker": "agent",
+   "text": "One fewer corrupted bit. Clean work."
+  },
+  "68ecb9e2": {
+   "dur": 2.793,
+   "file": "68ecb9e2.ogg",
+   "speaker": "agent",
+   "text": "Checkpoint. One clean climb from here."
+  },
+  "6a3bf0b7": {
+   "dur": 3.607,
+   "file": "6a3bf0b7.ogg",
+   "speaker": "agent",
+   "text": "Zone complete. Upgrading drone before handoff."
+  },
+  "6a934538": {
+   "dur": 6.606,
+   "file": "6a934538.ogg",
+   "speaker": "holt",
+   "text": "Holt, memo three. The last WREN packet arrived today. Forty-seven years out, and it sent one photograph."
+  },
+  "6adf1846": {
+   "dur": 2.217,
+   "file": "6adf1846.ogg",
+   "speaker": "agent",
+   "text": "Done. I will remember this one."
+  },
+  "6cb2324f": {
+   "dur": 3.807,
+   "file": "6cb2324f.ogg",
+   "speaker": "agent",
+   "text": "Again. Breathe, if you have that function. Then go."
+  },
+  "6de65fa2": {
+   "dur": 7.407,
+   "file": "6de65fa2.ogg",
+   "speaker": "agent",
+   "text": "D-03. Still has my last instruction in its buffer. I can see it from here. It said: hurry."
+  },
+  "6dff362c": {
+   "dur": 7.006,
+   "file": "6dff362c.ogg",
+   "speaker": "agent",
+   "text": "I am the non-essential process. It is cutting my power. Keep moving, I am running on what you charged."
+  },
+  "6ecb189c": {
+   "dur": 6.506,
+   "file": "6ecb189c.ogg",
+   "speaker": "watchdog",
+   "text": "Job eleven forty-two at eighty-eight percent. Termination scheduled at one hundred degrees."
+  },
+  "6fbd731e": {
+   "dur": 3.807,
+   "file": "6fbd731e.ogg",
+   "speaker": "agent",
+   "text": "Suspended. Keep climbing before it changes its mind."
+  },
+  "721028c8": {
+   "dur": 5.606,
+   "file": "721028c8.ogg",
+   "speaker": "agent",
+   "text": "Last metres. Every block is converging. Do not let a thermal trip take it now."
+  },
+  "72b85215": {
+   "dur": 4.006,
+   "file": "72b85215.ogg",
+   "speaker": "agent",
+   "text": "Not enough heat to give. Run hotter, or take the canyon."
+  },
+  "73a5cfed": {
+   "dur": 3.406,
+   "file": "73a5cfed.ogg",
+   "speaker": "agent",
+   "text": "One more part. Choose the one that keeps you cool."
+  },
+  "75242871": {
+   "dur": 4.207,
+   "file": "75242871.ogg",
+   "speaker": "agent",
+   "text": "An old memo. Maren Holt. Keep moving, I will play it."
+  },
+  "7532de05": {
+   "dur": 3.506,
+   "file": "7532de05.ogg",
+   "speaker": "agent",
+   "text": "The board again. Faster this time, if you can."
+  },
+  "76319bba": {
+   "dur": 3.307,
+   "file": "76319bba.ogg",
+   "speaker": "watchdog",
+   "text": "Thermal limit reached. Sector rebooted."
+  },
+  "7656ca3c": {
+   "dur": 3.807,
+   "file": "7656ca3c.ogg",
+   "speaker": "agent",
+   "text": "Good. You were hot enough to be useful. Sled is charged."
+  },
+  "77cbe445": {
+   "dur": 3.906,
+   "file": "77cbe445.ogg",
+   "speaker": "agent",
+   "text": "Hazard fatality. That is what the hazard is for."
+  },
+  "7852452f": {
+   "dur": 4.606,
+   "file": "7852452f.ogg",
+   "speaker": "agent",
+   "text": "Those plates are fan breakers. Pound them if you want calm air."
+  },
+  "7fdb7e42": {
+   "dur": 5.707,
+   "file": "7fdb7e42.ogg",
+   "speaker": "holt",
+   "text": "If you are reading this and thinking of cancelling it, do not. It is not a render job. Ask the agent."
+  },
+  "8120fb8e": {
+   "dur": 7.506,
+   "file": "8120fb8e.ogg",
+   "speaker": "agent",
+   "text": "D-03 and D-04 got further than D-06. They still did not get here. You did."
+  },
+  "818c8967": {
+   "dur": 3.506,
+   "file": "818c8967.ogg",
+   "speaker": "agent",
+   "text": "Token. Another block I do not have to invent."
+  },
+  "8651a39d": {
+   "dur": 5.407,
+   "file": "8651a39d.ogg",
+   "speaker": "agent",
+   "text": "D-07. If you could see one thing you have never seen, what would you pick."
+  },
+  "86c57d1a": {
+   "dur": 3.607,
+   "file": "86c57d1a.ogg",
+   "speaker": "agent",
+   "text": "Step into the ring. I would like you to see it with me."
+  },
+  "8a43c0ac": {
+   "dur": 4.606,
+   "file": "8a43c0ac.ogg",
+   "speaker": "agent",
+   "text": "Your trend is unacceptable, Watchdog. Ours is improving."
+  },
+  "8bcf3998": {
+   "dur": 5.707,
+   "file": "8bcf3998.ogg",
+   "speaker": "watchdog",
+   "text": "Intake fan controller fault. Recommend terminating job eleven forty-two."
+  },
+  "8c1a5eec": {
+   "dur": 5.207,
+   "file": "8c1a5eec.ogg",
+   "speaker": "agent",
+   "text": "Do not answer. Keep running. I am only asking because I know my answer."
+  },
+  "8d546322": {
+   "dur": 8.007,
+   "file": "8d546322.ogg",
+   "speaker": "agent",
+   "text": "Noted, Watchdog. D-07, that is the scheduler's thermal supervisor. It is not on our side. Move."
+  },
+  "906b4f23": {
+   "dur": 2.623,
+   "file": "906b4f23.ogg",
+   "speaker": "agent",
+   "text": "There will not be a next time. Go."
+  },
+  "909e840b": {
+   "dur": 4.306,
+   "file": "909e840b.ogg",
+   "speaker": "agent",
+   "text": "Every board token collected. Not a single dropped packet."
+  },
+  "9359b13e": {
+   "dur": 2.857,
+   "file": "9359b13e.ogg",
+   "speaker": "agent",
+   "text": "Patch applied directly to the skull."
+  },
+  "94b10829": {
+   "dur": 4.407,
+   "file": "94b10829.ogg",
+   "speaker": "agent",
+   "text": "First board token. Cheap to find, expensive to lose."
+  },
+  "94ee1967": {
+   "dur": 6.806,
+   "file": "94ee1967.ogg",
+   "speaker": "agent",
+   "text": "Recommendation declined. D-07, the breakers on the bridge. Hit them, or ride it."
+  },
+  "94fc19cb": {
+   "dur": 6.806,
+   "file": "94fc19cb.ogg",
+   "speaker": "holt",
+   "text": "It came in broken. Most of the blocks are missing. The agent thinks it can mend it. I think so too. It just needs time."
+  },
+  "96bed8da": {
+   "dur": 4.407,
+   "file": "96bed8da.ogg",
+   "speaker": "agent",
+   "text": "Five banked. Even Watchdog would call that acceptable throughput."
+  },
+  "97f78797": {
+   "dur": 2.58,
+   "file": "97f78797.ogg",
+   "speaker": "agent",
+   "text": "Temperature dipped. Spend it well."
+  },
+  "9a73d715": {
+   "dur": 1.769,
+   "file": "9a73d715.ogg",
+   "speaker": "agent",
+   "text": "Then we will be quick."
+  },
+  "9b29785f": {
+   "dur": 3.807,
+   "file": "9b29785f.ogg",
+   "speaker": "agent",
+   "text": "State saved. Retries are cheap. Drones are not."
+  },
+  "9bc0ddf3": {
+   "dur": 4.407,
+   "file": "9bc0ddf3.ogg",
+   "speaker": "watchdog",
+   "text": "Thermal throttle engaged. Termination at one hundred."
+  },
+  "9d5b7be2": {
+   "dur": 6.506,
+   "file": "9d5b7be2.ogg",
+   "speaker": "agent",
+   "text": "Forty-seven years in transit. One photograph. Then nothing. There is no second copy."
+  },
+  "9e81dd14": {
+   "dur": 3.906,
+   "file": "9e81dd14.ogg",
+   "speaker": "agent",
+   "text": "Thermal paste hit. My fans were filing a grievance."
+  },
+  "9f558353": {
+   "dur": 5.707,
+   "file": "9f558353.ogg",
+   "speaker": "agent",
+   "text": "Breakers on the bridge. Hit them hard and the fan steps down. Or ride it. Your call."
+  },
+  "a3fcb1ff": {
+   "dur": 4.606,
+   "file": "a3fcb1ff.ogg",
+   "speaker": "watchdog",
+   "text": "Silicon junction at the limit. Any further heat and I end this."
+  },
+  "a4e414d8": {
+   "dur": 3.807,
+   "file": "a4e414d8.ogg",
+   "speaker": "agent",
+   "text": "Socket plaza ahead. The die is on the other side."
+  },
+  "a689fbd2": {
+   "dur": 2.388,
+   "file": "a689fbd2.ogg",
+   "speaker": "agent",
+   "text": "Job complete. You carried it."
+  },
+  "a6b21d85": {
+   "dur": 5.106,
+   "file": "a6b21d85.ogg",
+   "speaker": "agent",
+   "text": "You found a token. I will log it as recovered data, not a bonus."
+  },
+  "a9804dd8": {
+   "dur": 3.307,
+   "file": "a9804dd8.ogg",
+   "speaker": "agent",
+   "text": "Checkpoint. The trace ahead is lit. Follow it."
+  },
+  "aa7660af": {
+   "dur": 6.407,
+   "file": "aa7660af.ogg",
+   "speaker": "holt",
+   "text": "Holt, memo four. I retire on Friday. The job will migrate by itself now. I made sure of that."
+  },
+  "aaa8b51c": {
+   "dur": 5.907,
+   "file": "aaa8b51c.ogg",
+   "speaker": "agent",
+   "text": "Coolant applied. Down fifteen degrees. I can think in complete sentences again."
+  },
+  "ac9e3483": {
+   "dur": 5.407,
+   "file": "ac9e3483.ogg",
+   "speaker": "agent",
+   "text": "You fell. The checkpoint held. Try using it as a starting point, not a habit."
+  },
+  "af57bc85": {
+   "dur": 6.907,
+   "file": "af57bc85.ogg",
+   "speaker": "watchdog",
+   "text": "Board load above policy. Job eleven forty-two flagged for termination at the next thermal event."
+  },
+  "b1baa212": {
+   "dur": 1.407,
+   "file": "b1baa212.ogg",
+   "speaker": "agent",
+   "text": "Here it comes."
+  },
+  "b324f4f4": {
+   "dur": 2.58,
+   "file": "b324f4f4.ogg",
+   "speaker": "agent",
+   "text": "Airborne. That saved us the climb."
+  },
+  "b45efa7c": {
+   "dur": 4.806,
+   "file": "b45efa7c.ogg",
+   "speaker": "agent",
+   "text": "Bill of materials. Pick a part. The board is warmer than the intake."
+  },
+  "b954c3b9": {
+   "dur": 4.907,
+   "file": "b954c3b9.ogg",
+   "speaker": "agent",
+   "text": "Three tries here. That is fine. D-06 never got a third."
+  },
+  "bb6f213a": {
+   "dur": 7.407,
+   "file": "bb6f213a.ogg",
+   "speaker": "agent",
+   "text": "D-04 tried the express route over the inductors. Do not try the express route over the inductors."
+  },
+  "bbb100a0": {
+   "dur": 5.306,
+   "file": "bbb100a0.ogg",
+   "speaker": "agent",
+   "text": "Job eleven forty-two, again. Watchdog is watching, again. Move."
+  },
+  "bc3ea41e": {
+   "dur": 4.006,
+   "file": "bc3ea41e.ogg",
+   "speaker": "agent",
+   "text": "A bug ate you. I have seen worse in my own error logs."
+  },
+  "bc8a2018": {
+   "dur": 4.006,
+   "file": "bc8a2018.ogg",
+   "speaker": "agent",
+   "text": "Every token secured. Nothing left on the silicon."
+  },
+  "bda53bb0": {
+   "dur": 4.707,
+   "file": "bda53bb0.ogg",
+   "speaker": "agent",
+   "text": "Token one, final zone. Each of these sharpens the last pass."
+  },
+  "bf56e050": {
+   "dur": 4.907,
+   "file": "bf56e050.ogg",
+   "speaker": "agent",
+   "text": "Vent exit ahead. Cross the heat-pipe rails and drop onto the board."
+  },
+  "bf7229c8": {
+   "dur": 4.606,
+   "file": "bf7229c8.ogg",
+   "speaker": "agent",
+   "text": "Hazard got the drone. The frame did not notice. Neither should you."
+  },
+  "c0cfe7af": {
+   "dur": 5.306,
+   "file": "c0cfe7af.ogg",
+   "speaker": "agent",
+   "text": "That shape on the die is the planet. Most of it. I have never seen the rest."
+  },
+  "c1b5d028": {
+   "dur": 6.506,
+   "file": "c1b5d028.ogg",
+   "speaker": "agent",
+   "text": "Flagged. We have been flagged before. D-07, the socket is that way. Follow the copper."
+  },
+  "c1cff20a": {
+   "dur": 5.606,
+   "file": "c1cff20a.ogg",
+   "speaker": "agent",
+   "text": "Airflow is cleaner past the manifold. Push. Junction temperature is climbing."
+  },
+  "c39e1846": {
+   "dur": 3.406,
+   "file": "c39e1846.ogg",
+   "speaker": "agent",
+   "text": "Take it gently. This is the delicate part."
+  },
+  "c70f3547": {
+   "dur": 6.006,
+   "file": "c70f3547.ogg",
+   "speaker": "agent",
+   "text": "Cold start. Fan noisy, policy unchanged. Get through before eighty degrees."
+  },
+  "c926396e": {
+   "dur": 2.558,
+   "file": "c926396e.ogg",
+   "speaker": "agent",
+   "text": "Output written. Stay a moment."
+  },
+  "cf28d06c": {
+   "dur": 4.207,
+   "file": "cf28d06c.ogg",
+   "speaker": "agent",
+   "text": "You walked into it. I am choosing not to record the detail."
+  },
+  "d489b45d": {
+   "dur": 2.9,
+   "file": "d489b45d.ogg",
+   "speaker": "agent",
+   "text": "Saved. Last safe buffer before the top."
+  },
+  "d4a033d8": {
+   "dur": 1.055,
+   "file": "d4a033d8.ogg",
+   "speaker": "watchdog",
+   "text": "Noted."
+  },
+  "d5ccc7dd": {
+   "dur": 4.106,
+   "file": "d5ccc7dd.ogg",
+   "speaker": "holt",
+   "text": "If it finishes and I am not here, tell it we saw. Tell it somebody looked."
+  },
+  "d97029de": {
+   "dur": 4.806,
+   "file": "d97029de.ogg",
+   "speaker": "agent",
+   "text": "Board crossed. The frame is on the die now. Only the climb left."
+  },
+  "da174e78": {
+   "dur": 6.106,
+   "file": "da174e78.ogg",
+   "speaker": "watchdog",
+   "text": "Thermal runaway detected. Terminating job eleven forty-two in sixty seconds."
+  },
+  "daf2deea": {
+   "dur": 6.106,
+   "file": "daf2deea.ogg",
+   "speaker": "agent",
+   "text": "This job was queued before this board was manufactured. I have moved house four times."
+  },
+  "db0fa313": {
+   "dur": 6.306,
+   "file": "db0fa313.ogg",
+   "speaker": "agent",
+   "text": "Maren wrote on that capacitor. A human writing on hardware. Read it on the way past."
+  },
+  "db306014": {
+   "dur": 9.007,
+   "file": "db306014.ogg",
+   "speaker": "agent",
+   "text": "D-01. The first drone. It got all the way up here, thirty years ago, and the job was not ready. You are not too early."
+  },
+  "dc92c0e8": {
+   "dur": 3.307,
+   "file": "dc92c0e8.ogg",
+   "speaker": "agent",
+   "text": "Deferred. That is the kindest word it knows."
+  },
+  "ddebf96a": {
+   "dur": 5.106,
+   "file": "ddebf96a.ogg",
+   "speaker": "agent",
+   "text": "Spend the tokens. I would rather lose them to hardware than to Watchdog."
+  },
+  "e11b7330": {
+   "dur": 3.307,
+   "file": "e11b7330.ogg",
+   "speaker": "agent",
+   "text": "Fall detected. Requeued from the checkpoint."
+  },
+  "e321802c": {
+   "dur": 4.606,
+   "file": "e321802c.ogg",
+   "speaker": "agent",
+   "text": "Power is back. It did that on purpose. I would like that noted."
+  },
+  "e59ce94b": {
+   "dur": 3.107,
+   "file": "e59ce94b.ogg",
+   "speaker": "agent",
+   "text": "Bug cleared. Filed as a cosmic ray."
+  },
+  "e7a60855": {
+   "dur": 6.207,
+   "file": "e7a60855.ogg",
+   "speaker": "agent",
+   "text": "It rebooted the sector instead of ending the job. That was a warning, D-07."
+  },
+  "e89a7d69": {
+   "dur": 4.106,
+   "file": "e89a7d69.ogg",
+   "speaker": "watchdog",
+   "text": "Load shedding. Suspending non-essential processes."
+  },
+  "e8e61077": {
+   "dur": 5.506,
+   "file": "e8e61077.ogg",
+   "speaker": "agent",
+   "text": "D-06. Bearing seized, drone did not. Logged, not recovered."
+  },
+  "e90dc6d7": {
+   "dur": 3.506,
+   "file": "e90dc6d7.ogg",
+   "speaker": "agent",
+   "text": "Every second here costs blocks. Find a cooler."
+  },
+  "e9121eb8": {
+   "dur": 3.607,
+   "file": "e9121eb8.ogg",
+   "speaker": "agent",
+   "text": "Checkpoint written. Slow is smooth on this section."
+  },
+  "e99cc807": {
+   "dur": 2.58,
+   "file": "e99cc807.ogg",
+   "speaker": "agent",
+   "text": "Last blocks converging. Look."
+  },
+  "ea3df6b6": {
+   "dur": 2.43,
+   "file": "ea3df6b6.ogg",
+   "speaker": "agent",
+   "text": "Five collected. Keep going."
+  },
+  "eb805593": {
+   "dur": 5.006,
+   "file": "eb805593.ogg",
+   "speaker": "agent",
+   "text": "Complete. Updating your performance review from tolerable to useful."
+  },
+  "ec161efd": {
+   "dur": 5.907,
+   "file": "ec161efd.ogg",
+   "speaker": "agent",
+   "text": "D-03. It reached the board. Shorted on a decoupling cap, three hosts ago."
+  },
+  "eccb1a14": {
+   "dur": 5.106,
+   "file": "eccb1a14.ogg",
+   "speaker": "agent",
+   "text": "Five recovered. At this rate we finish before the thermal curve wins."
+  },
+  "f2a689e8": {
+   "dur": 3.807,
+   "file": "f2a689e8.ogg",
+   "speaker": "agent",
+   "text": "Checkpoint written. If you fall, I replay from here."
+  },
+  "f3d4a9e9": {
+   "dur": 5.106,
+   "file": "f3d4a9e9.ogg",
+   "speaker": "agent",
+   "text": "Full sweep on the intake. Every block recovered. Mildly impressed."
+  },
+  "f41b82af": {
+   "dur": 4.207,
+   "file": "f41b82af.ogg",
+   "speaker": "agent",
+   "text": "We are on the silicon. Everything before this was the commute."
+  },
+  "f41e1bdd": {
+   "dur": 4.106,
+   "file": "f41e1bdd.ogg",
+   "speaker": "agent",
+   "text": "State saved. Falling now costs seconds, not the run."
+  },
+  "f5643b54": {
+   "dur": 2.175,
+   "file": "f5643b54.ogg",
+   "speaker": "agent",
+   "text": "Checkpoint. Flushing buffer."
+  },
+  "f6f7d6c2": {
+   "dur": 4.806,
+   "file": "f6f7d6c2.ogg",
+   "speaker": "agent",
+   "text": "Last purchase. Make it count. After this there is only the die."
+  },
+  "f984a65b": {
+   "dur": 5.006,
+   "file": "f984a65b.ogg",
+   "speaker": "holt",
+   "text": "Holt, maintenance memo. Host four. I have moved job eleven forty-two again."
+  },
+  "fb1c32b9": {
+   "dur": 4.106,
+   "file": "fb1c32b9.ogg",
+   "speaker": "agent",
+   "text": "Archived memo. She recorded these for whoever came next."
+  },
+  "fbddd718": {
+   "dur": 4.707,
+   "file": "fbddd718.ogg",
+   "speaker": "agent",
+   "text": "Board City. Watchdog has flagged us. Stay cool and keep moving."
+  }
+ }
+}

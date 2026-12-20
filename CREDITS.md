@@ -34,3 +34,12 @@ All PBR textures stored in `public/assets/textures/` at 1K JPG resolution from *
 
 ## Procedural / original
 - World-space micro-surface grain (`src/render/microSurface.js`) — generated in code, original.
+- WREN's photograph (`src/render/probePhoto.js`) — generated in code, original.
+
+## Voices (synthetic, generated offline)
+- All spoken dialogue in `public/assets/voice/` was generated with **Kokoro-82M** (weights © hexgrad, Apache License 2.0,
+  https://github.com/hexgrad/kokoro) run through **kokoro-onnx 0.6.1** (MIT, https://github.com/thewh1teagle/kokoro-onnx),
+  ONNX model files `kokoro-v1.0.onnx` / `voices-v1.0.bin` from that project's `model-files-v1.0` release.
+  Voices used: `bm_george` (AGENT/7B), `am_onyx` (WATCHDOG), `bf_emma` (Maren Holt). Per-character treatment with ffmpeg.
+- Phonemes come from espeak-ng (GPL-3.0) at generation time only; espeak-ng is not shipped with the game.
+- The script and the characters are original. No voice is a recording or imitation of a real person.

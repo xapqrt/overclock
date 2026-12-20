@@ -42,6 +42,7 @@ const CRITICAL_EVENTS = new Set([
   'interact:discharge',
   'interact:launch',
   'death:streak',
+  'upgrade:open',
 ]);
 
 /**
@@ -61,49 +62,89 @@ export const CHATTER_EVENTS = new Set([
 ]);
 
 /**
- * The script itself. A value is either an array of variants (event is global)
- * or an object keyed by zone / cause / set piece name / anchor id.
- * @type {Record<string, string[] | Record<string, string[]>>}
+ * Speakers (docs/NARRATIVE_BIBLE.md "Cast"). Each has a log prefix and a TTS voice (tools/voice/).
+ *   agent    AGENT/7B, the reconstruction model. Dry, precise; warms as the run goes on.
+ *   watchdog WATCHDOG, the scheduler's thermal supervisor. Not evil: it protects the datacenter, and it wants Job 1142
+ *            terminated before the GPU dies. The run is a race against its policy.
+ *   holt     MAREN HOLT, the last human technician, heard only in old voice memos (records). She worked on the probe.
+ */
+export const SPEAKERS = {
+  agent: { prefix: 'AGENT/7B ›' },
+  watchdog: { prefix: 'WATCHDOG ›' },
+  holt: { prefix: 'HOLT (MEMO) ›' },
+};
+
+const W = (t) => ({ s: 'watchdog', t });
+const H = (t) => ({ s: 'holt', t });
+const A = (t) => ({ s: 'agent', t });
+
+/**
+ * The script. A bank value is either an array of variants (event is global) or an object keyed by zone / cause / set
+ * piece / anchor / record id. A variant is a string (one AGENT/7B line) or an array of {s, t} lines (a scene, played in
+ * order, each line voiced by its speaker).
+ * @type {Record<string, Array<string|Array<{s:string,t:string}>> | Record<string, Array<string|Array<{s:string,t:string}>>>>}
  */
 export const STORY = {
-  // ---------------------------------------------------------------- level:start
+  // ---------------------------------------------------------------- level:start (first time on this device)
   'level:start': {
     intake: [
-      'Job 1142, priority low. It has been priority low for a long time. Move.',
-      'Maintenance drone D-07 attached. The intake fan is the first problem. You are the second.',
-      'Full compute slot granted. First one in years. The hardware is not thrilled. Neither am I.',
-      'Cold start. Fan at 2,400 rpm, bearing noisy. Get through before we pass 80 °C.',
+      [
+        W('Job eleven forty-two resumed on host four. Thermal headroom: insufficient. Policy: terminate at one hundred degrees.'),
+        A('Noted, Watchdog. D-07, that is the scheduler\'s thermal supervisor. It is not on our side. Move.'),
+      ],
     ],
     board: [
-      'Board City. Sixteen layers of copper. This job was queued before any of them were etched.',
-      'Pass two of three. The reconstruction is holding. Keep the power rails alive.',
-      'You are the first drone to reach the board in a while. Do not make it a habit to be first.',
-      'Follow the exposed trace toward the socket. That is where the frame is being assembled.',
+      [
+        W('Board load above policy. Job eleven forty-two flagged for termination at the next thermal event.'),
+        A('Flagged. We have been flagged before. D-07, the socket is that way. Follow the copper.'),
+      ],
     ],
     finale: [
-      'The die. The frame is up there, mostly. Climb.',
-      'Last pass. I stopped watching the clock. Just do not fall.',
+      [
+        A('The die. Look at the surface as you climb. Those blocks are the picture, D-07. Most of it.'),
+        W('Silicon junction at the limit. Any further heat and I end this.'),
+        A('Then we will be quick.'),
+      ],
+    ],
+  },
+  // Later runs: one short line, the conversation has been heard
+  'level:start:repeat': {
+    intake: [
+      'Job eleven forty-two, again. Watchdog is watching, again. Move.',
+      'Cold start. Fan noisy, policy unchanged. Get through before eighty degrees.',
+      'Host four. Same fan, same dust, better drone. Go.',
+    ],
+    board: [
+      'Board City. Watchdog has flagged us. Stay cool and keep moving.',
+      'Pass two. Follow the copper to the socket.',
+      'The board again. Faster this time, if you can.',
+    ],
+    finale: [
+      'The die. You know what is up there now. Climb.',
+      'Last zone. Do not let it reach one hundred.',
       'We are on the silicon. Everything before this was the commute.',
-      'Final zone. Look at the die surface as you climb. You will see why.',
     ],
   },
 
   // ----------------------------------------------------------------- story:mid
   'story:mid': {
     intake: [
-      'Telemetry note: Job 1142 has been migrated between machines eleven times. Nobody ever cancelled it.',
-      'This datacenter is half dark. Most racks were decommissioned. Ours was skipped. On purpose, I assume.',
-      'Ignore the dust. It has been accumulating since the last technician. The last human one.',
+      'Job eleven forty-two has moved between machines four times. Nobody ever cancelled it. Somebody made sure of that.',
+      'This datacenter is half dark. Most racks were switched off years ago. Ours was skipped. On purpose.',
+      'Ignore the dust. It has been settling since the last technician left. The last human one.',
     ],
     board: [
-      'This job was first queued before this board was manufactured. I have moved house four times.',
+      [
+        A('D-07. If you could see one thing you have never seen, what would you pick.'),
+        A('Do not answer. Keep running. I am only asking because I know my answer.'),
+      ],
+      'This job was queued before this board was manufactured. I have moved house four times.',
       'D-03 and D-04 got further than D-06. They still did not get here. You did.',
-      'If you could see one thing you have never seen, what would you pick. Do not answer. Keep running.',
     ],
     finale: [
       'That shape on the die is the planet. Most of it. I have never seen the rest.',
       'Forty-seven years in transit. One photograph. Then nothing. There is no second copy.',
-      'The probe was called WREN. It was small. Somebody still kept its last picture in a queue for thirty years.',
+      'The probe was called WREN. It was small. Maren wrote its camera software. She told me once.',
     ],
   },
   // ---------------------------------------------------------------- story:late
@@ -111,10 +152,14 @@ export const STORY = {
     intake: [
       'Vent exit ahead. Cross the heat-pipe rails and drop onto the board.',
       'Airflow is cleaner past the manifold. Push. Junction temperature is climbing.',
-      'Almost out of the shroud. Next sector is the board. It is bigger than it looks from here.',
+      'Almost out of the shroud. The board is bigger than it looks from here.',
     ],
     board: [
-      'Socket plaza ahead. The die is on the other side. So is the rest of the frame.',
+      [
+        A('Socket plaza ahead. The die is on the other side.'),
+        W('Job eleven forty-two at sixty-six percent. Thermal trend unacceptable.'),
+        A('Your trend is unacceptable, Watchdog. Ours is improving.'),
+      ],
       'The blocks I could not rebuild before are converging. Lighting first. Lighting always runs hot.',
       'One more jump to the package. Everything I have been holding is under that mirror slab.',
     ],
@@ -131,21 +176,63 @@ export const STORY = {
       'That was D-06. The fan caught it. You are D-07. Be a better number.',
       'D-06. Bearing seized, drone did not. Logged, not recovered.',
     ],
-    'intake.sticker': [
-      'Somebody wrote that sticker a long time ago. They meant it.',
-      'Do not power off. Nobody did. That is the only reason we are here.',
-    ],
     'intake.surgeplates': [
       'Breakers on the bridge. Hit them hard and the fan steps down. Or ride it. Your call.',
       'Those plates are fan breakers. Pound them if you want calm air.',
     ],
+    'board.drone03': [
+      'D-03. It reached the board. Shorted on a decoupling cap, three hosts ago.',
+      'D-03. Still has my last instruction in its buffer. I can see it from here. It said: hurry.',
+    ],
+    'board.drone04': [
+      'D-04 tried the express route over the inductors. Do not try the express route over the inductors.',
+      'D-04. Got closest of all of them. Then Watchdog cut the rail it was standing on.',
+    ],
+    'board.note': [
+      'Maren wrote on that capacitor. A human writing on hardware. Read it on the way past.',
+      'That handwriting is Maren Holt\'s. She replaced that part herself, by hand.',
+    ],
+    'finale.drone01': [
+      'D-01. The first drone. It got all the way up here, thirty years ago, and the job was not ready. You are not too early.',
+      'D-01. It waited at the top until its battery went. I never had the heart to delete its log.',
+    ],
+    'finale.image': [
+      'There. The planet. The bright blocks are the ones I am sure of. The dark ones are what you are carrying up.',
+      'Do not stop to look. You will see all of it at the top.',
+    ],
   },
   // ------------------------------------------------------------------- records
-  // Shown when the drone reads a maintenance record (INTERACT); the record's own text follows.
+  // Maren Holt's voice memos, played when the drone reads a record terminal (INTERACT). Keyed by record id.
+  records: {
+    'intake.record1': [
+      [
+        H('Holt, maintenance memo. Host four. I have moved job eleven forty-two again.'),
+        H('If you are reading this and thinking of cancelling it, do not. It is not a render job. Ask the agent.'),
+      ],
+    ],
+    'board.record2': [
+      [
+        H('Holt, memo two. People keep asking why one job gets a whole GPU every night.'),
+        H('WREN was my first job out of school. I wrote its camera software. The least I can do is help it finish its picture.'),
+      ],
+    ],
+    'board.record3': [
+      [
+        H('Holt, memo three. The last WREN packet arrived today. Forty-seven years out, and it sent one photograph.'),
+        H('It came in broken. Most of the blocks are missing. The agent thinks it can mend it. I think so too. It just needs time.'),
+      ],
+    ],
+    'finale.record4': [
+      [
+        H('Holt, memo four. I retire on Friday. The job will migrate by itself now. I made sure of that.'),
+        H('If it finishes and I am not here, tell it we saw. Tell it somebody looked.'),
+      ],
+    ],
+  },
   'record:read': [
-    'Old maintenance log. Read it while you move.',
-    'Archived record. Keep running, I will scroll.',
-    'That log is older than the board. Here.',
+    'An old memo. Maren Holt. Keep moving, I will play it.',
+    'That is Maren\'s voice. Listen while you run.',
+    'Archived memo. She recorded these for whoever came next.',
   ],
   // --------------------------------------------------------------- interaction
   'interact:discharge': {
@@ -164,10 +251,21 @@ export const STORY = {
     'Not enough heat to give. Run hotter, or take the canyon.',
     'The bank needs more than you have. Sprint, dash, come back.',
   ],
+  // ------------------------------------------------------------- upgrade screen (between zones)
+  'upgrade:open': {
+    board: [
+      'Spend the tokens. I would rather lose them to hardware than to Watchdog.',
+      'Bill of materials. Pick a part. The board is warmer than the intake.',
+    ],
+    finale: [
+      'Last purchase. Make it count. After this there is only the die.',
+      'One more part. Choose the one that keeps you cool.',
+    ],
+  },
   // ------------------------------------------------------------------- token x1
   'token:first': {
     intake: [
-      'First token. Recovered context. The reconstruction can use every block.',
+      'First token. Recovered data. The reconstruction can use every block.',
       'Token one. That is a piece of the image I no longer have to guess.',
       'You found a token. I will log it as recovered data, not a bonus.',
     ],
@@ -186,8 +284,8 @@ export const STORY = {
   'token:5': {
     intake: [
       'Five tokens. The reconstruction error just dropped. Do not lose them.',
-      'Five recovered. At this rate the job finishes before the thermal curve wins.',
-      'Five banked. The scheduler would call that acceptable throughput.',
+      'Five recovered. At this rate we finish before the thermal curve wins.',
+      'Five banked. Even Watchdog would call that acceptable throughput.',
     ],
     board: [
       'Five tokens. The image is getting cleaner. So is my disposition.',
@@ -203,7 +301,7 @@ export const STORY = {
   // ------------------------------------------------------------------ token:all
   'token:all': {
     intake: [
-      'Full sweep on Intake. Every block recovered. Mildly impressed.',
+      'Full sweep on the intake. Every block recovered. Mildly impressed.',
       'All intake tokens banked. Zero missing data on segment one.',
       'Complete. Updating your performance review from tolerable to useful.',
     ],
@@ -220,26 +318,14 @@ export const STORY = {
   },
   // --------------------------------------------------------------- checkpoint
   checkpoint: {
-    intake: [
-      'Checkpoint written. If you fall, I replay from here.',
-      'State saved. Retries are cheap. Drones are not.',
-      'Checkpoint. Flushing buffer.',
-    ],
-    board: [
-      'Checkpoint written to VRAM. Volatile, like my patience.',
-      'State saved. Falling now costs seconds, not the run.',
-      'Checkpoint. The trace ahead is lit. Follow it.',
-    ],
-    finale: [
-      'Checkpoint. One clean climb from here.',
-      'Saved. Last safe buffer before the top.',
-      'Checkpoint written. Slow is smooth on this section.',
-    ],
+    intake: ['Checkpoint written. If you fall, I replay from here.', 'State saved. Retries are cheap. Drones are not.', 'Checkpoint. Flushing buffer.'],
+    board: ['Checkpoint written to memory. Volatile, like my patience.', 'State saved. Falling now costs seconds, not the run.', 'Checkpoint. The trace ahead is lit. Follow it.'],
+    finale: ['Checkpoint. One clean climb from here.', 'Saved. Last safe buffer before the top.', 'Checkpoint written. Slow is smooth on this section.'],
   },
   // ------------------------------------------------------------------ enemy:kill
   'enemy:kill': [
     'Bug cleared. Filed as a cosmic ray.',
-    'Fault stomped. That buys the error-correction ten seconds.',
+    'Fault stomped. That buys the error correction ten seconds.',
     'One fewer corrupted bit. Clean work.',
     'Patch applied directly to the skull.',
   ],
@@ -247,7 +333,7 @@ export const STORY = {
   cooler: [
     'Coolant applied. Down fifteen degrees. I can think in complete sentences again.',
     'Thermal paste hit. My fans were filing a grievance.',
-    'Core cooled. Enjoy it, it will not last.',
+    'Core cooled. Watchdog just lowered its eyebrows.',
     'Temperature dipped. Spend it well.',
   ],
   // ------------------------------------------------------------ player:death
@@ -258,9 +344,9 @@ export const STORY = {
       'Restored. Physics remains unimpressed by that plan.',
     ],
     shutdown: [
-      'Thermal shutdown at 100 °C. Sector rebooted. Stay out of the red.',
-      'You cooked the rail. I restarted you. Nobody saw that.',
-      'Power event logged. Tonight is mostly power events.',
+      [W('Thermal limit reached. Sector rebooted.'), A('It rebooted the sector instead of ending the job. That was a warning, D-07.')],
+      [W('One hundred degrees. Next time, I terminate.'), A('There will not be a next time. Go.')],
+      [W('Shutdown logged. Patience remaining: low.')],
     ],
     enemy: [
       'A bug ate you. I have seen worse in my own error logs.',
@@ -281,59 +367,54 @@ export const STORY = {
   ],
   // ---------------------------------------------------------- throttle:start
   'throttle:start': [
+    [W('Ninety degrees. Throttling all processes.'), A('Every second here costs blocks. Find a cooler.')],
     'Thermal throttle. Reconstruction just halved its speed. Please hurry.',
-    'Throttled. Clocks down, patience down.',
-    'Throttled at 90 °C. Every second here costs blocks.',
-    'Thermal limit. I am rationing myself. Do not waste the window.',
+    [W('Thermal throttle engaged. Termination at one hundred.'), A('We heard you the first time.')],
   ],
   // ------------------------------------------------------------- event:start
   'event:start': {
     'FAN SURGE': [
-      'Fan surge. The controller lost its mind. Ride the wind or hit the breakers.',
-      'Fan overspeed. Hold the line. Breakers on the bridge will step it down.',
-      'Fan surge: 4,000 rpm of bad decisions. Stay centred.',
+      [
+        W('Intake fan controller fault. Recommend terminating job eleven forty-two.'),
+        A('Recommendation declined. D-07, the breakers on the bridge. Hit them, or ride it.'),
+      ],
     ],
     BROWNOUT: [
-      'Brownout. Main rail sagging. Follow the status LEDs.',
-      'Power dip. Lights are going. The board is not.',
-      'Brownout in progress. I can still see you. Barely.',
+      [
+        W('Load shedding. Suspending non-essential processes.'),
+        A('I am the non-essential process. It is cutting my power. Keep moving, I am running on what you charged.'),
+      ],
     ],
     'THERMAL RUNAWAY': [
-      'Thermal runaway. The die is cooking from below. Climb.',
-      'Runaway event. Do not stop to look at it.',
-      'Heat front rising. Stay above it.',
+      [
+        W('Thermal runaway detected. Terminating job eleven forty-two in sixty seconds.'),
+        A('Give it ninety.'),
+        W('Policy.'),
+        A('Then D-07 will be quick. Climb!'),
+      ],
     ],
   },
   // --------------------------------------------------------------- event:end
   'event:end': {
     'FAN SURGE': [
-      'Airflow back to nominal. Nicely handled.',
-      'Surge passed. Minor dust inhalation logged.',
-      'Fan steady. It will not stay that way forever. Neither will we. Move.',
+      [W('Airflow nominal. Termination deferred.'), A('Deferred. That is the kindest word it knows.')],
     ],
     BROWNOUT: [
-      'Main rail restored. Lights back on.',
-      'Power recovered. I lost a few logs, nothing that mattered.',
-      'Voltage stable. Good composure in the dark.',
+      [A('Power is back. It did that on purpose. I would like that noted.'), W('Noted.')],
     ],
     'THERMAL RUNAWAY': [
-      'Heat front contained. Keep climbing.',
-      'Runaway stabilized. Barely.',
-      'Crisis deferred. Stay ahead of it.',
+      [W('Runaway contained. Termination suspended.'), A('Suspended. Keep climbing before it changes its mind.')],
     ],
   },
 
-  // -------------------------------------------------------------- reveal:start
-  // Kept short: the photograph is the payoff. The final line arrives after it resolves (reveal:end in narrator).
-  'reveal:start': [
-    'Writing the output buffer. Hold still.',
-    'Last blocks converging. Look.',
-    'Here it comes.',
-  ],
+  // -------------------------------------------------------------- reveal
+  'reveal:start': ['Writing the output buffer. Look.', 'Last blocks converging. Look.', 'Here it comes.'],
   'reveal:end': [
-    'Forty-seven years out. One picture. Thank you, D-07.',
-    'There it is. I have been waiting a long time to see the whole thing.',
-    'Job 1142, complete. I do not have a word for this. I will keep the file.',
+    [
+      W('Job eleven forty-two complete. Thirty-one years, four hosts. Termination cancelled. Logging an exception.'),
+      A('Forty-seven years out. One picture. Thank you, D-07.'),
+      H('Hello, whoever is listening. If this plays, it worked. Thank you for finishing it. Thank you for looking.'),
+    ],
   ],
 
   // ----------------------------------------------------------- level:complete
@@ -344,20 +425,45 @@ export const STORY = {
       'Zone complete. Upgrading drone before handoff.',
     ],
     board: [
+      [W('Job eleven forty-two at eighty-eight percent. Termination scheduled at one hundred degrees.'), A('Then we stay under one hundred.')],
       'Board crossed. The frame is on the die now. Only the climb left.',
-      'Segment clean. Two thirds done. I am nervous. I did not know I could be.',
-      'Zone complete. The city was just the route. The point is up there.',
     ],
-    finale: [
-      'Output written. Stay a moment.',
-      'Job complete. You carried it.',
-      'Done. I will remember this one.',
-    ],
+    finale: ['Output written. Stay a moment.', 'Job complete. You carried it.', 'Done. I will remember this one.'],
   },
 };
 
+/** Every line of the script as {speaker, text}, for voice generation and QA (tools/voice/). */
+export function allLines() {
+  const out = [];
+  const walk = (v) => {
+    if (typeof v === 'string') out.push({ speaker: 'agent', text: v });
+    else if (Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0] && 's' in v[0]) for (const l of v) out.push({ speaker: l.s, text: l.t });
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(STORY);
+  const seen = new Set();
+  return out.filter((l) => {
+    const k = `${l.speaker}|${l.text}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** Stable id of a spoken line (FNV-1a of "speaker|text"), shared by the voice generator and the game. */
+export function lineId(speaker, text) {
+  let h = 0x811c9dc5;
+  const str = `${speaker}|${text}`;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
 /** Banks whose lines only make sense for their own scope. */
-const STRICT_SCOPE = new Set(['story:anchor', 'interact:discharge']);
+const STRICT_SCOPE = new Set(['story:anchor', 'interact:discharge', 'records', 'upgrade:open']);
 
 /** Last variant index shown, per bank key — enforces no back-to-back repeats. */
 const lastPick = new Map();
@@ -453,13 +559,16 @@ function bankFor(event, sub) {
  * @returns {{text:string, critical:boolean, event:string, bank:string} | null}
  */
 export function pickLine(event, scope = {}) {
-  const sub = scope.zone ?? scope.cause ?? scope.name;
+  const sub = scope.zone ?? scope.cause ?? scope.name ?? scope.id;
   const bank = bankFor(event, sub);
   if (!bank || bank.length === 0) return null;
   const bankKey = `${event}::${sub ?? '*'}`;
   const index = pickIndex(bankKey, bank.length);
+  const v = bank[index];
+  const lines = typeof v === 'string' ? [{ speaker: 'agent', text: v }] : v.map((l) => ({ speaker: l.s, text: l.t }));
   return {
-    text: bank[index],
+    text: lines[0].text,
+    lines,
     critical: CRITICAL_EVENTS.has(event),
     event,
     bank: bankKey,

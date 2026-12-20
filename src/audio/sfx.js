@@ -31,7 +31,7 @@ const MUTE_KEY = 'overclock_muted_v1';
 const VOL_KEY = 'overclock_audio_v1';
 
 /** @typedef {{ master: number, music: number, sfx: number, ambience: number, ui: number }} Volumes */
-export const DEFAULT_VOLUMES = { master: 1, music: 0.8, sfx: 1, ambience: 0.9, ui: 0.8 };
+export const DEFAULT_VOLUMES = { master: 1, music: 0.8, sfx: 1, ambience: 0.9, ui: 0.8, voice: 1 };
 
 /** @returns {Volumes} */
 export function loadVolumes() {
@@ -80,6 +80,8 @@ function createAudioController() {
   let ambienceBus = null;
   /** @type {GainNode | null} */
   let uiBus = null;
+  let dialogueBus = null; // spoken dialogue (src/audio/voice.js); ducks music and ambience while a line plays
+  let voiceActive = false;
   /** @type {GainNode | null} */
   let musicDuck = null;
   /** @type {BiquadFilterNode | null} */
@@ -194,6 +196,8 @@ function createAudioController() {
     ambienceBus.gain.value = vol.ambience;
     uiBus = ctx.createGain();
     uiBus.gain.value = 0.9 * vol.ui;
+    dialogueBus = ctx.createGain();
+    dialogueBus.gain.value = 1.15 * vol.voice;
     sfxBus.gain.value = 0.85 * vol.sfx;
     voiceDest = sfxBus;
     const spatialVerb = ctx.createGain();
@@ -212,6 +216,7 @@ function createAudioController() {
     musicDuck.connect(compressor);
     ambienceBus.connect(compressor);
     uiBus.connect(compressor);
+    dialogueBus.connect(compressor);
     spatialBus.connect(compressor);
     spatialBus.connect(spatialVerb);
     spatialVerb.connect(revHP);
@@ -245,9 +250,11 @@ function createAudioController() {
     ramp(master?.gain, muted ? 0 : 0.5 * vol.master, 0.03);
     ramp(musicBus?.gain, 0.5 * vol.music);
     ramp(sfxBus?.gain, 0.85 * vol.sfx);
-    ramp(ambienceBus?.gain, vol.ambience * (paused ? 0.3 : 1));
-    ramp(spatialBus?.gain, 0.78 * vol.ambience * (paused ? 0.3 : 1));
+    const ambK = (paused ? 0.3 : 1) * (voiceActive ? 0.6 : 1); // ambience dips ~4.4 dB under dialogue
+    ramp(ambienceBus?.gain, vol.ambience * ambK, 0.12);
+    ramp(spatialBus?.gain, 0.78 * vol.ambience * ambK, 0.12);
     ramp(uiBus?.gain, 0.9 * vol.ui);
+    ramp(dialogueBus?.gain, 1.15 * vol.voice);
   }
 
   /** @param {Partial<Volumes>} next */
@@ -283,6 +290,14 @@ function createAudioController() {
       clearTimeout(duck['_t_' + key]);
       duck['_t_' + key] = setTimeout(() => unduck(key), holdSec * 1000);
     }
+  }
+
+  /** Dialogue line started / ended: music −8 dB and ambience dip while someone speaks. */
+  function setVoiceActive(on) {
+    voiceActive = Boolean(on);
+    if (voiceActive) duck('voice', -8);
+    else unduck('voice');
+    applyVolumes();
   }
 
   function unduck(key) {
@@ -797,6 +812,9 @@ function createAudioController() {
     playAlarmBeep: voice('critical', playAlarmBeep, 0),
     playUi: (kind) => voice('ui', playUi, 0.02, uiBus)(kind),
     playComms: (alert) => voice('ui', playComms, 0, uiBus)(alert),
+    setVoiceActive,
+    /** Input node for spoken dialogue (null until the audio context exists). */
+    getDialogueBus: () => dialogueBus,
     /** QA snapshot: context state, volumes, active ducks, live voices per category, music duck/LPF targets. */
     debugState() {
       const now = ctx?.currentTime ?? 0;

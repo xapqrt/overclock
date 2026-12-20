@@ -15,6 +15,7 @@ import { createHeatSystem } from './heat.js';
 import { createTelemetry } from './telemetry.js';
 import { createInteractables } from './interactables.js';
 import { createProbePhoto } from '../render/probePhoto.js';
+import { setVoiceOutput, voiceDebug } from '../audio/voice.js';
 import { createTokens } from './tokens.js';
 import { createPickups } from './pickups.js';
 import { createEnemyManager } from './enemies/index.js';
@@ -308,10 +309,22 @@ export async function startGame(ctx) {
     fanAudio.setParam(0.7);
   }
 
+  function wireVoice() {
+    const actx = sfx.getContext();
+    const bus = sfx.getDialogueBus?.();
+    if (actx && bus) {
+      setVoiceOutput(actx, bus, {
+        onStart: () => sfx.setVoiceActive?.(true),
+        onEnd: () => sfx.setVoiceActive?.(false),
+      });
+    }
+  }
+
   function handleUserGesture() {
     const first = !hasUserGesture;
     hasUserGesture = true;
     sfx.unlock();
+    wireVoice();
     if (first && state === 'title') {
       ensureMusicStarted('board', 0.15);
     } else if (state === 'playing' && currentLevel) {
@@ -711,7 +724,6 @@ export async function startGame(ctx) {
         }
       }
       ctx.bus.emit('reveal:end', {});
-      ctx.bus.emit('narrator:hide');
       state = 'share';
       music?.setIntensity(0.2);
       music?.setThrottle(0);
@@ -725,6 +737,7 @@ export async function startGame(ctx) {
         timeStr,
         frameUrl,
         onDone: () => {
+          ctx.bus.emit('narrator:hide');
           screens.showShareCard({
             totalSeconds: runTime,
             peakTemp: heat.peakTemp,
@@ -754,6 +767,7 @@ export async function startGame(ctx) {
     music?.setIntensity(0.15);
     music?.setThrottle(0);
     const hasNextLevel = levelIndex + 1 < LEVELS.length;
+    if (hasNextLevel) ctx.bus.emit('upgrade:open', { next: LEVELS[levelIndex + 1].id });
     upgradeScreen.show({
       levelTitle: currentLevel.title,
       clearTime,
@@ -800,6 +814,10 @@ export async function startGame(ctx) {
       /** Use an interactable by id regardless of range (QA). */
       interact(id) {
         return interactables?.debugUse(id) ?? false;
+      },
+      /** QA: dialogue playback state. */
+      voiceState() {
+        return voiceDebug();
       },
       /** QA: WREN's photograph as a JPEG data URL (cityLights = the full-sweep variant). */
       async probePhoto(cityLights = false) {

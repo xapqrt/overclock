@@ -13,14 +13,16 @@
  * (plus the V key) and owns no game state.
  */
 
-import { pickLine, NARRATOR_COOLDOWN_S, CHATTER_EVENTS } from '../game/story.js';
+import { pickLine, NARRATOR_COOLDOWN_S, CHATTER_EVENTS, SPEAKERS, hasSeenBank } from '../game/story.js';
+import { speakLine, stopVoice, voiceRemainingMs, voiceInfo, loadVoiceManifest } from '../audio/voice.js';
 import { loadSettings } from '../game/settings.js';
 
 const STYLE_ID = 'overclock-narrator-styles';
-const VOICE_KEY = 'overclock_narrator_voice';
+const VOICE_KEY = 'overclock_voice_v2'; // v2: recorded voice files (v1 was the browser speech API, default off)
+const SCENE_GAP_MS = 260; // pause between two spoken lines of a scene
 const TYPE_CPS = 48; // characters per second
 const MAX_LINES = 3; // visible log entries
-const MAX_QUEUE = 3;
+const MAX_QUEUE = 6; // a scene is up to four lines
 const IDLE_HIDE_S = 11;
 const VOICE_PITCH = 0.55; // low, dry
 const VOICE_RATE = 1.02;
@@ -62,7 +64,7 @@ const STYLE_TEXT = `
     user-select: none;
     opacity: 0;
     transition: opacity 180ms ease-out, border-left-color 150ms ease-out;
-    z-index: 14;
+    z-index: 45; /* above the frame-reveal plate so the closing conversation is readable over the photograph */
   }
   .oc-narrator.on { opacity: 1; }
   .oc-narrator.on.idle { opacity: 0; }
@@ -91,6 +93,10 @@ const STYLE_TEXT = `
   .oc-narrator.typing .oc-narrator-dot { opacity: 1; }
   .oc-narrator.alert .oc-narrator-dot { background: #FF3B2F; }
   .oc-narrator-voice { color: #8D8A80; }
+  .oc-narrator-skip { color: #6E6B63; margin-left: 10px; }
+  .oc-narrator-line[data-speaker="watchdog"] .oc-narrator-prefix { color: #E2664E; }
+  .oc-narrator-line[data-speaker="holt"] .oc-narrator-prefix { color: #D7B46A; }
+  .oc-narrator-line[data-speaker="holt"] .oc-narrator-text { font-style: italic; }
   .oc-narrator-voice.on { color: #C9773A; }
   .oc-narrator-body {
     padding: 7px 10px 8px;
@@ -126,19 +132,12 @@ function ensureStyles() {
 
 function readVoiceFlag() {
   try {
-    const s = loadSettings();
-    const flag = s ? (s.narratorVoice ?? s.voice) : undefined;
-    if (typeof flag === 'boolean') return flag;
-  } catch {
-    // settings unavailable
-  }
-  try {
     const raw = localStorage.getItem(VOICE_KEY);
     if (raw !== null) return raw === '1';
   } catch {
     // storage unavailable
   }
-  return false;
+  return true; // voices on by default
 }
 
 /**
@@ -149,6 +148,7 @@ export function startNarrator(ctx) {
   ensureStyles();
 
   const bus = ctx.bus;
+  loadVoiceManifest();
   /** @type {Array<() => void>} */
   const unsubs = [];
 
@@ -158,7 +158,7 @@ export function startNarrator(ctx) {
   root.innerHTML = `
     <div class="oc-narrator-head">
       <span><span class="oc-narrator-dot"></span>AGENT/7B // JOB 1142</span>
-      <span class="oc-narrator-voice" data-voice>[V] VOICE OFF</span>
+      <span class="oc-narrator-voice" data-voice>[V] VOICE OFF</span><span class="oc-narrator-skip">[⌫] SKIP</span>
     </div>
     <div class="oc-narrator-body" data-body></div>
   `;
@@ -178,6 +178,7 @@ export function startNarrator(ctx) {
   let rafId = 0;
   let lastNow = 0;
   let lastFinishAt = -Infinity;
+  let voiceEndedAt = -Infinity;
   let idleTimer = 0;
   let alertTimer = 0;
   let voiceOn = readVoiceFlag();
@@ -190,8 +191,9 @@ export function startNarrator(ctx) {
   }
   syncVoiceLabel();
 
-  function addLine(prefix, alert = false) {
+  function addLine(prefix, alert = false, speaker = 'agent') {
     const el = document.createElement('div');
+    el.dataset.speaker = speaker;
     el.className = alert ? 'oc-narrator-line alert-line' : 'oc-narrator-line';
     const p = document.createElement('span');
     p.className = 'oc-narrator-prefix';
@@ -265,7 +267,10 @@ export function startNarrator(ctx) {
     } catch {
       // storage unavailable
     }
-    if (!on) stopSpeaking();
+    if (!on) {
+      stopSpeaking();
+      stopVoice();
+    }
     push({
       text: on ? 'VOICE OUTPUT ON' : 'VOICE OUTPUT OFF',
       prefix: STATUS_PREFIX,
@@ -276,11 +281,28 @@ export function startNarrator(ctx) {
   }
 
   function onKeydown(e) {
-    if (e.code !== 'KeyV' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code !== 'KeyV' && e.code !== 'Backspace') return;
     const t = /** @type {HTMLElement | null} */ (e.target);
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.code === 'Backspace') {
+      skipLine();
+      return;
+    }
     setVoice(!voiceOn);
   }
+
+  /** Skip the line being spoken/typed; the next queued line (e.g. the rest of a scene) follows at once. */
+  function skipLine() {
+    if (!typing && voiceRemainingMs() <= 0) return;
+    stopVoice();
+    stopSpeaking();
+    if (typing) finishTyping();
+    lastFinishAt = -Infinity;
+    skipGate = true;
+  }
+  let skipGate = false;
+  bus.on('narrator:skip', () => skipLine());
 
   function setAlertPulse(on) {
     if (alertTimer) {
@@ -306,6 +328,7 @@ export function startNarrator(ctx) {
       prefix: entry.prefix ?? AGENT_PREFIX,
       critical: entry.critical === true,
       fast: entry.fast === true,
+      speaker: entry.speaker || 'agent',
       speak: entry.speak !== false,
       alert: entry.alert === true,
     };
@@ -313,6 +336,7 @@ export function startNarrator(ctx) {
     if (full.critical) {
       if (wasIdle) clearLines();
       if (typing) finishTyping();
+      stopVoice();
       for (let i = queue.length - 1; i >= 0; i--) {
         if (!queue[i].critical && !queue[i].fast) queue.splice(i, 1);
       }
@@ -329,17 +353,25 @@ export function startNarrator(ctx) {
   }
 
   function beginLine(entry) {
-    const line = addLine(entry.prefix, entry.alert);
+    const line = addLine(entry.prefix, entry.alert, entry.speaker);
     const caret = document.createElement('span');
     caret.className = 'oc-narrator-caret';
     line.el.appendChild(caret);
-    typing = { textEl: line.textEl, caret, text: entry.text, chars: 0, acc: 0 };
+    // Voiced line: the subtitle types out over ~85 % of the clip so text and voice finish together
+    let cps = TYPE_CPS;
+    let voiced = 0;
+    if (entry.speak && voiceOn) {
+      voiced = speakLine(entry.speaker || 'agent', entry.text);
+      if (voiced > 0) cps = Math.max(TYPE_CPS * 0.45, entry.text.length / (voiced * 0.85));
+    }
+    typing = { textEl: line.textEl, caret, text: entry.text, chars: 0, acc: 0, cps };
     root.classList.add('typing');
     lastNow = performance.now();
     if (entry.prefix === AGENT_PREFIX) {
       bus.emit('narrator:blip', { alert: entry.alert });
     }
-    if (entry.speak && voiceOn) speak(entry.text);
+    // Placeholder fallback: a line with no voice file uses the browser's speech engine (docs/AUDIO_DIRECTION.md)
+    if (entry.speak && voiceOn && voiced <= 0 && !voiceInfo(entry.speaker || 'agent', entry.text)) speak(entry.text);
   }
 
   function finishTyping() {
@@ -364,7 +396,7 @@ export function startNarrator(ctx) {
     lastNow = now;
 
     if (typing) {
-      typing.acc += dt * TYPE_CPS;
+      typing.acc += dt * (typing.cps || TYPE_CPS);
       const n = Math.min(typing.text.length, Math.floor(typing.acc));
       if (n !== typing.chars) {
         typing.chars = n;
@@ -375,7 +407,10 @@ export function startNarrator(ctx) {
 
     if (!typing && queue.length > 0) {
       const next = queue[0];
-      const ready = next.critical || next.fast || now - lastFinishAt >= NARRATOR_COOLDOWN_S * 1000;
+      // A spoken line always finishes (or is skipped) before the next one starts; scene lines then follow quickly
+      const voiceFree = voiceRemainingMs() <= 0 && (skipGate || now - voiceEndedAt >= SCENE_GAP_MS);
+      const ready = voiceFree && (next.critical || next.fast || now - lastFinishAt >= NARRATOR_COOLDOWN_S * 1000);
+      if (ready) skipGate = false;
       if (ready) {
         queue.shift();
         if (next.alert) setAlertPulse(true);
@@ -383,7 +418,8 @@ export function startNarrator(ctx) {
       }
     }
 
-    if (typing || queue.length > 0) {
+    if (voiceRemainingMs() > 0) voiceEndedAt = now;
+    if (typing || queue.length > 0 || voiceRemainingMs() > 0) {
       rafId = requestAnimationFrame(tick);
     } else {
       scheduleIdle();
@@ -413,7 +449,22 @@ export function startNarrator(ctx) {
     if (mode === 'off') return;
     if (mode === 'story' && CHATTER_EVENTS.has(event)) return;
     const line = pickLine(event, scope);
-    if (line) push({ text: line.text, critical: line.critical, speak: true, alert });
+    if (line) pushScene(line.lines, line.critical, alert);
+  }
+
+  /** Queue a scene: the first line with the event's priority, the rest as fast follow-ups, each with its speaker. */
+  function pushScene(lines, critical, alert = false) {
+    lines.forEach((l, i) => {
+      push({
+        text: l.text,
+        speaker: l.speaker,
+        prefix: SPEAKERS[l.speaker]?.prefix ?? AGENT_PREFIX,
+        critical: i === 0 ? critical : false,
+        fast: i > 0,
+        speak: true,
+        alert: alert && i === 0,
+      });
+    });
   }
 
   function listen(event, scopeOf, alert = false) {
@@ -436,7 +487,9 @@ export function startNarrator(ctx) {
       const zoneAtStart = currentZone;
       clearTimeout(startLineTimer);
       startLineTimer = setTimeout(() => {
-        if (!disposed && currentZone === zoneAtStart) emitLine('level:start', { zone: zoneAtStart });
+        if (disposed || currentZone !== zoneAtStart) return;
+        // First time on this device: the zone's opening conversation; later runs: one short line
+        emitLine(hasSeenBank('level:start', zoneAtStart) ? 'level:start:repeat' : 'level:start', { zone: zoneAtStart });
       }, 1500);
     }),
   );
@@ -475,16 +528,24 @@ export function startNarrator(ctx) {
   listen('interact:launch');
   listen('interact:refused');
   listen('reveal:end');
+  listen('upgrade:open', (d) => ({ zone: typeof d?.next === 'string' ? d.next : '' }));
   // Records: the player chose to read one, so it shows even with NARRATOR: OFF, line by line without the cooldown.
   unsubs.push(
     bus.on('record:read', (d) => {
       if (disposed) return;
-      const lines = Array.isArray(d?.lines) ? d.lines.filter((x) => typeof x === 'string').slice(0, 4) : [];
+      const memo = typeof d?.id === 'string' ? pickLine('records', { id: d.id }) : null;
       if (narratorMode() !== 'off') {
         const intro = pickLine('record:read', {});
-        if (intro) push({ text: intro.text, critical: true, speak: true });
+        if (intro) pushScene(intro.lines, true);
       }
-      for (const text of lines) push({ text, prefix: LOG_PREFIX, fast: true, speak: false });
+      if (memo) {
+        for (const l of memo.lines) {
+          push({ text: l.text, speaker: l.speaker, prefix: SPEAKERS[l.speaker]?.prefix ?? LOG_PREFIX, fast: true, speak: true });
+        }
+      } else {
+        const lines = Array.isArray(d?.lines) ? d.lines.filter((x) => typeof x === 'string').slice(0, 4) : [];
+        for (const text of lines) push({ text, prefix: LOG_PREFIX, fast: true, speak: false });
+      }
     }),
   );
   listen('throttle:start', undefined, true);
@@ -498,6 +559,7 @@ export function startNarrator(ctx) {
   unsubs.push(
     bus.on('narrator:hide', () => {
       clearTimeout(startLineTimer);
+      stopVoice();
       if (!disposed) hideNow();
     }),
   );
@@ -541,6 +603,7 @@ export function startNarrator(ctx) {
     }
     window.removeEventListener('keydown', onKeydown);
     stopSpeaking();
+    stopVoice();
     root.remove();
   }
 

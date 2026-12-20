@@ -28,6 +28,7 @@ node tools/qa/feel-framerate.mjs           # 7/7
 node tools/qa/measure-moves.mjs            # move reach table (MOVEMENT_DESIGN.md)
 node tools/qa/launch-arc.mjs               # CAP BANK launch lands on the INTAKE bridge
 ```
+Voices: `node tools/voice/dump-lines.mjs > /tmp/lines.json && python tools/voice/generate.py /tmp/lines.json --models <dir>` (see the script header); `__overclock.voiceState()`.
 Debug API additions: `__overclock.runReport()`, `.interact(id)`, `.eventState()`, `.probePhoto(cityLights)`.
 URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level=board&shot=board-trace-dolly` trailer camera ·
 `?webgl` force WebGL2 · `?debug=1` exposes `window.__overclock` off localhost. Keys: F3 perf overlay, F4 60 s perf record (JSON copied).
@@ -47,6 +48,8 @@ URL switches: `?tune=1` live tuning panel (`` ` `` toggles) · `?capture=1&level
 | CAP BANK launch misses the bridge | arc solver assumes gravity −24 and fall ×1.6 | `interactables.js` `solveLaunch`; `node tools/qa/launch-arc.mjs` |
 | FAN SURGE never starts / never ends | `level.surge.triggerZ` / `endZ`; breakers listen to the `pound` bus event | `intakeFanSurge.js`, `intake.js` |
 | Ending shows black or the old frame | photo not ready after 4 s, or `getRevealImage` empty | `probePhoto.js`, `finale.js` `reveal()` |
+| No voices / voices cut off | manifest not loaded, voices toggled off (`V`, localStorage `overclock_voice_v2`), or no user gesture yet | `audio/voice.js`, `narrator.js` `beginLine` |
+| Music too loud under voices | `voice` duck −8 dB | `sfx.js` `setVoiceActive` |
 | Narrator silent | setting NARRATOR OFF/STORY, or strict banks with an unknown id | `narrator.js` `narratorMode`, `story.js` `STRICT_SCOPE` |
 
 ## Owner TODO (only possible on real hardware)
