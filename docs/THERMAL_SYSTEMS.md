@@ -103,3 +103,9 @@ Launch landings now keep 25 % of horizontal speed on touchdown (`controller.js` 
 ~1 m of the aim point instead of skidding 4–6 m. Headless checks: BOARD rests at (−1.0, 6.4, −43.6), FINALE at (1.8, 10.6, −28.1);
 `launch-arc.mjs` still passes for INTAKE. The FINALE bank first aimed at the summit; that landed next to the exit and skipped the
 whole climb, so it was moved.
+
+## THERMAL RUNAWAY interplay (round 13)
+
+A discharge at the FRAME COMPLETE cap bank during the chase pushes the heat front back 10 m (`finaleThermalRunaway.js`), so the
+bank is both a shortcut and a breather. When the front gets within 4 m the first time in an attempt, WATCHDOG and AGENT/7B warn
+you (`runaway:close`, critical). The push scene replaces the discharge line in the same tick (`runaway:pushed`, critical).

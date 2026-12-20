@@ -30,6 +30,8 @@ export const SET_PIECES = ['FAN SURGE', 'BROWNOUT', 'THERMAL RUNAWAY'];
 
 /** Events that bypass the cooldown — losing these would lose the beat. */
 const CRITICAL_EVENTS = new Set([
+  'runaway:close',
+  'runaway:pushed', // replaces the discharge line during the chase (same tick)
   'duck:found',
   'level:start',
   'level:complete',
@@ -495,6 +497,14 @@ export const STORY = {
       ],
     ],
   },
+  // THERMAL RUNAWAY reactions (round 13)
+  'runaway:close': [
+    [W('Heat front contact imminent.'), A('Up, D-07! Up!')],
+    'It is right behind you. Do not look at it. Climb.',
+  ],
+  'runaway:pushed': [
+    [A('The discharge knocked the front back. Ten metres.'), W('That is not how thermodynamics works.'), A('It is today.')],
+  ],
   // BROWNOUT, once the lights are out (round 12): teach the pound flare.
   'brownout:dark': [
     'Cannot see? Ground pound. The impact flashes your lamp. It costs a little heat.',

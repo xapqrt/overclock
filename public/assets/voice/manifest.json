@@ -846,6 +846,12 @@
    "speaker": "agent",
    "text": "Token. Another block I do not have to invent."
   },
+  "8570f462": {
+   "dur": 3.707,
+   "file": "8570f462.ogg",
+   "speaker": "agent",
+   "text": "The discharge knocked the front back. Ten metres."
+  },
   "859574d9": {
    "dur": 4.806,
    "file": "859574d9.ogg",
@@ -1086,6 +1092,12 @@
    "speaker": "agent",
    "text": "You touched the one thing in here that was glowing. I would love to know why."
   },
+  "ab78595e": {
+   "dur": 1.428,
+   "file": "ab78595e.ogg",
+   "speaker": "agent",
+   "text": "It is today."
+  },
   "ac9e3483": {
    "dur": 5.407,
    "file": "ac9e3483.ogg",
@@ -1176,6 +1188,12 @@
    "speaker": "agent",
    "text": "Token one, final zone. Each of these sharpens the last pass."
   },
+  "be2296f4": {
+   "dur": 2.792,
+   "file": "be2296f4.ogg",
+   "speaker": "watchdog",
+   "text": "Heat front contact imminent."
+  },
   "be6c67a5": {
    "dur": 3.506,
    "file": "be6c67a5.ogg",
@@ -1241,6 +1259,12 @@
    "file": "c7d9f723.ogg",
    "speaker": "agent",
    "text": "The duck again. I think it remembers you."
+  },
+  "c8b2433d": {
+   "dur": 3.207,
+   "file": "c8b2433d.ogg",
+   "speaker": "watchdog",
+   "text": "That is not how thermodynamics works."
   },
   "c926396e": {
    "dur": 2.558,
@@ -1428,6 +1452,12 @@
    "speaker": "agent",
    "text": "Checkpoint written. Slow is smooth on this section."
   },
+  "e98cebea": {
+   "dur": 3.707,
+   "file": "e98cebea.ogg",
+   "speaker": "agent",
+   "text": "It is right behind you. Do not look at it. Climb."
+  },
   "e99cc807": {
    "dur": 2.58,
    "file": "e99cc807.ogg",
@@ -1469,6 +1499,12 @@
    "file": "f0d09c67.ogg",
    "speaker": "watchdog",
    "text": "Job eleven forty-two: complete. Closing ticket."
+  },
+  "f0dd3e3c": {
+   "dur": 2.388,
+   "file": "f0dd3e3c.ogg",
+   "speaker": "agent",
+   "text": "Up, D-07! Up!"
   },
   "f150bee0": {
    "dur": 2.964,

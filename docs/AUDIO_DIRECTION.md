@@ -92,18 +92,18 @@ settles, so the zone's second half starts calm. Needs a human listening pass (no
 ## Voice (2026-12-20)
 - **Engine:** Kokoro-82M (Apache-2.0) via kokoro-onnx 0.6.1 (MIT), offline, CPU, ~4.5× real time here.
   `tools/voice/generate.py` + `tools/voice/dump-lines.mjs`; regenerate after any script change (only new lines are made).
-- **Files:** 260 lines (45 comic lines in milestone 9, 29 in milestone 10, 14 in round 11, 3 in round 12), Ogg Opus 28 kb/s mono 24 kHz, 3.7 MB; `public/assets/voice/manifest.json` maps the
+- **Files:** 266 lines (45 comic lines in milestone 9, 29 in milestone 10, 14 in round 11, 3 in round 12, 6 in round 13), Ogg Opus 28 kb/s mono 24 kHz, 3.7 MB; `public/assets/voice/manifest.json` maps the
   line id (FNV-1a of speaker|text, `story.js lineId`) to file and duration.
 - **Treatments:** AGENT/7B band 110 Hz–7.8 kHz + compression; WATCHDOG pitch −7 %, comb echo, light bit reduction;
   HOLT 280 Hz–3.6 kHz voice-recorder band with slow wow. Every clip loudness-normalised (EBU R128 −19 LUFS target);
-  measured range −19.9 … −16.8 LUFS integrated across all 260 (the short milestone 9–10 clips read a little hotter).
+  measured range −19.9 … −16.8 LUFS integrated across all 266 (the short milestone 9–10 clips read a little hotter).
 - **Mix:** dialogue bus (`VOICES` volume) → master compressor; while a line plays, music ducks −8 dB and ambience dips
   ~4 dB (verified headless: duck `voice: −8`, music duck gain 0.398).
 - **What was checked without ears:** loudness and peaks of every clip, speech rate per clip (5.7–19.4 chars/s, no truncated
   clip), spectrograms of each speaker showing speech formants. One bug caught this way: the first Holt treatment (mixed
   hiss layer) produced near-silent files; it was removed and those 9 lines regenerated.
 - **Not checked: nobody has listened to any of it.** Pronunciation, pacing, emotion and whether the treatments sound good
-  are unknown. If the owner wants human performances, every line in the manifest is the list for voice actors (260 lines,
+  are unknown. If the owner wants human performances, every line in the manifest is the list for voice actors (266 lines,
   ~13 min); 27 non-AGENT lines first.
 - **Fallback (placeholder):** a line added to the script without a generated clip falls back to the browser speech API.
 

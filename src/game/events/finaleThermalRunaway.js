@@ -105,6 +105,14 @@ export function createFinaleThermalRunaway(ctx, { player, heat, level }) {
   let wallProgressM = -16; // distance along spawn->exit axis
   let rumbleTimer = 0;
   let eventOpen = false;
+  let closeWarned = false;
+  // Round 13: the cap bank vents the front. A discharge during the chase knocks the wall back 10 m.
+  const offDischarge = bus.on('interact:discharge', () => {
+    if (phase !== 'chase') return;
+    wallProgressM -= 10;
+    player.triggerShake(0.05, 0.3);
+    bus.emit('runaway:pushed', {});
+  });
 
   function emitStart() {
     if (eventOpen) return;
@@ -209,6 +217,11 @@ export function createFinaleThermalRunaway(ctx, { player, heat, level }) {
         heat.addHeat(extraHeatRate * dt, false);
       }
 
+      if (!closeWarned && gap < 4) {
+        closeWarned = true;
+        bus.emit('runaway:close', {});
+      }
+
       rumbleTimer -= dt;
       if (rumbleTimer <= 0 && proximity > 0.25) {
         rumbleTimer = 0.34;
@@ -228,10 +241,12 @@ export function createFinaleThermalRunaway(ctx, { player, heat, level }) {
     elapsed = 0;
     phaseTime = 0;
     wallProgressM = -16;
+    closeWarned = false;
     rumbleTimer = 0;
   }
 
   function dispose() {
+    offDischarge?.();
     reset();
     rig.clear();
     scene.remove(group);
