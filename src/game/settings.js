@@ -17,6 +17,7 @@ const SETTINGS_KEY = 'overclock_settings_v1';
  * @property {'full'|'story'|'off'} narrator AGENT/7B log: everything, story beats only, or off (records still show)
  * @property {'s'|'m'|'l'} subtitleSize subtitle text size
  * @property {boolean} subtitleBacking dark band behind subtitles for readability
+ * @property {'long'|'crisp'} dashStyle dash exit speed candidate (MOVEMENT_DESIGN.md)
  */
 
 /** @returns {GameSettings} */
@@ -33,6 +34,7 @@ export function defaultSettings() {
     narrator: 'full',
     subtitleSize: 'm',
     subtitleBacking: false,
+    dashStyle: 'long',
   };
 }
 
@@ -55,6 +57,7 @@ export function loadSettings() {
       narrator: p?.narrator === 'story' || p?.narrator === 'off' ? p.narrator : 'full',
       subtitleSize: p?.subtitleSize === 's' || p?.subtitleSize === 'l' ? p.subtitleSize : 'm',
       subtitleBacking: p?.subtitleBacking === true,
+      dashStyle: p?.dashStyle === 'crisp' ? 'crisp' : 'long',
     };
   } catch {
     return def;

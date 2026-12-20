@@ -233,6 +233,9 @@ export function createPlayerController(ctx, input, sfx) {
     screenShakeEnabled = settings.screenShake !== false;
     shakeScale = Number.isFinite(settings.shakeIntensity) ? Math.max(0, Math.min(1, settings.shakeIntensity)) : 1;
     cameraMotion = settings.cameraBob === false ? 0 : 1;
+    // Round 15: DASH setting swaps the two playtest candidates (docs/MOVEMENT_DESIGN.md): LONG keeps the shipped
+    // skid (~9.4 m from standstill), CRISP leaves the dash at walk speed (~5.1 m, jump-dash 12.8 m instead of 18.2 m).
+    T.dash.exitSpeed = settings.dashStyle === 'crisp' ? 8.8 : 0;
   }
 
   function triggerShake(amplitude, duration = 0.25) {
@@ -781,7 +784,9 @@ export function createPlayerController(ctx, input, sfx) {
     if (fovKick > 0) {
       fovKick = Math.max(0, fovKick - (T.dash.fovKick / T.dash.fovKickTime) * safeDt);
     }
-    const targetFov = Math.max(60, Math.min(115, baseFov + fovKick + (input.sprintHeld && grounded ? T.camera.sprintFovBoost : 0)));
+    // Round 15: a machine launch widens the view while the drone is in flight (speed you can feel)
+    const launchFov = launchTimer > 0 && !grounded ? 11 : 0;
+    const targetFov = Math.max(60, Math.min(115, baseFov + fovKick + launchFov + (input.sprintHeld && grounded ? T.camera.sprintFovBoost : 0)));
     if (Math.abs(camera.fov - targetFov) > 0.05 && Number.isFinite(targetFov)) {
       camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-safeDt * 20));
       camera.updateProjectionMatrix();
@@ -790,6 +795,8 @@ export function createPlayerController(ctx, input, sfx) {
     // Dash blur envelope (1 during dash, smooth decay afterwards)
     if (dashTimer > 0) {
       dashBlur = 1;
+    } else if (launchTimer > 0 && !grounded) {
+      dashBlur = Math.max(dashBlur, 0.55); // launch flight: lighter streaks than a dash
     } else if (dashBlur > 0) {
       dashBlur = Math.max(0, dashBlur - safeDt / T.dash.duration);
     }

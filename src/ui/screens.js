@@ -20,7 +20,7 @@ function controlsLine() {
   const b = getBindings();
   const k = (a) => keyLabel(b[a]?.[0]);
   const move = ['forward', 'left', 'back', 'right'].map(k).join('');
-  return `${move}&nbsp;MOVE · ${k('jump')}&nbsp;JUMP / WALL-KICK · ${k('dash')}&nbsp;DASH · ${k('pound')}&nbsp;POUND · ${k('restart')}&nbsp;RESTART`;
+  return `${move}&nbsp;MOVE · ${k('jump')}&nbsp;JUMP / WALL-KICK · ${k('dash')}&nbsp;DASH · ${k('pound')}&nbsp;POUND · ${k('interact')}&nbsp;USE · ${k('restart')}&nbsp;RESTART`;
 }
 
 export function createScreens(uiRoot) {
@@ -206,6 +206,7 @@ export function createScreens(uiRoot) {
         settings.screenShake = next > 0;
         settings.shakeIntensity = shakeLevels[next] || 0.5;
       } },
+      { key: 'dash', label: 'DASH', val: () => (settings.dashStyle === 'crisp' ? 'CRISP' : 'LONG SKID'), step: () => { settings.dashStyle = settings.dashStyle === 'crisp' ? 'long' : 'crisp'; } },
       { key: 'bob', label: 'CAMERA BOB', val: () => (settings.cameraBob === false ? 'OFF' : 'ON'), step: () => { settings.cameraBob = settings.cameraBob === false; } },
       { key: 'narrator', label: 'NARRATOR', val: () => ({ full: 'FULL', story: 'STORY', off: 'OFF' })[settings.narrator || 'full'], step: () => {
         const order = ['full', 'story', 'off'];
@@ -273,7 +274,8 @@ export function createScreens(uiRoot) {
           <div class="oc-label oc-spec-kicker">REV 0.1 // SILICON THERMAL DIAGNOSTIC</div>
           <h1 class="oc-menu-title">OVERCLOCK</h1>
           <p class="oc-menu-subtitle oc-title-lines">
-            <span>REPAIR DRONE UNIT-01 · REACH THE SILICON DIE BEFORE 100.0&nbsp;°C</span>
+            <span>REPAIR DRONE D-07 · REACH THE SILICON DIE BEFORE 100.0&nbsp;°C</span>
+            ${loadDucks().size ? `<span class="oc-keys" style="color:#F6C836">RUBBER DUCKS ${loadDucks().size}/3${loadDucks().size === 3 ? ' · ALL FOUND' : ''}</span>` : ''}
             <span class="oc-keys">${controlsLine()}</span>
             <span class="oc-keys">P&nbsp;PHOTO · V&nbsp;VOICE · ESC&nbsp;PAUSE · GAMEPAD&nbsp;SUPPORTED</span>
           </p>

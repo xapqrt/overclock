@@ -62,3 +62,8 @@ Owner asked for a cleaner, simpler UI. Changes (before/after: `docs/audit/slice/
 - Headless smoke run through all three zones with keyboard input, pause and settings navigation: no script errors or rejected promises.
 - Fixed: the settings list (now 21 rows) ran off the bottom of a 760 px window and cut off BACK. Menu lists scroll and the selected row stays in view.
 - Found, not fixable in code: a gamepad press can't unlock browser audio (see KNOWN_ISSUES 37).
+
+## Round 15 (2026-12-20): feel and title
+
+- Title said REPAIR DRONE UNIT-01; the story calls you D-07. Fixed. The controls line now lists E USE, and the title shows RUBBER DUCKS n/3 once you've found one.
+- DASH setting (LONG SKID / CRISP) and launch-flight FOV + streaks: see `MOVEMENT_DESIGN.md`. Screenshots `m15-title.jpg`, `m15-launch-flight.jpg`.

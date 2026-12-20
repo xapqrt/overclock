@@ -83,3 +83,10 @@ Frame-rate independence for the shipped dash was already shown (`feel-framerate.
   double jump mid-pound. Feedback: second shockwave ring + stomp click.
 - Tests: `physics-kinematic.mjs` 11/11, `feel-framerate.mjs` 7/7, `measure-moves.mjs` table above.
 - Needs a human: whether 45 feels like "momentum" or "brakes"; whether the rebound is discoverable without a hint.
+
+## Round 15 (2026-12-20): DASH setting for the playtest
+
+Settings → DASH switches the two candidates without code: **LONG SKID** (shipped, `exitSpeed 0`, 9.4 m from standstill,
+jump-dash 18.2 m) and **CRISP** (`exitSpeed 8.8`, 5.1 m, jump-dash 12.8 m). Default stays LONG SKID until the owner picks.
+BOARD and FINALE gaps are still unmeasured with CRISP, so a gap that needs the skid may become a wall-jump or a miss.
+Launch flight now widens the FOV by 11° and draws light speed streaks (0.55 of the dash blur) until landing.
