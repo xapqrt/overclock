@@ -312,6 +312,7 @@ export function startNarrator(ctx) {
       speaker: entry.speaker || 'agent',
       speak: entry.speak !== false,
       alert: entry.alert === true,
+      keep: entry.keep === true, // memo lines the player chose to hear survive interruptions (round 16)
     };
 
     if (full.critical) {
@@ -322,7 +323,7 @@ export function startNarrator(ctx) {
       // interrupted scene (its fast follow-ups), so two conversations never interleave. The new scene's own
       // follow-ups are queued after this call by pushScene.
       for (let i = queue.length - 1; i >= 0; i--) {
-        if (!queue[i].critical) queue.splice(i, 1);
+        if (!queue[i].critical && !queue[i].keep) queue.splice(i, 1);
       }
       if (full.alert) setAlertPulse(true);
       beginLine(full);
@@ -331,8 +332,20 @@ export function startNarrator(ctx) {
     }
 
     if (wasIdle) clearLines();
-    if (queue.length >= MAX_QUEUE) queue.shift();
-    queue.push(full);
+    if (queue.length >= MAX_QUEUE) {
+      // drop the oldest chatter, never a memo line the player asked for
+      const drop = queue.findIndex((q) => !q.keep);
+      if (drop >= 0) queue.splice(drop, 1);
+    }
+    if (entry.front) {
+      // follow-ups of a critical scene go ahead of kept memo lines, so the scene stays in one piece
+      let at = 0;
+      while (at < queue.length && queue[at].front) at++;
+      full.front = true;
+      queue.splice(at, 0, full);
+    } else {
+      queue.push(full);
+    }
     ensureLoop();
   }
 
@@ -447,6 +460,7 @@ export function startNarrator(ctx) {
         fast: i > 0,
         speak: true,
         alert: alert && i === 0,
+        front: critical && i > 0,
       });
     });
   }
@@ -550,11 +564,33 @@ export function startNarrator(ctx) {
       }
       if (memo) {
         for (const l of memo.lines) {
-          push({ text: l.text, speaker: l.speaker, prefix: SPEAKERS[l.speaker]?.prefix ?? LOG_PREFIX, fast: true, speak: true });
+          push({ text: l.text, speaker: l.speaker, prefix: SPEAKERS[l.speaker]?.prefix ?? LOG_PREFIX, fast: true, speak: true, keep: true });
         }
       } else {
         const lines = Array.isArray(d?.lines) ? d.lines.filter((x) => typeof x === 'string').slice(0, 4) : [];
         for (const text of lines) push({ text, prefix: LOG_PREFIX, fast: true, speak: false });
+      }
+      // Round 16: the first time all four of Holt's memos have been heard on this device, the cast reacts
+      if (memo && typeof d?.id === 'string') {
+        let heard = [];
+        try {
+          heard = JSON.parse(localStorage.getItem('overclock_memos_v1') || '[]');
+        } catch {
+          heard = [];
+        }
+        if (!Array.isArray(heard)) heard = [];
+        if (!heard.includes(d.id)) {
+          heard.push(d.id);
+          try {
+            localStorage.setItem('overclock_memos_v1', JSON.stringify(heard));
+          } catch {
+            // storage unavailable
+          }
+          if (heard.length === 4 && narratorMode() !== 'off') {
+            const all = pickLine('records:all');
+            if (all) for (const l of all.lines) push({ text: l.text, speaker: l.speaker, prefix: SPEAKERS[l.speaker]?.prefix ?? AGENT_PREFIX, fast: true, speak: true, keep: true });
+          }
+        }
       }
     }),
   );

@@ -168,3 +168,11 @@ appear on later runs ("Squeak acknowledged."), and the share card shows DUCKS n/
   and 25+ restarts ("And yet.").
 - The zone clear line is no longer cut off by the upgrade line: `upgrade:open` now queues behind it.
 - Not done: a reaction when you overtake the ghost mid-run (needs route progress for the ghost; `ghost.js`).
+
+## Round 16 (2026-12-20): story polish
+
+- Repeat zone starts open with a WATCHDOG/AGENT exchange as one of their variants ("I do not get tired. I get logs."); one new cooler joke.
+- Hearing all four Holt memos on a device (tracked in `overclock_memos_v1`) adds a short scene after the fourth: "She recorded them anyway."
+- Memo lines the player chose to hear now survive an interruption: a death line plays, then the memo carries on. A critical scene's
+  own follow-ups go ahead of the memo, so the scene is never split.
+- Launch landings make a stomp sound as well as the shake (`launch:land` event).

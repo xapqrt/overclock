@@ -30,6 +30,12 @@
    "speaker": "watchdog",
    "text": "Airflow nominal. Termination deferred."
   },
+  "06cafa6c": {
+   "dur": 1.087,
+   "file": "06cafa6c.ogg",
+   "speaker": "agent",
+   "text": "Noted."
+  },
   "07666888": {
    "dur": 2.281,
    "file": "07666888.ogg",
@@ -90,6 +96,12 @@
    "speaker": "agent",
    "text": "D-04. Got closest of all of them. Then Watchdog cut the rail it was standing on."
   },
+  "0fc696a0": {
+   "dur": 3.707,
+   "file": "0fc696a0.ogg",
+   "speaker": "watchdog",
+   "text": "Job eleven forty-two resumed. Again."
+  },
   "10588ebb": {
    "dur": 4.907,
    "file": "10588ebb.ogg",
@@ -101,6 +113,12 @@
    "file": "10a22c26.ogg",
    "speaker": "watchdog",
    "text": "I do not love. I tabulate."
+  },
+  "10eaf4c5": {
+   "dur": 2.92,
+   "file": "10eaf4c5.ogg",
+   "speaker": "watchdog",
+   "text": "I do not get tired. I get logs."
   },
   "14b51953": {
    "dur": 8.306,
@@ -149,6 +167,12 @@
    "file": "1dfd76ce.ogg",
    "speaker": "agent",
    "text": "That is Maren's voice. Listen while you run."
+  },
+  "1eddb443": {
+   "dur": 3.607,
+   "file": "1eddb443.ogg",
+   "speaker": "watchdog",
+   "text": "Coolant consumed. Charging it to your account."
   },
   "1f4deea5": {
    "dur": 5.207,
@@ -486,11 +510,23 @@
    "speaker": "agent",
    "text": "Thank you, Watchdog."
   },
+  "46416cfd": {
+   "dur": 3.506,
+   "file": "46416cfd.ogg",
+   "speaker": "agent",
+   "text": "That is all four of her memos, D-07."
+  },
   "46c6a3b5": {
    "dur": 3.107,
    "file": "46c6a3b5.ogg",
    "speaker": "agent",
    "text": "Five banked. I can almost see the whole thing."
+  },
+  "4803a130": {
+   "dur": 1.348,
+   "file": "4803a130.ogg",
+   "speaker": "watchdog",
+   "text": "You do now."
   },
   "485d4fb0": {
    "dur": 3.107,
@@ -521,6 +557,12 @@
    "file": "4cc12ede.ogg",
    "speaker": "agent",
    "text": "Three ducks. All of them. D-07, I have never been prouder of a drone."
+  },
+  "4d57e13b": {
+   "dur": 2.459,
+   "file": "4d57e13b.ogg",
+   "speaker": "watchdog",
+   "text": "Archived. Permanently."
   },
   "4d689b1a": {
    "dur": 3.807,
@@ -582,11 +624,23 @@
    "speaker": "agent",
    "text": "Watchdog, that was almost praise."
   },
+  "5c95ab0a": {
+   "dur": 3.307,
+   "file": "5c95ab0a.ogg",
+   "speaker": "agent",
+   "text": "Nothing about you is ever unchanged, is it?"
+  },
   "5cbf5670": {
    "dur": 3.906,
    "file": "5cbf5670.ogg",
    "speaker": "agent",
    "text": "Complete sweep. Every pixel you recovered, I will keep."
+  },
+  "5d0e9126": {
+   "dur": 3.207,
+   "file": "5d0e9126.ogg",
+   "speaker": "agent",
+   "text": "The die again. Watchdog, any last words?"
   },
   "5d192006": {
    "dur": 5.907,
@@ -1008,6 +1062,12 @@
    "speaker": "watchdog",
    "text": "Thermal throttle engaged. Termination at one hundred."
   },
+  "9d4f4dbf": {
+   "dur": 2.494,
+   "file": "9d4f4dbf.ogg",
+   "speaker": "agent",
+   "text": "You sound tired, Watchdog."
+  },
   "9d5b7be2": {
    "dur": 6.506,
    "file": "9d5b7be2.ogg",
@@ -1025,6 +1085,12 @@
    "file": "9f558353.ogg",
    "speaker": "agent",
    "text": "Breakers on the bridge. Hit them hard and the fan steps down. Or ride it. Your call."
+  },
+  "9ff42787": {
+   "dur": 4.407,
+   "file": "9ff42787.ogg",
+   "speaker": "watchdog",
+   "text": "Board load rising. Termination policy unchanged."
   },
   "a1217071": {
    "dur": 4.006,
@@ -1104,6 +1170,12 @@
    "speaker": "agent",
    "text": "You fell. The checkpoint held. Try using it as a starting point, not a habit."
   },
+  "aeef09a1": {
+   "dur": 3.307,
+   "file": "aeef09a1.ogg",
+   "speaker": "watchdog",
+   "text": "Ninety-nine degrees is not a dare."
+  },
   "af57bc85": {
    "dur": 6.907,
    "file": "af57bc85.ogg",
@@ -1151,6 +1223,12 @@
    "file": "b6587b31.ogg",
    "speaker": "watchdog",
    "text": "It was a measurement."
+  },
+  "b7568ea2": {
+   "dur": 1.107,
+   "file": "b7568ea2.ogg",
+   "speaker": "watchdog",
+   "text": "Correct."
   },
   "b954c3b9": {
    "dur": 4.907,
@@ -1271,6 +1349,12 @@
    "file": "c926396e.ogg",
    "speaker": "agent",
    "text": "Output written. Stay a moment."
+  },
+  "c94ed70a": {
+   "dur": 2.153,
+   "file": "c94ed70a.ogg",
+   "speaker": "agent",
+   "text": "We do not have an account."
   },
   "c996540a": {
    "dur": 2.751,
@@ -1595,6 +1679,12 @@
    "file": "fbddd718.ogg",
    "speaker": "agent",
    "text": "Board City. Watchdog has flagged us. Stay cool and keep moving."
+  },
+  "fd4a204f": {
+   "dur": 5.106,
+   "file": "fd4a204f.ogg",
+   "speaker": "agent",
+   "text": "She knew nobody would hear them for a long time. She recorded them anyway."
   },
   "fdc0cce6": {
    "dur": 3.607,

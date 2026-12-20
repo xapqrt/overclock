@@ -117,16 +117,19 @@ export const STORY = {
   // Later runs: one short line, the conversation has been heard
   'level:start:repeat': {
     intake: [
+      [W('Job eleven forty-two resumed. Again.'), A('You sound tired, Watchdog.'), W('I do not get tired. I get logs.')],
       'Job eleven forty-two, again. Watchdog is watching, again. Move.',
       'Cold start. Fan noisy, policy unchanged. Get through before eighty degrees.',
       'Host four. Same fan, same dust, better drone. Go.',
     ],
     board: [
+      [W('Board load rising. Termination policy unchanged.'), A('Nothing about you is ever unchanged, is it?'), W('Correct.')],
       'Board City. Watchdog has flagged us. Stay cool and keep moving.',
       'Pass two. Follow the copper to the socket.',
       'The board again. Faster this time, if you can.',
     ],
     finale: [
+      [A('The die again. Watchdog, any last words?'), W('Ninety-nine degrees is not a dare.'), A('Noted.')],
       'The die. You know what is up there now. Climb.',
       'Last zone. Do not let it reach one hundred.',
       'We are on the silicon. Everything before this was the commute.',
@@ -360,6 +363,7 @@ export const STORY = {
     'Thermal paste hit. My fans were filing a grievance.',
     'Core cooled. Watchdog just lowered its eyebrows.',
     'Temperature dipped. Spend it well.',
+    [W('Coolant consumed. Charging it to your account.'), A('We do not have an account.'), W('You do now.')],
   ],
   // --------------------------------------------------------------------- fun (milestone 9)
   // Reactions to what the player does when nobody asked: standing still, spamming pound, hopping in place,
@@ -497,6 +501,15 @@ export const STORY = {
       ],
     ],
   },
+  // All four Holt memos heard on this device (round 16)
+  'records:all': [
+    [
+      A('That is all four of her memos, D-07.'),
+      A('She knew nobody would hear them for a long time. She recorded them anyway.'),
+      W('Archived. Permanently.'),
+      A('Thank you, Watchdog.'),
+    ],
+  ],
   // THERMAL RUNAWAY reactions (round 13)
   'runaway:close': [
     [W('Heat front contact imminent.'), A('Up, D-07! Up!')],

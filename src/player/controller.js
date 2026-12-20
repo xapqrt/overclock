@@ -704,6 +704,8 @@ export function createPlayerController(ctx, input, sfx) {
         vel.x *= 0.25;
         vel.z *= 0.25;
         triggerShake(T.shake.stomp.amp, T.shake.stomp.time);
+        sfx.playStomp?.(); // round 16: the catch is heard as well as felt
+        bus.emit('launch:land', pos.clone());
       }
       if (!wasGrounded) {
         if (groundPounding) {
