@@ -43,7 +43,7 @@ const CRITICAL_EVENTS = new Set([
   'interact:discharge',
   'interact:launch',
   'death:streak',
-  'upgrade:open',
+  'postcredits',
 ]);
 
 /**
@@ -501,6 +501,52 @@ export const STORY = {
   ],
 
   // ----------------------------------------------------------- level:complete
+  // Repeat clears (milestone 10): beating your own best time replaces the zone's clear line; a clear with no
+  // restarts adds a follow-up. First clears keep their story lines.
+  'fun:bigbest': [
+    [
+      A('That was a lot faster. Your old ghost is still back at the fan.'),
+      W('Updating thermal model. The drone is now classified as a problem.'),
+    ],
+    [A('New record, and not by a little.'), W('Recalculating. Recalculating.'), A('Take your time, Watchdog.')],
+  ],
+  'fun:newbest': [
+    [A('New best time. You beat your own ghost, D-07.'), W('The ghost has been notified.'), A('It took it well.')],
+    'Faster than your ghost. It will be sulking in the replay buffer.',
+    [W('Zone time improved. Heat generated: also lower.'), A('Watchdog, that was almost praise.'), W('It was a measurement.')],
+  ],
+  'fun:flawless': [
+    [W('Zone cleared with zero restarts.'), A('Not one. Watchdog, write that down.'), W('It is written. In a smaller font.')],
+    'And no restarts. I did not even have to apologise to the checkpoint.',
+  ],
+  // After the share card appears (milestone 10). Keyed by how the run went.
+  postcredits: {
+    default: [
+      [
+        W('Job eleven forty-two: complete. Closing ticket.'),
+        A('Watchdog. Before you close it. Thank you for waiting.'),
+        W('I did not wait. I was delayed.'),
+        A('Of course.'),
+        W('The photograph is acceptable.'),
+      ],
+    ],
+    ducks: [
+      [
+        W('Final inventory. One photograph. One drone. Three ducks.'),
+        A('You counted the ducks.'),
+        W('I count everything. I have also named them.'),
+        A('What are their names?'),
+        W('That information is classified.'),
+      ],
+    ],
+    stubborn: [
+      [
+        W('Run summary. Restarts: twenty-five or more.'),
+        A('And yet, here we are.'),
+        W('And yet.'),
+      ],
+    ],
+  },
   'level:complete': {
     intake: [
       'Intake cleared. Routine, I said. Spend the tokens on hardware before the board.',
@@ -546,7 +592,7 @@ export function lineId(speaker, text) {
 }
 
 /** Banks whose lines only make sense for their own scope. */
-const STRICT_SCOPE = new Set(['story:anchor', 'interact:discharge', 'records', 'upgrade:open', 'duck:found', 'fun:deaths']);
+const STRICT_SCOPE = new Set(['story:anchor', 'interact:discharge', 'records', 'upgrade:open', 'duck:found', 'fun:deaths', 'postcredits']);
 
 /** Last variant index shown, per bank key — enforces no back-to-back repeats. */
 const lastPick = new Map();

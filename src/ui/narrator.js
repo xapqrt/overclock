@@ -477,7 +477,33 @@ export function startNarrator(ctx) {
     }),
   );
 
-  listen('level:complete', (d) => ({ zone: d?.id || currentZone }));
+  // Zone clears: a repeat clear that beats your best gets its own scene instead of the story line, and a clear
+  // with no restarts in this attempt adds a follow-up (milestone 10).
+  let zoneDeaths = 0;
+  unsubs.push(bus.on('level:start', () => { zoneDeaths = 0; }));
+  unsubs.push(bus.on('player:death', () => { zoneDeaths++; }));
+  unsubs.push(
+    bus.on('level:complete', (d) => {
+      if (disposed) return;
+      const zone = d?.id || currentZone;
+      const repeat = typeof d?.prevBest === 'number';
+      const better = repeat && typeof d?.time === 'number' && d.time < d.prevBest;
+      const big = better && d.time <= d.prevBest * 0.85;
+      const flawless = zoneDeaths === 0 && zone !== 'finale';
+      let scene = null;
+      if (better && zone !== 'finale') scene = pickLine(big ? 'fun:bigbest' : 'fun:newbest');
+      if (!scene) scene = pickLine('level:complete', { zone });
+      if (!scene) return;
+      let lines = scene.lines;
+      if (flawless && !better) {
+        const extra = pickLine('fun:flawless');
+        if (extra) lines = lines.concat(extra.lines);
+      }
+      const mode = narratorMode();
+      if (mode === 'off') return;
+      pushScene(lines, true);
+    }),
+  );
   listen('story:mid', (d) => ({ zone: d?.zone || currentZone }));
   listen('story:late', (d) => ({ zone: d?.zone || currentZone }));
   listen('checkpoint', () => ({ zone: currentZone }));
@@ -542,6 +568,7 @@ export function startNarrator(ctx) {
   listen('fun:deaths', (d) => ({ id: d?.id }));
   listen('duck:found', (d) => ({ id: d?.id }));
   listen('duck:again');
+  listen('postcredits', (d) => ({ id: d?.id || 'default' }));
   listen('reveal:start');
 
   // Hide narrator cleanly when returning to title screen or pause menus request it

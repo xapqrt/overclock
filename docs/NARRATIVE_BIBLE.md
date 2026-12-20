@@ -157,3 +157,14 @@ and the joke lands when WATCHDOG almost shows a feeling and denies it ("Logged a
 low left ledge of the first climb). Engineers explain bugs to rubber ducks, so the cast decides someone was debugging in
 here, then that Maren left them. Finding all three gets WATCHDOG's only joke. Found ducks persist on the device, still
 appear on later runs ("Squeak acknowledged."), and the share card shows DUCKS n/3, which gives players something to compare.
+
+## Repeat clears and the post-credits scene (milestone 10)
+
+- **Beat your ghost:** on a repeat clear of INTAKE or BOARD CITY that beats your best, `fun:newbest` replaces the zone line
+  ("You beat your own ghost." "The ghost has been notified." "It took it well."). 15 % or more faster plays `fun:bigbest`.
+- **No restarts:** a zone cleared with no deaths in that attempt adds a `fun:flawless` follow-up ("It is written. In a smaller font.").
+- **Post-credits:** 2.6 s after the share card appears, WATCHDOG and AGENT/7B close the ticket. Three variants: default
+  ("I did not wait. I was delayed."), all three ducks found ("I have also named them." "That information is classified."),
+  and 25+ restarts ("And yet.").
+- The zone clear line is no longer cut off by the upgrade line: `upgrade:open` now queues behind it.
+- Not done: a reaction when you overtake the ghost mid-run (needs route progress for the ghost; `ghost.js`).

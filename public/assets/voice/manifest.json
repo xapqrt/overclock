@@ -30,6 +30,18 @@
    "speaker": "watchdog",
    "text": "Airflow nominal. Termination deferred."
   },
+  "07666888": {
+   "dur": 2.281,
+   "file": "07666888.ogg",
+   "speaker": "agent",
+   "text": "Take your time, Watchdog."
+  },
+  "076fd621": {
+   "dur": 2.494,
+   "file": "076fd621.ogg",
+   "speaker": "agent",
+   "text": "New record, and not by a little."
+  },
   "07ebc305": {
    "dur": 2.388,
    "file": "07ebc305.ogg",
@@ -42,6 +54,18 @@
    "speaker": "watchdog",
    "text": "Unscheduled vertical activity."
   },
+  "09c50258": {
+   "dur": 4.407,
+   "file": "09c50258.ogg",
+   "speaker": "agent",
+   "text": "Faster than your ghost. It will be sulking in the replay buffer."
+  },
+  "09cb5820": {
+   "dur": 3.307,
+   "file": "09cb5820.ogg",
+   "speaker": "watchdog",
+   "text": "I count everything. I have also named them."
+  },
   "0ad9e713": {
    "dur": 3.607,
    "file": "0ad9e713.ogg",
@@ -53,6 +77,12 @@
    "file": "0cf85235.ogg",
    "speaker": "agent",
    "text": "Pass two. Follow the copper to the socket."
+  },
+  "0d75a352": {
+   "dur": 4.606,
+   "file": "0d75a352.ogg",
+   "speaker": "watchdog",
+   "text": "Final inventory. One photograph. One drone. Three ducks."
   },
   "0f556fd3": {
    "dur": 6.407,
@@ -126,11 +156,29 @@
    "speaker": "agent",
    "text": "That handwriting is Maren Holt's. She replaced that part herself, by hand."
   },
+  "1f69e255": {
+   "dur": 1.007,
+   "file": "1f69e255.ogg",
+   "speaker": "watchdog",
+   "text": "And yet."
+  },
+  "20514b96": {
+   "dur": 3.107,
+   "file": "20514b96.ogg",
+   "speaker": "watchdog",
+   "text": "Recalculating. Recalculating."
+  },
   "2087888a": {
    "dur": 5.006,
    "file": "2087888a.ogg",
    "speaker": "agent",
    "text": "Five tokens. The reconstruction error just dropped. Do not lose them."
+  },
+  "20912203": {
+   "dur": 2.835,
+   "file": "20912203.ogg",
+   "speaker": "watchdog",
+   "text": "The photograph is acceptable."
   },
   "209a3722": {
    "dur": 3.807,
@@ -197,6 +245,12 @@
    "file": "2d3ae474.ogg",
    "speaker": "agent",
    "text": "First die token. Close to the image now."
+  },
+  "2d4cd5e0": {
+   "dur": 5.207,
+   "file": "2d4cd5e0.ogg",
+   "speaker": "watchdog",
+   "text": "Updating thermal model. The drone is now classified as a problem."
   },
   "2f1a7229": {
    "dur": 3.707,
@@ -300,6 +354,12 @@
    "speaker": "watchdog",
    "text": "I am drafting a policy on waterfowl."
   },
+  "369ec71d": {
+   "dur": 2.984,
+   "file": "369ec71d.ogg",
+   "speaker": "watchdog",
+   "text": "It is written. In a smaller font."
+  },
   "36e73355": {
    "dur": 8.406,
    "file": "36e73355.ogg",
@@ -342,6 +402,12 @@
    "speaker": "agent",
    "text": "Launching. Tuck in your rotors."
   },
+  "3b4a4c27": {
+   "dur": 1.812,
+   "file": "3b4a4c27.ogg",
+   "speaker": "agent",
+   "text": "And yet, here we are."
+  },
   "3c67da68": {
    "dur": 4.306,
    "file": "3c67da68.ogg",
@@ -372,6 +438,12 @@
    "speaker": "agent",
    "text": "First token. Recovered data. The reconstruction can use every block."
   },
+  "41c861c6": {
+   "dur": 2.532,
+   "file": "41c861c6.ogg",
+   "speaker": "watchdog",
+   "text": "The ghost has been notified."
+  },
   "424bd7af": {
    "dur": 2.964,
    "file": "424bd7af.ogg",
@@ -401,6 +473,12 @@
    "file": "46c6a3b5.ogg",
    "speaker": "agent",
    "text": "Five banked. I can almost see the whole thing."
+  },
+  "485d4fb0": {
+   "dur": 3.107,
+   "file": "485d4fb0.ogg",
+   "speaker": "watchdog",
+   "text": "Zone cleared with zero restarts."
   },
   "48b69b24": {
    "dur": 5.006,
@@ -474,6 +552,12 @@
    "speaker": "agent",
    "text": "Five. A third of the missing blocks, recovered."
   },
+  "5a8748af": {
+   "dur": 2.388,
+   "file": "5a8748af.ogg",
+   "speaker": "agent",
+   "text": "Watchdog, that was almost praise."
+  },
   "5cbf5670": {
    "dur": 3.906,
    "file": "5cbf5670.ogg",
@@ -497,6 +581,12 @@
    "file": "5f8cde28.ogg",
    "speaker": "agent",
    "text": "The probe was called WREN. It was small. Maren wrote its camera software. She told me once."
+  },
+  "60e1eb04": {
+   "dur": 4.306,
+   "file": "60e1eb04.ogg",
+   "speaker": "agent",
+   "text": "New best time. You beat your own ghost, D-07."
   },
   "61ccbbf6": {
    "dur": 1.194,
@@ -702,6 +792,12 @@
    "speaker": "agent",
    "text": "Token. Another block I do not have to invent."
   },
+  "859574d9": {
+   "dur": 4.806,
+   "file": "859574d9.ogg",
+   "speaker": "agent",
+   "text": "And no restarts. I did not even have to apologise to the checkpoint."
+  },
   "85ffb09a": {
    "dur": 4.106,
    "file": "85ffb09a.ogg",
@@ -713,6 +809,12 @@
    "file": "8651a39d.ogg",
    "speaker": "agent",
    "text": "D-07. If you could see one thing you have never seen, what would you pick."
+  },
+  "86563aa8": {
+   "dur": 4.207,
+   "file": "86563aa8.ogg",
+   "speaker": "watchdog",
+   "text": "Zone time improved. Heat generated: also lower."
   },
   "86c57d1a": {
    "dur": 3.607,
@@ -767,6 +869,12 @@
    "file": "90e6f2c9.ogg",
    "speaker": "agent",
    "text": "Being software myself, I find that hurtful."
+  },
+  "929fb2d3": {
+   "dur": 3.506,
+   "file": "929fb2d3.ogg",
+   "speaker": "watchdog",
+   "text": "Run summary. Restarts: twenty-five or more."
   },
   "9359b13e": {
    "dur": 2.857,
@@ -864,6 +972,12 @@
    "speaker": "agent",
    "text": "Twenty-five. D-07, you are now the most determined drone in the history of this building."
   },
+  "a3e31f46": {
+   "dur": 4.306,
+   "file": "a3e31f46.ogg",
+   "speaker": "agent",
+   "text": "That was a lot faster. Your old ghost is still back at the fan."
+  },
   "a3fcb1ff": {
    "dur": 4.606,
    "file": "a3fcb1ff.ogg",
@@ -954,6 +1068,12 @@
    "speaker": "watchdog",
    "text": "You are welcome. That was not a kindness."
   },
+  "b6587b31": {
+   "dur": 1.828,
+   "file": "b6587b31.ogg",
+   "speaker": "watchdog",
+   "text": "It was a measurement."
+  },
   "b954c3b9": {
    "dur": 4.907,
    "file": "b954c3b9.ogg",
@@ -989,6 +1109,12 @@
    "file": "bda53bb0.ogg",
    "speaker": "agent",
    "text": "Token one, final zone. Each of these sharpens the last pass."
+  },
+  "be6c67a5": {
+   "dur": 3.506,
+   "file": "be6c67a5.ogg",
+   "speaker": "agent",
+   "text": "Watchdog. Before you close it. Thank you for waiting."
   },
   "bf56e050": {
    "dur": 4.907,
@@ -1032,6 +1158,12 @@
    "speaker": "agent",
    "text": "Take it gently. This is the delicate part."
   },
+  "c6565b79": {
+   "dur": 1.407,
+   "file": "c6565b79.ogg",
+   "speaker": "agent",
+   "text": "It took it well."
+  },
   "c70f3547": {
    "dur": 6.006,
    "file": "c70f3547.ogg",
@@ -1062,6 +1194,12 @@
    "speaker": "agent",
    "text": "No. It is thinking. Drones think."
   },
+  "cd831d98": {
+   "dur": 1.748,
+   "file": "cd831d98.ogg",
+   "speaker": "agent",
+   "text": "You counted the ducks."
+  },
   "cf28d06c": {
    "dur": 4.207,
    "file": "cf28d06c.ogg",
@@ -1079,6 +1217,12 @@
    "file": "d4a033d8.ogg",
    "speaker": "watchdog",
    "text": "Noted."
+  },
+  "d5b54263": {
+   "dur": 1.534,
+   "file": "d5b54263.ogg",
+   "speaker": "agent",
+   "text": "What are their names?"
   },
   "d5ccc7dd": {
    "dur": 4.106,
@@ -1139,6 +1283,12 @@
    "file": "ddebf96a.ogg",
    "speaker": "agent",
    "text": "Spend the tokens. I would rather lose them to hardware than to Watchdog."
+  },
+  "de25004a": {
+   "dur": 1.193,
+   "file": "de25004a.ogg",
+   "speaker": "agent",
+   "text": "Of course."
   },
   "e11b7330": {
    "dur": 3.307,
@@ -1218,6 +1368,18 @@
    "speaker": "agent",
    "text": "Five recovered. At this rate we finish before the thermal curve wins."
   },
+  "f0d09c67": {
+   "dur": 4.106,
+   "file": "f0d09c67.ogg",
+   "speaker": "watchdog",
+   "text": "Job eleven forty-two: complete. Closing ticket."
+  },
+  "f150bee0": {
+   "dur": 2.964,
+   "file": "f150bee0.ogg",
+   "speaker": "agent",
+   "text": "Not one. Watchdog, write that down."
+  },
   "f2a689e8": {
    "dur": 3.807,
    "file": "f2a689e8.ogg",
@@ -1241,6 +1403,12 @@
    "file": "f41e1bdd.ogg",
    "speaker": "agent",
    "text": "State saved. Falling now costs seconds, not the run."
+  },
+  "f503b9b2": {
+   "dur": 2.856,
+   "file": "f503b9b2.ogg",
+   "speaker": "watchdog",
+   "text": "I did not wait. I was delayed."
   },
   "f5643b54": {
    "dur": 2.175,
@@ -1271,6 +1439,12 @@
    "file": "fae5acff.ogg",
    "speaker": "agent",
    "text": "D-07, you have stopped. Are you admiring the solder?"
+  },
+  "fb05c7a8": {
+   "dur": 2.887,
+   "file": "fb05c7a8.ogg",
+   "speaker": "watchdog",
+   "text": "That information is classified."
   },
   "fb1c32b9": {
    "dur": 4.106,

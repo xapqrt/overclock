@@ -708,7 +708,7 @@ export async function startGame(ctx) {
     sfx.updateAmbience(heat.temp, 0.016, false);
     ctx.setThrottle(0);
     ctx.setDashBlur?.(0);
-    ctx.bus.emit('level:complete', { id: currentLevel.id, time: clearTime });
+    ctx.bus.emit('level:complete', { id: currentLevel.id, time: clearTime, prevBest });
 
     if (currentLevel.id === 'finale') {
       state = 'transitioning';
@@ -769,6 +769,11 @@ export async function startGame(ctx) {
             onRetryLevel: () => retryCurrentLevel(),
             onTitle: () => openTitleScreen(),
           });
+          // Post-credits exchange over the share card (milestone 10)
+          const pcId = loadDucks().size >= 3 ? 'ducks' : deathCount >= 25 ? 'stubborn' : 'default';
+          setTimeout(() => {
+            if (state === 'share') ctx.bus.emit('postcredits', { id: pcId });
+          }, 2600);
         },
       });
       return;
