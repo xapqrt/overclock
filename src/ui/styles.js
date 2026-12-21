@@ -581,6 +581,11 @@ export function injectUIStyles() {
       color: var(--mask);
       border-color: var(--ink);
     }
+    .oc-inline-btn.oc-nav-focus:not(:disabled) {
+      outline: 1px solid var(--copper);
+      outline-offset: 2px;
+      color: var(--ink);
+    }
     .oc-inline-btn.installed {
       border-color: var(--copper);
       color: var(--copper);

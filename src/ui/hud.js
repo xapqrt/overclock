@@ -96,6 +96,7 @@ export function createHUD(uiRoot) {
   const elIntroSpec = root.querySelector('[data-intro-spec]');
 
   const scopeBuf = new Array(SCOPE_SAMPLES).fill(45);
+  let lastSpatialHtml = '';
   let subEl = null; // narrator root, found lazily (markers fade under subtitles)
   let subBandCache = null;
   let subFrame = 0;
@@ -292,7 +293,12 @@ export function createHUD(uiRoot) {
       html += `<div class="oc-marker ${t.cooler ? 'cooler' : ''}${underSub ? ' under-sub' : ''}" style="left:${sx.toFixed(0)}px;top:${sy.toFixed(0)}px">${t.label} ${Math.round(dist)} m</div>`;
     }
 
-    elSpatial.innerHTML = html;
+    // Only touch the DOM when the markers actually changed (review A, 14): rewriting innerHTML every frame
+    // rebuilt the marker divs 60 times a second
+    if (html !== lastSpatialHtml) {
+      lastSpatialHtml = html;
+      elSpatial.innerHTML = html;
+    }
   }
 
   /**

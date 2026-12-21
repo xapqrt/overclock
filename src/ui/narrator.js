@@ -503,6 +503,8 @@ export function startNarrator(ctx) {
     bus.on('level:complete', (d) => {
       if (disposed) return;
       const zone = d?.id || currentZone;
+      // The finale's reveal scene starts in the same tick and would cut this line off at once (review A, 9)
+      if (zone === 'finale') return;
       const repeat = typeof d?.prevBest === 'number';
       const better = repeat && typeof d?.time === 'number' && d.time < d.prevBest;
       const big = better && d.time <= d.prevBest * 0.85;
@@ -598,7 +600,13 @@ export function startNarrator(ctx) {
   );
   listen('throttle:start', undefined, true);
   listen('event:start', (d) => ({ name: typeof d?.name === 'string' ? d.name.trim().toUpperCase() : '' }), true);
-  listen('event:end', (d) => ({ name: typeof d?.name === 'string' ? d.name.trim().toUpperCase() : '' }));
+  // An abandoned set piece (death, retry, quit) says nothing; only a finished one gets its closing line (review A, 5)
+  unsubs.push(
+    bus.on('event:end', (d) => {
+      if (disposed || d?.aborted) return;
+      emitLine('event:end', { name: typeof d?.name === 'string' ? d.name.trim().toUpperCase() : '' });
+    }),
+  );
   listen('enemy:kill');
   listen('cooler');
   listen('fun:idle');

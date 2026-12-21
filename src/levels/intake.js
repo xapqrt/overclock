@@ -726,7 +726,7 @@ export default {
         },
         {
           type: 'leak',
-          position: new V(-1.8, 9.9, -67.5),
+          position: new V(-1.8, 9.9, -70.2), // review A: was 2.3 m from checkpoint 2, so respawns landed in the grown leak
         },
         {
           type: 'bug',

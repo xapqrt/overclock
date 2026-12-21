@@ -15,6 +15,9 @@ const _s = new THREE.Vector3();
 /** Bevelled box: the rounded edge is what catches light. Centered on the origin. */
 export function bevelBox(w, h, d, r = 0.08, seg = 2) {
   const rr = Math.min(r, w * 0.49, h * 0.49, d * 0.49);
+  // Optimisation (review A, finding 8): a bevel under 3 cm can't be seen at play distance but costs ~300 triangles
+  // per box (RoundedBoxGeometry, seg 2). Pads, silk outlines and frame strips become plain 12-triangle boxes.
+  if (rr < 0.03) return new THREE.BoxGeometry(w, h, d);
   return new RoundedBoxGeometry(w, h, d, seg, rr);
 }
 
@@ -72,7 +75,7 @@ export function ringGeo(rIn, rOut, h = 0.08, seg = 40) {
 
 /** Flattened solder ball / dome. */
 export function ballGeo(r = 0.26, flatten = 0.82) {
-  const g = new THREE.SphereGeometry(r, 7, 5);
+  const g = new THREE.SphereGeometry(r, 6, 4); // solder balls: 40 triangles each instead of 60 (review A, 8)
   g.scale(1, flatten, 1);
   return g;
 }

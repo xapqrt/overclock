@@ -99,6 +99,7 @@ export function createBugEnemy(ctx, spawn, getSpatialBus) {
   const pos = basePos.clone();
   const target = new THREE.Vector3();
   const dir = new THREE.Vector3();
+  const ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   /** @type {ReturnType<typeof createSpatialSource> | null} */
   let spatialAudio = null;
 
@@ -173,7 +174,10 @@ export function createBugEnemy(ctx, spawn, getSpatialBus) {
       group.rotation.y = Math.atan2(dir.x, dir.z);
     }
 
-    const ray = new RAPIER.Ray({ x: pos.x, y: pos.y + 0.65, z: pos.z }, { x: 0, y: -1, z: 0 });
+    // one reused ray per bug instead of a new RAPIER.Ray every frame (review A, 14)
+    ray.origin.x = pos.x;
+    ray.origin.y = pos.y + 0.65;
+    ray.origin.z = pos.z;
     const hitFloor = world.castRay(ray, 1.8, true, undefined, undefined, playerCollider);
     if (hitFloor) {
       const groundY = pos.y + 0.65 - hitFloor.timeOfImpact;

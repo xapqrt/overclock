@@ -92,7 +92,7 @@ export function createFinaleThermalRunaway(ctx, { player, heat, level }) {
 
   // Subtle trailing hot-zone rim light riding just ahead of the heat wall
   const wallLight = new THREE.PointLight(0xff5220, 0, 42, 1.35);
-  wallLight.visible = false;
+  wallLight.visible = true; // always in the light list at intensity 0 (review A, 15)
   group.add(wallLight);
 
   const triggerProgress = 0.14;
@@ -114,16 +114,25 @@ export function createFinaleThermalRunaway(ctx, { player, heat, level }) {
     bus.emit('runaway:pushed', {});
   });
 
+  // Review A, finding 13: after a fall respawn the wall may be ahead of you; pull it back behind the checkpoint
+  const offRespawn = bus.on('player:respawn', () => {
+    if (phase !== 'chase' && phase !== 'warn') return;
+    const p = player.position;
+    const progM = (p.x - route.spawn.x) * route.dir.x + (p.z - route.spawn.z) * route.dir.z;
+    wallProgressM = Math.min(wallProgressM, progM - 12);
+    closeWarned = false;
+  });
+
   function emitStart() {
     if (eventOpen) return;
     eventOpen = true;
     bus.emit('event:start', { zone: 'finale', name: EVENT_NAME });
   }
 
-  function emitEnd() {
+  function emitEnd(aborted = false) {
     if (!eventOpen) return;
     eventOpen = false;
-    bus.emit('event:end', { zone: 'finale', name: EVENT_NAME });
+    bus.emit('event:end', { zone: 'finale', name: EVENT_NAME, aborted });
   }
 
   function placeWall(progM) {
@@ -151,7 +160,7 @@ export function createFinaleThermalRunaway(ctx, { player, heat, level }) {
         wallProgressM = Math.max(-10, playerProgM - 20);
         placeWall(wallProgressM);
         wallMesh.visible = true;
-        wallLight.visible = true;
+        // (light stays visible; intensity drives it)
         emitStart();
         player.triggerShake(0.05, 0.35);
       }
@@ -234,9 +243,9 @@ export function createFinaleThermalRunaway(ctx, { player, heat, level }) {
     rig.restore();
     wallMesh.visible = false;
     wallMat.opacity = 0;
-    wallLight.visible = false;
     wallLight.intensity = 0;
-    if (eventOpen) emitEnd();
+    wallLight.intensity = 0;
+    if (eventOpen) emitEnd(true); // reset/dispose: the set piece was abandoned, not finished
     phase = 'idle';
     elapsed = 0;
     phaseTime = 0;
@@ -247,6 +256,7 @@ export function createFinaleThermalRunaway(ctx, { player, heat, level }) {
 
   function dispose() {
     offDischarge?.();
+    offRespawn?.();
     reset();
     rig.clear();
     scene.remove(group);

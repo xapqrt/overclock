@@ -113,10 +113,10 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     eventOpen = true;
     bus.emit('event:start', { zone: 'intake', name: EVENT_NAME, duration: 0 });
   }
-  function emitEnd() {
+  function emitEnd(aborted = false) {
     if (!eventOpen) return;
     eventOpen = false;
-    bus.emit('event:end', { zone: 'intake', name: EVENT_NAME });
+    bus.emit('event:end', { zone: 'intake', name: EVENT_NAME, aborted });
   }
 
   function updateDust(dt, strength) {
@@ -279,7 +279,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     rig.restore();
     dustPoints.visible = false;
     dustMat.opacity = 0;
-    if (eventOpen) emitEnd();
+    if (eventOpen) emitEnd(true); // reset/dispose: the set piece was abandoned, not finished
     phase = 'idle';
     elapsed = 0;
     phaseTime = 0;

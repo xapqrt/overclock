@@ -301,6 +301,8 @@ export function createInput(pointerTarget) {
     poundBuffer = 0;
     interactBuffer = 0;
     pauseQueued = false;
+    restartQueued = false; // review A, finding 10: R in a menu must not restart a second time on the first frame
+    muteQueued = false;
     mouseDX = 0;
     mouseDY = 0;
     dragLookActive = false;

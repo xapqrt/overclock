@@ -39,7 +39,7 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
 
   // Restrained amber emergency LED glow near the drone so platform edges stay fair in blackout
   const emergencyLight = new THREE.PointLight(0xff9b32, 0, 18, 1.7);
-  emergencyLight.visible = false;
+  emergencyLight.visible = true; // always in the light list at intensity 0, so turning it up never recompiles materials (review A, 15)
   group.add(emergencyLight);
 
   const triggerProgress = 0.25;
@@ -66,10 +66,10 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
     bus.emit('event:start', { zone: 'board', name: EVENT_NAME, duration: DARK_DUR });
   }
 
-  function emitEnd() {
+  function emitEnd(aborted = false) {
     if (!eventOpen) return;
     eventOpen = false;
-    bus.emit('event:end', { zone: 'board', name: EVENT_NAME });
+    bus.emit('event:end', { zone: 'board', name: EVENT_NAME, aborted });
   }
 
   function update(dt) {
@@ -110,7 +110,7 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
         phase = 'dark';
         phaseTime = 0;
         flare = 0;
-        emergencyLight.visible = true;
+        // (light stays visible; intensity drives it)
         bus.emit('brownout:dark', {});
         player.triggerShake(0.045, 0.3);
       }
@@ -140,7 +140,7 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
       if (phaseTime >= DARK_DUR) {
         phase = 'recover';
         phaseTime = 0;
-        emergencyLight.visible = false;
+        emergencyLight.intensity = 0;
         emergencyLight.intensity = 0;
         emergencyLight.distance = 18;
         flare = 0;
@@ -172,9 +172,9 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
 
   function reset() {
     rig.restore();
-    emergencyLight.visible = false;
     emergencyLight.intensity = 0;
-    if (eventOpen) emitEnd();
+    emergencyLight.intensity = 0;
+    if (eventOpen) emitEnd(true); // reset/dispose: the set piece was abandoned, not finished
     phase = 'idle';
     elapsed = 0;
     phaseTime = 0;

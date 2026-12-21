@@ -18,8 +18,13 @@ export function createUpgradeScreen(uiRoot) {
   overlay.className = 'oc-menu-layer';
   uiRoot.appendChild(overlay);
 
+  let activeCleanup = null;
   function show(opts) {
+    activeCleanup?.();
     let tokens = opts.tokensAvailable;
+    // Review round A, finding 7: the BOM screen is a navigable list (keys + gamepad), INSTALL buttons included.
+    let selKey = 'continue';
+    let navItems = [];
 
     function render() {
       const hasPrevBest = typeof opts.prevBestTime === 'number' && Number.isFinite(opts.prevBestTime);
@@ -103,6 +108,8 @@ export function createUpgradeScreen(uiRoot) {
 
       const continueBtn = overlay.querySelector('[data-continue]');
       const replayBtn = overlay.querySelector('[data-replay]');
+      navItems = [...overlay.querySelectorAll('[data-buy]:not([disabled])'), continueBtn, replayBtn].filter(Boolean);
+      applySel();
       continueBtn?.addEventListener('click', () => {
         cleanupKeys();
         hide();
@@ -115,12 +122,39 @@ export function createUpgradeScreen(uiRoot) {
       });
     }
 
+    const keyOf = (el) => (el?.hasAttribute('data-buy') ? `buy:${el.getAttribute('data-buy')}` : el?.hasAttribute('data-replay') ? 'replay' : 'continue');
+    function applySel() {
+      if (!navItems.some((el) => keyOf(el) === selKey)) selKey = 'continue';
+      for (const el of navItems) {
+        const on = keyOf(el) === selKey;
+        el.classList.toggle('selected', on);
+        el.classList.toggle('oc-nav-focus', on);
+      }
+    }
+    function moveSel(d) {
+      if (!navItems.length) return;
+      const i = Math.max(0, navItems.findIndex((el) => keyOf(el) === selKey));
+      selKey = keyOf(navItems[(i + d + navItems.length) % navItems.length]);
+      applySel();
+    }
+
     function onKey(e) {
-      if (e.code === 'Enter' || e.code === 'Space') {
+      if (e.repeat) return; // holding Space into the exit vent must not skip this screen
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') {
         e.preventDefault();
-        cleanupKeys();
-        hide();
-        opts.onContinue();
+        moveSel(1);
+      } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        moveSel(-1);
+      } else if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        const el = navItems.find((x) => keyOf(x) === selKey);
+        if (el) el.click();
+        else {
+          cleanupKeys();
+          hide();
+          opts.onContinue();
+        }
       } else if (e.code === 'KeyR') {
         e.preventDefault();
         cleanupKeys();
@@ -129,17 +163,47 @@ export function createUpgradeScreen(uiRoot) {
       }
     }
 
+    // Gamepad: d-pad / stick up-down moves, A picks, B retries is too destructive so B does nothing here
+    let padRaf = 0;
+    let padPrev = null;
+    let stickHeld = 0;
+    function padTick() {
+      padRaf = requestAnimationFrame(padTick);
+      const gp = [...(navigator.getGamepads?.() || [])].find((p) => p && p.connected && p.mapping === 'standard');
+      if (!gp) {
+        padPrev = null;
+        return;
+      }
+      const pressed = gp.buttons.map((b) => b.pressed);
+      const fire = (code) => onKey({ code, repeat: false, preventDefault() {} });
+      if (padPrev) {
+        if (pressed[12] && !padPrev[12]) fire('ArrowUp');
+        if (pressed[13] && !padPrev[13]) fire('ArrowDown');
+        if (pressed[0] && !padPrev[0]) fire('Enter');
+      }
+      padPrev = pressed;
+      const y = gp.axes[1] || 0;
+      const dir = y > 0.55 ? 1 : y < -0.55 ? -1 : 0;
+      if (dir && dir !== stickHeld) fire(dir > 0 ? 'ArrowDown' : 'ArrowUp');
+      stickHeld = dir;
+    }
+
     function cleanupKeys() {
       window.removeEventListener('keydown', onKey);
+      cancelAnimationFrame(padRaf);
     }
 
     render();
     overlay.classList.add('open');
     window.addEventListener('keydown', onKey);
+    if (typeof navigator !== 'undefined' && navigator.getGamepads) padRaf = requestAnimationFrame(padTick);
+    activeCleanup = cleanupKeys;
   }
 
   function hide() {
     overlay.classList.remove('open');
+    activeCleanup?.();
+    activeCleanup = null;
   }
 
   function dispose() {

@@ -190,6 +190,7 @@ export function createInteractables(ctx, deps) {
             player.launch(sol.v, sol.time + 0.1);
             state.used = true;
             state.charged = false;
+            state.launchedAt = performance.now();
             sfx.playLaunch?.(def.plate);
             bus.emit('interact:launch', { id: def.id });
           }
@@ -204,6 +205,14 @@ export function createInteractables(ctx, deps) {
         state.charged = false;
         state.used = false;
         state.flash = 0;
+      },
+      // Fall respawn (review A, finding 12): a spent bank stays spent, so falling can't farm free cooling. The one
+      // exception is a launch that ended in a fall within 4 s: the sled is re-armed (no heat taken) for another try.
+      respawn() {
+        if (state.used && performance.now() - (state.launchedAt || 0) < 4000) {
+          state.used = false;
+          state.charged = true;
+        }
       },
     };
   }
@@ -298,7 +307,7 @@ export function createInteractables(ctx, deps) {
     }
     const x = (tmpV.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
-    prompt.textContent = text;
+    if (prompt.textContent !== text) prompt.textContent = text; // write only on change (review A, 14)
     prompt.style.display = 'block';
     prompt.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
@@ -322,6 +331,9 @@ export function createInteractables(ctx, deps) {
     },
     hidePrompt() {
       prompt.style.display = 'none';
+    },
+    respawn() {
+      for (const it of items) it.respawn?.();
     },
     reset() {
       for (const it of items) it.reset();

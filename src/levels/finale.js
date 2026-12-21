@@ -498,7 +498,7 @@ export default {
         },
         {
           type: 'leak',
-          position: new V(-2.2, 7.8, -4.2),
+          position: new V(-2.4, 7.8, -0.2), // review A: was 2.2 m from checkpoint 1
         },
         {
           type: 'bitflip',

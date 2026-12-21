@@ -74,8 +74,10 @@ export function createScreens(uiRoot) {
   /**
    * Bind Up/Down/W/S + Enter/Space + optional Left/Right/Esc for left-aligned menu lists.
    */
+  let pauseRoot = false; // true only while the pause menu's main list is showing (review round A, finding 4)
   function bindListNavigation(items, { onBack, onAdjust, onRestartKey } = {}) {
     clearKeyHandler();
+    pauseRoot = false;
     let idx = 0;
 
     function applySelection() {
@@ -451,6 +453,7 @@ export function createScreens(uiRoot) {
           onRestartLevel();
         },
       });
+      pauseRoot = true;
     }
 
     function renderPauseSettings(backFn) {
@@ -693,6 +696,7 @@ export function createScreens(uiRoot) {
 
   function hide() {
     clearKeyHandler();
+    pauseRoot = false;
     overlay.classList.remove('open');
   }
 
@@ -706,6 +710,7 @@ export function createScreens(uiRoot) {
     setAudioApi,
     showTitle,
     showPause,
+    isPauseRoot: () => pauseRoot,
     showFrameReveal,
     showShareCard,
     showLoading,

@@ -1,7 +1,7 @@
 # OVERCLOCK — Assets & Open-Source Credits
 
 ## Textures (CC0 1.0 Universal — Public Domain)
-All PBR textures stored in `public/assets/textures/` at 1K JPG resolution from **Poly Haven** (https://polyhaven.com/textures), licensed under **CC0 1.0 Universal**:
+All PBR textures stored in `public/assets/textures/` at 1K JPG resolution from **Poly Haven** (https://polyhaven.com/textures), licensed under **CC0 1.0 Universal**. Re-encoded on 2026-12-21 (colour maps JPEG q86, roughness/metal as greyscale q86, normals q92; 9.2 MB → 3.3 MB, 34.5–49.6 dB PSNR against the originals):
 
 - **Metal Plate** (`metal_plate`) — Diffuse, Roughness, Normal (OpenGL), Metalness  
   Source: https://polyhaven.com/a/metal_plate · License: CC0 1.0
@@ -9,7 +9,7 @@ All PBR textures stored in `public/assets/textures/` at 1K JPG resolution from *
   Source: https://polyhaven.com/a/metal_plate_02 · License: CC0 1.0
 - **Brushed Concrete** (`brushed_concrete`) — Diffuse, Roughness, Normal (OpenGL)  
   Source: https://polyhaven.com/a/brushed_concrete · License: CC0 1.0
-- **Rusty Metal 04** (`rusty_metal_04`) — Diffuse, Roughness, Normal (OpenGL)  
+- **Rusty Metal 04** (`rusty_metal_04`) — Roughness, Normal (OpenGL); the unused diffuse map was dropped in the 2026-12-21 optimisation pass  
   Source: https://polyhaven.com/a/rusty_metal_04 · License: CC0 1.0
 
 ## Code & Rendering References

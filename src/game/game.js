@@ -113,6 +113,7 @@ export async function startGame(ctx) {
     },
     onClose: () => {
       if (state === 'photo') {
+        input.clearQueues(); // the Esc that closed photo mode must not also open the pause menu (review A, 11)
         state = stateBeforePhoto;
         if (state === 'playing') {
           hud.setVisible(true);
@@ -231,7 +232,7 @@ export async function startGame(ctx) {
   ctx.bus.on('event:end', (d) => {
     hud.setActiveEvent(null);
     // After the surge the intake fan spins down: a few seconds of quiet before the bed climbs back.
-    if (d?.zone === 'intake') sfx.ambienceLull(8);
+    if (d?.zone === 'intake' && !d?.aborted) sfx.ambienceLull(8);
   });
   /** @type {number[][]} */
   let currentGhostSamples = [];
@@ -518,6 +519,7 @@ export async function startGame(ctx) {
 
   function startPlayingCurrentLevel({ silentNarration = false } = {}) {
     state = 'playing';
+    sfx.setPaused(false); // RESTART SECTOR from pause left the pause low-pass on (review A, finding 3)
     ghostBehind = false;
     ghostPassed = false;
     if (currentLevel) {
@@ -656,6 +658,17 @@ export async function startGame(ctx) {
     const previewIdx = boardIdx >= 0 ? boardIdx : 0;
     if (!currentLevel || levelIndex !== previewIdx) {
       await loadLevel(previewIdx);
+    } else {
+      // Already on the board (quit mid-run): undo the run's state so the title backdrop isn't frozen mid-BROWNOUT
+      // with collected tokens and a ghost hanging in the air (review A, finding 6)
+      eventDirector?.reset();
+      enemies?.reset();
+      tokens?.reset();
+      pickups?.reset();
+      interactables?.reset();
+      spawnDuck();
+      ghost?.dispose();
+      ghost = null;
     }
     state = 'title';
     simTime = 0;
@@ -773,7 +786,11 @@ export async function startGame(ctx) {
             frameUrl,
             costStr,
             onRestartRun: () => startFromLevel(0),
-            onRetryLevel: () => retryCurrentLevel(),
+            // The reveal hides the arena and blacks out the lights; a retry has to rebuild the finale (review A, finding 1)
+            onRetryLevel: async () => {
+              await loadLevel(levelIndex);
+              startPlayingCurrentLevel();
+            },
             onTitle: () => openTitleScreen(),
           });
           // Post-credits exchange over the share card (milestone 10)
@@ -992,7 +1009,8 @@ export async function startGame(ctx) {
 
     if (state === 'paused') {
       input.poll(rawDt);
-      if (input.consumePause()) {
+      // Esc/START resumes only from the pause menu's main list; inside SETTINGS or CONTROLS the menu's own Esc goes back
+      if (input.consumePause() && screens.isPauseRoot?.()) {
         resumeFromPause();
         return;
       }
@@ -1213,7 +1231,7 @@ export async function startGame(ctx) {
       telemetry.death('fall', checkpointIndex, levelTime);
       hud.playCut('');
       player.teleport(pickups.checkpoint, currentLevel.spawnYaw);
-      interactables?.reset();
+      interactables?.respawn?.();
       sfx.playHurt();
       music?.stinger('fail');
       hud.showEvent('RELOCATED TO CHECKPOINT');

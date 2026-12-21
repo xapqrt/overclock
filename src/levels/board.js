@@ -320,7 +320,8 @@ const boardLevel = {
       const p = tryPlace(w / 2 + 1, d / 2 + 1, region);
       if (!p) continue;
       const yaw = R() < 0.5 ? 0 : Math.PI;
-      place(vramChip(kit, { w, d, h, variant: Math.floor(R() * 8), seed: i + 1, stack: 0 }), p[0], p[1], yaw);
+      // decor chips sit 13-40 m off the route: their perimeter solder balls were ~600 spheres each and unreadable from the path (review A, 8)
+      place(vramChip(kit, { w, d, h, variant: Math.floor(R() * 8), seed: i + 1, stack: 0, balls: false }), p[0], p[1], yaw);
       block(p[0], p[1], w / 2, d / 2, 0.6);
       decorChips.push({ x: p[0], z: p[1], w, d });
       place(silkOutline(kit, { w: w + 1.6, d: d + 1.6 }), p[0], p[1]);
@@ -517,11 +518,11 @@ const boardLevel = {
         new V(2.8, TOP.over + above, -46),
         new V(-5, TOP.plaza + above, -103),
       ],
-      checkpoints: [new V(0, TOP.court + 0.45, -3), new V(0, TOP.over + 0.45, -46)],
+      checkpoints: [new V(0, TOP.court + 0.45, 1.5), new V(0, TOP.over + 0.45, -46)], // review A: cp 1 was 1.6 m from the court bug
       enemySpawns: [
         { type: 'bug', position: new V(0, TOP.court, -4.5), patrol: [new V(-4, TOP.court, -4.5), new V(4, TOP.court, -4.5)] },
         { type: 'bug', position: new V(2.4, TOP.sink, -24.5), patrol: [new V(0.8, TOP.sink, -24.5), new V(4.0, TOP.sink, -24.5)] },
-        { type: 'leak', position: new V(-2.0, TOP.over, -46) },
+        { type: 'leak', position: new V(-2.6, TOP.over, -49.5) }, // review A: was 2.0 m from checkpoint 2
         { type: 'bitflip', position: new V(0, TOP.island, -65) },
         { type: 'bug', position: new V(0, TOP.plaza, -102), patrol: [new V(-6, TOP.plaza, -102), new V(6, TOP.plaza, -102)] },
         { type: 'leak', position: new V(4.5, TOP.plaza, -100) },
