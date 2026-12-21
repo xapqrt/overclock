@@ -575,7 +575,9 @@ export async function createRenderer(canvas) {
     return !(next >= lastDropFrom - 0.001 && performance.now() - lastDropAt < blockMs);
   }
   function adjustDynamicResolution(dtMs) {
-    if (dtMs <= 0 || dtMs > 55) return;
+    // Review D, 10: frames up to 120 ms count, so a machine stuck near 15 fps still drops resolution; a lone spike
+    // (a frame over 3x the running average, e.g. a GC pause or tab switch) is ignored
+    if (dtMs <= 0 || dtMs > 120 || dtMs > emaFrameMs * 3) return;
     const cap = qualityMode === 'high' ? maxDprCap : Math.min(maxDprCap, 1.0);
     if (emaFrameMs > 18.8) {
       slowFrames++;

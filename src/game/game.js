@@ -603,6 +603,8 @@ export async function startGame(ctx) {
     storyLateFired = false;
     firedAnchors.clear();
     currentGhostSamples = [];
+    // Review D, 2: lines from the attempt being thrown away must not play after the new opening
+    if (!silentNarration) ctx.bus.emit('narrator:hide');
     startPlayingCurrentLevel({ silentNarration });
   }
 
@@ -1023,6 +1025,7 @@ export async function startGame(ctx) {
     if (state === 'playing') telemetry.frame(now - lastNow);
     lastNow = now;
 
+    updateLockHint(); // every state, so it clears on pause, title and menus (review D, 4)
     if (!currentLevel || state === 'loading') return;
     if (state !== 'playing') interactables?.hidePrompt();
     viewmodel?.setVisible(state === 'playing');
@@ -1395,7 +1398,6 @@ export async function startGame(ctx) {
       );
     }
 
-    updateLockHint();
     // Presentation stutter when throttled (>= 90°C)
     if (pres.shouldRender || settings.reduceFlashing) {
       ctx.render();

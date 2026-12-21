@@ -2,6 +2,9 @@
  * Inter-level Upgrade Screen formatted as a hardware Bill of Materials (BOM).
  */
 import { UPGRADE_DEFS } from '../game/upgrades.js';
+import { getBindings, keyLabel } from '../game/bindings.js';
+
+const restartCodes = () => getBindings().restart || ['KeyR'];
 import { formatTimeMs, formatDeltaMs } from './styles.js';
 
 const PART_NUMBERS = {
@@ -88,7 +91,7 @@ export function createUpgradeScreen(uiRoot) {
             </button>
             <button class="oc-menu-item" data-replay>
               <span>RETRY SECTOR</span>
-              <span class="oc-item-meta">[R]</span>
+              <span class="oc-item-meta">[${keyLabel(restartCodes()[0])}]</span>
             </button>
           </div>
         </div>
@@ -159,7 +162,7 @@ export function createUpgradeScreen(uiRoot) {
           hide();
           opts.onContinue();
         }
-      } else if (e.code === 'KeyR') {
+      } else if (restartCodes().includes(e.code)) {
         e.preventDefault();
         cleanupKeys();
         hide();

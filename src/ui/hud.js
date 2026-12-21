@@ -106,6 +106,18 @@ export function createHUD(uiRoot) {
   let transientTimer = 0;
   let tokenFlashTimer = 0;
   let dmgTimer = 0;
+  const domCache = new WeakMap();
+  function setText(el, v) {
+    const c = domCache.get(el) || {};
+    if (c.t !== v) { el.textContent = v; c.t = v; domCache.set(el, c); }
+  }
+  function setClass(el, v) {
+    const c = domCache.get(el) || {};
+    if (c.k !== v) { el.className = v; c.k = v; domCache.set(el, c); }
+  }
+  let lastTherm = null;
+  let lastAmber = null;
+  let lastGaugeWidth = '';
   let lastTokenCount = -1;
   let tempTextNode = elTempNum.firstChild;
   /** @type {ReturnType<typeof setTimeout> | null} */
@@ -323,16 +335,17 @@ export function createHUD(uiRoot) {
       if (dmgTimer <= 0) elDmg.classList.remove('show');
     }
 
-    elTimer.textContent = `T+ ${formatTimeMs(state.runTime)}`;
+    // Review D, 7: write to the DOM only when a value changes
+    setText(elTimer, `T+ ${formatTimeMs(state.runTime)}`);
     const segTime = Number.isFinite(state.levelTime) ? state.levelTime : state.runTime;
-    elSegTimer.textContent = `SEG ${formatTimeMs(segTime)}`;
+    setText(elSegTimer, `SEG ${formatTimeMs(segTime)}`);
     if (typeof state.bestTime === 'number' && Number.isFinite(state.bestTime)) {
       const delta = segTime - state.bestTime;
-      elSegDelta.textContent = formatDeltaMs(delta);
-      elSegDelta.className = delta <= 0 ? 'oc-delta-good' : 'oc-delta-bad';
+      setText(elSegDelta, formatDeltaMs(delta));
+      setClass(elSegDelta, delta <= 0 ? 'oc-delta-good' : 'oc-delta-bad');
     } else {
-      elSegDelta.textContent = '';
-      elSegDelta.className = '';
+      setText(elSegDelta, '');
+      setClass(elSegDelta, '');
     }
 
     if (state.tokensCollected !== lastTokenCount) {
@@ -341,22 +354,29 @@ export function createHUD(uiRoot) {
       }
       lastTokenCount = state.tokensCollected;
     }
-    const cStr = String(state.tokensCollected).padStart(2, '0');
-    const tStr = String(state.tokensTotal).padStart(2, '0');
-    elTokens.textContent = `${cStr}/${tStr}`;
+    setText(elTokens, `${String(state.tokensCollected).padStart(2, '0')}/${String(state.tokensTotal).padStart(2, '0')}`);
 
     // Temperature + color state
     const temp = state.tempC;
-    tempTextNode.nodeValue = temp.toFixed(1);
+    const tempStr = temp.toFixed(1);
+    if (tempTextNode.nodeValue !== tempStr) tempTextNode.nodeValue = tempStr;
     const isTherm = temp >= 90;
     const isAmber = !isTherm && temp >= 80;
-    elTempNum.classList.toggle('therm', isTherm);
-    elTempNum.classList.toggle('amber', isAmber);
-    elGaugeFill.classList.toggle('therm', isTherm);
-    elGaugeFill.classList.toggle('amber', isAmber);
+    if (isTherm !== lastTherm || isAmber !== lastAmber) {
+      lastTherm = isTherm;
+      lastAmber = isAmber;
+      elTempNum.classList.toggle('therm', isTherm);
+      elTempNum.classList.toggle('amber', isAmber);
+      elGaugeFill.classList.toggle('therm', isTherm);
+      elGaugeFill.classList.toggle('amber', isAmber);
+    }
 
     const pct = Math.max(0, Math.min(100, ((temp - 45) / 55) * 100));
-    elGaugeFill.style.width = `${pct.toFixed(1)}%`;
+    const widthStr = `${pct.toFixed(1)}%`;
+    if (widthStr !== lastGaugeWidth) {
+      lastGaugeWidth = widthStr;
+      elGaugeFill.style.width = widthStr;
+    }
 
     // 10s oscilloscope sampling at 10 Hz
     scopeTimer += state.dt;

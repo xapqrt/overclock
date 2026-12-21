@@ -25,7 +25,8 @@ const MAX_LINES = 3; // visible log entries
 const MAX_QUEUE = 12; // a scene is up to five lines, and one story scene can wait behind another (review C, 1)
 // Lines that must cut in at once. Every other critical line is a story beat: it waits for a story scene that is
 // already playing instead of cutting it off (review C, 1).
-const DANGER_EVENTS = new Set(['player:death', 'throttle:start', 'runaway:close', 'reveal:start', 'reveal:end', 'duck:found', 'event:start', 'runaway:pushed']);
+// interact:discharge and interact:launch are how-to lines for the thing the player is standing on (review D, 9)
+const DANGER_EVENTS = new Set(['interact:discharge', 'interact:launch', 'player:death', 'throttle:start', 'runaway:close', 'reveal:start', 'reveal:end', 'duck:found', 'event:start', 'runaway:pushed']);
 const IDLE_HIDE_S = 11;
 const VOICE_PITCH = 0.55; // low, dry
 const VOICE_RATE = 1.02;
@@ -264,6 +265,7 @@ export function startNarrator(ctx) {
       critical: true,
       speak: false,
       alert: false,
+      keepHeld: true, // review D, 3: V while paused must not start the kept scene under the menu
     });
   }
 
@@ -307,7 +309,7 @@ export function startNarrator(ctx) {
 
   function push(entry) {
     if (disposed) return;
-    held = false; // anything new (a death, a level start) means play is running again
+    if (!entry.keepHeld) held = false; // anything new (a death, a level start) means play is running again
     const wasIdle = root.classList.contains('idle');
     clearIdle();
     root.classList.add('on');
@@ -327,10 +329,17 @@ export function startNarrator(ctx) {
       if (wasIdle) clearLines();
       // A story scene cut off by an urgent line comes back afterwards: the interrupted line restarts and its
       // remaining follow-ups play after the urgent scene (review C, 1)
+      // Review D, 1 and 5: every queued story line (also ones already resumed once) comes back in order, ahead of
+      // the rest of the queue, and an interrupted memo line the player chose comes back too.
       const resume = [];
-      if (currentEntry?.story && (typing || voiceRemainingMs() > 0)) resume.push({ ...currentEntry, critical: false, fast: true, front: false, keep: true });
+      if ((currentEntry?.story || currentEntry?.keep) && (typing || voiceRemainingMs() > 0)) {
+        resume.push({ ...currentEntry, critical: false, fast: true, front: false, keep: true });
+      }
       for (let i = 0; i < queue.length; i++) {
-        if (queue[i].story && queue[i].front) resume.push({ ...queue[i], critical: false, fast: true, front: false, keep: true });
+        if (queue[i].story) {
+          resume.push({ ...queue[i], critical: false, fast: true, front: false, keep: true });
+          queue.splice(i--, 1);
+        }
       }
       if (typing) finishTyping();
       stopVoice();
@@ -340,7 +349,7 @@ export function startNarrator(ctx) {
       for (let i = queue.length - 1; i >= 0; i--) {
         if (!queue[i].critical && !queue[i].keep) queue.splice(i, 1);
       }
-      if (!full.story) queue.push(...resume);
+      if (!full.story) queue.unshift(...resume);
       if (full.alert) setAlertPulse(true);
       beginLine(full);
       ensureLoop();
@@ -458,6 +467,18 @@ export function startNarrator(ctx) {
   }
 
   let startLineTimer = 0;
+  let pendingOpeningZone = null; // a zone opening that a pause or photo mode held back (review D, 3)
+  function armOpening(zoneAtStart, ms) {
+    clearTimeout(startLineTimer);
+    pendingOpeningZone = zoneAtStart;
+    startLineTimer = setTimeout(() => {
+      startLineTimer = 0;
+      pendingOpeningZone = null;
+      if (disposed || currentZone !== zoneAtStart) return;
+      // First time on this device: the zone's opening conversation; later runs: one short line
+      emitLine(hasSeenBank('level:start', zoneAtStart) ? 'level:start:repeat' : 'level:start', { zone: zoneAtStart });
+    }, ms);
+  }
 
   function emitLine(event, scope, alert = false) {
     const mode = narratorMode();
@@ -469,7 +490,7 @@ export function startNarrator(ctx) {
 
   /** A story scene is on screen or still has follow-ups waiting. */
   function storyBusy() {
-    return (currentStory && (typing || voiceRemainingMs() > 0)) || queue.some((q) => q.front && q.story);
+    return (currentStory && (typing || voiceRemainingMs() > 0)) || queue.some((q) => q.story);
   }
 
   /** Queue a scene: the first line with the event's priority, the rest as fast follow-ups, each with its speaker. */
@@ -516,13 +537,7 @@ export function startNarrator(ctx) {
       setAlertPulse(false);
       // Let the 1.8 s zone intro card own the first moments; the opening line follows it instead of
       // stacking six UI elements in the first second (docs/audit/quality).
-      const zoneAtStart = currentZone;
-      clearTimeout(startLineTimer);
-      startLineTimer = setTimeout(() => {
-        if (disposed || currentZone !== zoneAtStart) return;
-        // First time on this device: the zone's opening conversation; later runs: one short line
-        emitLine(hasSeenBank('level:start', zoneAtStart) ? 'level:start:repeat' : 'level:start', { zone: zoneAtStart });
-      }, 1500);
+      armOpening(currentZone, 1500);
     }),
   );
 
@@ -660,21 +675,30 @@ export function startNarrator(ctx) {
       // Pause and photo mode hide softly (review C, 4): memo lines and story scenes survive and carry on at resume,
       // the interrupted line restarting. Level changes and the title still clear everything.
       let keep = [];
+      let heldOpening = false;
       if (d?.soft) {
+        if (startLineTimer && pendingOpeningZone) {
+          clearTimeout(startLineTimer);
+          startLineTimer = 0;
+          heldOpening = true;
+        }
         if (currentEntry && (currentEntry.keep || currentEntry.story) && (typing || voiceRemainingMs() > 0)) keep.push({ ...currentEntry, critical: false, fast: true, front: false });
         keep = keep.concat(queue.filter((q) => q.keep || q.story));
       } else {
         clearTimeout(startLineTimer);
+        startLineTimer = 0;
+        pendingOpeningZone = null;
       }
       stopVoice();
       if (!disposed) hideNow();
-      held = Boolean(d?.soft) && keep.length > 0;
+      held = Boolean(d?.soft) && (keep.length > 0 || heldOpening);
       queue.push(...keep);
     }),
   );
   unsubs.push(
     bus.on('narrator:resume', () => {
       held = false;
+      if (!disposed && pendingOpeningZone && !startLineTimer) armOpening(pendingOpeningZone, 700);
       if (disposed || queue.length === 0) return;
       root.classList.add('on');
       ensureLoop();

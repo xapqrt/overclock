@@ -13,6 +13,10 @@ import { formatTimeMs, formatDeltaMs } from './styles.js';
  * @param {HTMLElement} uiRoot
  */
 import { ACTIONS, getBindings, setBinding, resetBindings, keyLabel } from '../game/bindings.js';
+
+// Review D, 8: menus show and accept whatever key restart is bound to, not a hard-coded R
+const restartCodes = () => getBindings().restart || ['KeyR'];
+const restartLabel = () => `[${keyLabel(restartCodes()[0])}]`;
 import { loadDucks } from '../game/ducks.js';
 
 /** Title-screen control line, built from the live key bindings. */
@@ -117,12 +121,13 @@ export function createScreens(uiRoot) {
         // Review C, 6: a held Enter must not fire the row again and again (it downloaded the frame repeatedly)
         if (e.repeat) return;
         items[idx]?.click();
-      } else if (e.code === 'KeyR' && onRestartKey) {
+      } else if (restartCodes().includes(e.code) && onRestartKey) {
         e.preventDefault();
         if (e.repeat) return;
         onRestartKey();
       } else if (e.code === 'Escape' && onBack) {
         e.preventDefault();
+        if (e.repeat) return; // review D, 6
         onBack();
       }
     }
@@ -454,7 +459,7 @@ export function createScreens(uiRoot) {
           <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">PAUSED</h1>
           <div class="oc-menu-list">
             <button class="oc-menu-item"><span>RESUME</span><span class="oc-item-meta">[ESC]</span></button>
-            <button class="oc-menu-item"><span>RESTART SECTOR</span><span class="oc-item-meta">[R]</span></button>
+            <button class="oc-menu-item"><span>RESTART SECTOR</span><span class="oc-item-meta">${restartLabel()}</span></button>
             <button class="oc-menu-item"><span>SETTINGS</span><span class="oc-item-meta">CFG</span></button>
             <button class="oc-menu-item"><span>EXIT TO TITLE</span><span class="oc-item-meta">MENU</span></button>
           </div>
@@ -620,7 +625,7 @@ export function createScreens(uiRoot) {
           <button class="oc-menu-item"><span>SAVE RENDERED FRAME</span><span class="oc-item-meta">[JPG]</span></button>
           <button class="oc-menu-item"><span>COPY TEST REPORT</span><span class="oc-item-meta">[CLIP]</span></button>
           <button class="oc-menu-item"><span>NEW RUN</span><span class="oc-item-meta">FROM 01</span></button>
-          <button class="oc-menu-item"><span>REPLAY FINALE</span><span class="oc-item-meta">[R]</span></button>
+          <button class="oc-menu-item"><span>REPLAY FINALE</span><span class="oc-item-meta">${restartLabel()}</span></button>
           <button class="oc-menu-item"><span>TITLE MENU</span><span class="oc-item-meta">[ESC]</span></button>
         </div>
       </div>

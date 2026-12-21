@@ -84,3 +84,25 @@ small nits (both fixed below).
 
 Tests after round C: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless BOARD run with pause,
 resume, an anchor and a fall: no script errors.
+
+## Round D (2026-12-21)
+
+Review agent (fresh session): 10 findings (4 P1, 6 P2), no crash or softlock. It checked that all 288 script lines have a
+matching clip, that per-level listeners and GPU resources are freed, and that round C's pause, share card and parts
+screen changes behave.
+
+| # | Finding | Fix | Status |
+|---|---|---|---|
+| 1 | P1: a story scene cut off twice came back out of order, and a new scene could jump ahead of a half-finished one | every queued story line, resumed or not, comes back in order ahead of the queue; any queued story line makes new scenes wait | fixed, checked headless (two falls, then the opening resumes) |
+| 2 | P1: RESTART SECTOR (pause or restart key) replayed the abandoned attempt's lines after the new opening | a restart clears the narrator first (silent shutdown retries keep the death line) | fixed, checked headless |
+| 3 | P1: pausing in the first 1.5 s let the zone opening play under the pause menu; V while paused did the same | the pending opening is held and re-armed on resume; the voice toggle's status line doesn't release held lines | fixed, checked headless |
+| 4 | P1: the mouse-capture hint stayed on over pause, title and other menus | the hint updates every frame in every state | fixed, checked headless |
+| 5 | P2: a memo line the player chose was lost when a story scene cut in | the interrupted memo line comes back too | fixed |
+| 6 | P2: holding Esc a little long acted twice (pause then resume; plate then share card then title) | repeated Esc is ignored in menus | fixed |
+| 7 | P2: the HUD rewrote timers, token count, delta class and gauge width every frame | each is written only when its value changes | fixed |
+| 8 | P2: menus showed and listened for R even after restart was rebound | pause, share card and parts screen use the bound key | fixed |
+| 9 | P2: cap bank and launcher how-to lines waited behind long story scenes | they cut in like danger lines; the story scene resumes after | fixed |
+| 10 | P2: adaptive resolution ignored frames slower than 55 ms, so the slowest machines never got help | frames up to 120 ms count; lone spikes over 3x the average are ignored | fixed |
+
+Tests after round D: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless BOARD run with an early
+pause, two falls and a restart from pause: no script errors.
