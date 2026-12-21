@@ -106,3 +106,23 @@ screen changes behave.
 
 Tests after round D: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless BOARD run with an early
 pause, two falls and a restart from pause: no script errors.
+
+## Round E (2026-12-21): gameplay, levels, physics, rendering
+
+Review agent (fresh session): 8 findings (5 P1, 3 P2), no crash, softlock or impossible jump. It worked out jump reach
+against every gap and climb in all three zones (all reachable without precise input), checked heat budgets (no forced
+shutdown on a careful run), launch arcs, pickups, set-piece endings and level disposal.
+
+| # | Finding | Fix | Status |
+|---|---|---|---|
+| 1 | P1: checkpoints only fired within 2.1 m of their centre, so BOARD checkpoint 2 was easy to walk past; in INTAKE a respawn behind the FAN SURGE line kept the wind blowing | checkpoints are gates across the walkway (2.1 m deep, 5.2 m either side); a respawn behind the surge line calms it (tripped breakers stay), crossing again restarts it | fixed, checked headless (checkpoint at x 3.6 fires; surge goes idle on respawn and restarts) |
+| 2 | P1: chasing bugs walked off their platforms through the air and through walls, knocking the drone off small ledges | a chasing bug only steps where its floor ray finds ground within 0.35 m of its height | fixed |
+| 3 | P1: a jump pressed during a ground dash (or a coyote jump right after dashing off a ledge) was eaten | the ground jump ends the dash and keeps sprint-level speed | fixed, controller tests pass |
+| 4 | P1: checkpoint respawns put the drone 17 cm into the floor until its first jump (it could snag on small steps) | respawn point lifted to the capsule's standing height | fixed, checked headless (respawn y = deck + 0.64, same as normal standing) |
+| 5 | P1: coolant leaks never slowed the drone (the slow was reset every frame before physics read it) | slow carried from the last enemy update; set to 0.7x so a takeoff through a leak is a penalty, not a wall | fixed, needs a playtest |
+| 6 | P2: BROWNOUT started while riding ferry 1 | triggers at the court, and only when standing on solid, still ground | fixed |
+| 7 | P2: shader warm-up skipped hidden and off-screen objects (event walls, beams, VFX, the lit checkpoint LED) | warm-up shows everything and turns culling off, then restores; the lit LED material has a hidden warm-up mesh | fixed, BOARD and INTAKE load with no errors |
+| 8 | P2: new rays and result objects every physics step or frame | controller probe rays, heat presentation result and HUD cooler list reused | fixed (token and enemy result objects left; small) |
+
+Tests after round E: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless BOARD and INTAKE probes:
+no script errors.

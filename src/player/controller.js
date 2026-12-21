@@ -95,6 +95,15 @@ export function createPlayerController(ctx, input, sfx) {
   const AIR_CARRY_MAX = 2.2;
   const AIR_CARRY_PROBE = 9;
   const releaseVel = new THREE.Vector3();
+  // Review E, 8: reused probe rays (these ran several times per physics step)
+  const downRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  const wallRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+  function downRayAt() {
+    downRay.origin.x = pos.x;
+    downRay.origin.y = pos.y;
+    downRay.origin.z = pos.z;
+    return downRay;
+  }
   let lastDt = 1 / 60;
 
   // Camera FX state
@@ -287,7 +296,7 @@ export function createPlayerController(ctx, input, sfx) {
   }
 
   function airBodyBelow(body) {
-    const ray = new RAPIER.Ray({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: -1, z: 0 });
+    const ray = downRayAt(); // review E, 8: one reused ray, not a new one per probe
     const hit = world.castRay(ray, AIR_CARRY_PROBE, true, undefined, undefined, collider, rigidBody,
       (c) => c.parent?.()?.handle === body.handle);
     return Boolean(hit);
@@ -527,7 +536,9 @@ export function createPlayerController(ctx, input, sfx) {
     if (!grounded && wallContactTimer <= 0) {
       for (let i = 0; i < rayDirs.length; i++) {
         const rd = rayDirs[i];
-        const ray = new RAPIER.Ray({ x: pos.x, y: pos.y, z: pos.z }, rd);
+        const ray = wallRay;
+        ray.origin.x = pos.x; ray.origin.y = pos.y; ray.origin.z = pos.z;
+        ray.dir.x = rd.x; ray.dir.y = rd.y; ray.dir.z = rd.z;
         const hit = world.castRay(ray, CAPSULE_RADIUS + 0.24, true, undefined, undefined, collider);
         if (hit) {
           wallNormal.set(-rd.x, 0, -rd.z);
@@ -563,6 +574,17 @@ export function createPlayerController(ctx, input, sfx) {
           coyoteTimer = 0;
           jumpCutApplied = false;
           groundPounding = false;
+          if (dashTimer > 0) {
+            // Review E, 3: a jump during a ground dash (or a coyote jump just after dashing off a ledge) used to be
+            // eaten because the dash zeroed vel.y on the next step. End the dash and keep a sprint-level carry.
+            dashTimer = 0;
+            const cap = Math.max(T.move.sprintSpeed, T.dash.exitSpeed || 0) * slowFactor;
+            const h = Math.hypot(vel.x, vel.z);
+            if (h > cap) {
+              vel.x *= cap / h;
+              vel.z *= cap / h;
+            }
+          }
           sfx.playJump();
           bus.emit('player:jump');
         }
@@ -651,7 +673,7 @@ export function createPlayerController(ctx, input, sfx) {
     // Grounded hysteresis: the KCC occasionally pops the capsule a few cm off flat ground for one step. Without
     // this the player gets air deceleration for that step and slides ~0.3 m further after a dash.
     if (!grounded && wasGrounded && vel.y <= 0.05 && !groundPounding) {
-      const ray = new RAPIER.Ray({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: -1, z: 0 });
+      const ray = downRayAt(); // review E, 8: one reused ray, not a new one per probe
       const hit = world.castRay(ray, CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS + 0.12, true, undefined, undefined, collider, rigidBody);
       if (hit) grounded = true;
     }
@@ -678,7 +700,7 @@ export function createPlayerController(ctx, input, sfx) {
     if (grounded && !nextGroundBody) {
       // Snap-to-ground and resting contact can report grounded with no collision this step (often at a
       // platform's edge). Probe straight down so a moving platform keeps carrying the player there.
-      const ray = new RAPIER.Ray({ x: pos.x, y: pos.y, z: pos.z }, { x: 0, y: -1, z: 0 });
+      const ray = downRayAt(); // review E, 8: one reused ray, not a new one per probe
       const hit = world.castRay(ray, CAPSULE_HALF_HEIGHT + CAPSULE_RADIUS + 0.3, true, undefined, undefined, collider, rigidBody);
       nextGroundBody = hit ? hit.collider?.parent?.() || null : groundBody;
     }
@@ -927,6 +949,10 @@ export function createPlayerController(ctx, input, sfx) {
     },
     get grounded() {
       return grounded;
+    },
+    /** Standing on something that doesn't move (not a ferry or lift). */
+    get groundedStatic() {
+      return grounded && !(groundBody && groundBody.bodyType() === KIN_POS);
     },
     get airJumpsLeft() {
       return airJumpsLeft;

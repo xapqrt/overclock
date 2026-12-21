@@ -167,18 +167,33 @@ export function createBugEnemy(ctx, spawn, getSpatialBus) {
 
     dir.set(target.x - pos.x, 0, target.z - pos.z);
     const len = dir.length();
+    let hitFloor = null;
     if (len > 0.05) {
       dir.divideScalar(len);
-      pos.x += dir.x * speed * dt;
-      pos.z += dir.z * speed * dt;
+      const nx = pos.x + dir.x * speed * dt;
+      const nz = pos.z + dir.z * speed * dt;
       group.rotation.y = Math.atan2(dir.x, dir.z);
+      // one reused ray per bug instead of a new RAPIER.Ray every frame (review A, 14)
+      ray.origin.x = nx;
+      ray.origin.y = pos.y + 0.65;
+      ray.origin.z = nz;
+      hitFloor = world.castRay(ray, 1.8, true, undefined, undefined, playerCollider);
+      // Review E, 2: a chasing bug stays on its own surface: no stepping off an edge (no floor) or into a wall or
+      // a taller part (the floor jumps by more than 0.35 m, or the ray starts inside a collider)
+      const step = hitFloor ? Math.abs(pos.y + 0.65 - hitFloor.timeOfImpact - pos.y) : Infinity;
+      if (!chasing || step <= 0.35) {
+        pos.x = nx;
+        pos.z = nz;
+      } else {
+        hitFloor = null;
+      }
     }
-
-    // one reused ray per bug instead of a new RAPIER.Ray every frame (review A, 14)
-    ray.origin.x = pos.x;
-    ray.origin.y = pos.y + 0.65;
-    ray.origin.z = pos.z;
-    const hitFloor = world.castRay(ray, 1.8, true, undefined, undefined, playerCollider);
+    if (!hitFloor) {
+      ray.origin.x = pos.x;
+      ray.origin.y = pos.y + 0.65;
+      ray.origin.z = pos.z;
+      hitFloor = world.castRay(ray, 1.8, true, undefined, undefined, playerCollider);
+    }
     if (hitFloor) {
       const groundY = pos.y + 0.65 - hitFloor.timeOfImpact;
       pos.y += (groundY - pos.y) * Math.min(1, dt * 15);

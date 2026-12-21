@@ -188,6 +188,7 @@ export async function startGame(ctx) {
   let runTime = 0;
   let simTime = 0;
   let accumulator = 0;
+  let enemySlow = 1;
   let hitstopTimer = 0;
   let spendableTokens = 0;
   let ghostSampleTimer = 0;
@@ -529,7 +530,20 @@ export async function startGame(ctx) {
     screens.updateLoading(`COMPILING ${def.title} SHADERS`, 1);
     try {
       if (typeof ctx.renderer.compileAsync === 'function') {
-        await Promise.race([ctx.renderer.compileAsync(ctx.scene, ctx.camera), new Promise((r) => setTimeout(r, 4000))]);
+        // Review E, 7: compileAsync skips hidden and off-screen objects (event walls, beams, VFX, the active checkpoint
+        // LED, things behind the spawn view). Show everything and turn culling off just for the warm-up.
+        const shown = [];
+        const unculled = [];
+        ctx.scene.traverse((o) => {
+          if (o.visible === false) { o.visible = true; shown.push(o); }
+          if (o.frustumCulled) { o.frustumCulled = false; unculled.push(o); }
+        });
+        try {
+          await Promise.race([ctx.renderer.compileAsync(ctx.scene, ctx.camera), new Promise((r) => setTimeout(r, 4000))]);
+        } finally {
+          for (const o of shown) o.visible = false;
+          for (const o of unculled) o.frustumCulled = true;
+        }
       }
     } catch {
       /* compile on first draw instead */
@@ -1135,7 +1149,8 @@ export async function startGame(ctx) {
 
     // Fixed-timestep physics (1/60 with accumulator)
     accumulator = Math.min(accumulator + simDt, FIXED_DT * 6);
-    let enemySlow = 1;
+    // Review E, 5: the leak's slow is read from the previous frame's enemy update (it was reset to 1 every frame,
+    // so leaks never slowed the drone)
     const physT0 = performance.now();
     let physSteps = 0;
     while (accumulator >= FIXED_DT) {
@@ -1253,7 +1268,7 @@ export async function startGame(ctx) {
     let leakHeatRate = 0;
     if (enemies) {
       const eRes = enemies.update(simDt, simTime, player.position, player.velocity, player.collider);
-      enemySlow = eRes.slowFactor;
+      enemySlow = Number.isFinite(eRes.slowFactor) ? eRes.slowFactor : 1;
       leakHeatRate = eRes.leakHeatRate;
       if (eRes.stomped) {
         hitstopTimer = Math.max(hitstopTimer, 0.05);

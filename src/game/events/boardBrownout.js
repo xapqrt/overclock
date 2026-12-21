@@ -44,7 +44,8 @@ export function createBoardBrownout(ctx, { player, heat, level, getSettings }) {
   emergencyLight.visible = true; // always in the light list at intensity 0, so turning it up never recompiles materials (review A, 15)
   group.add(emergencyLight);
 
-  const triggerProgress = 0.25;
+  // Review E, 6: 0.25 landed mid-ferry; 0.35 is the court. The time fallback waits for solid, still ground.
+  const triggerProgress = 0.35;
   const triggerTimeS = 16.0;
 
   /** @type {'idle'|'warn'|'dark'|'recover'|'done'} */
@@ -84,7 +85,8 @@ export function createBoardBrownout(ctx, { player, heat, level, getSettings }) {
       const p = player.position;
       const proj = (p.x - route.spawn.x) * route.dir.x + (p.z - route.spawn.z) * route.dir.z;
       const prog = proj / route.length;
-      if (prog >= triggerProgress || elapsed >= triggerTimeS) {
+      const steady = player.groundedStatic ?? player.grounded;
+      if ((prog >= triggerProgress && steady !== false) || (elapsed >= triggerTimeS && steady)) {
         rig.capture();
         phase = 'warn';
         phaseTime = 0;

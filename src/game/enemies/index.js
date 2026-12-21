@@ -94,7 +94,7 @@ export function createEnemyManager(ctx, spawns = [], getSpatialBus) {
       bounceFromStomp,
       hit,
       knockback,
-      slowFactor: inLeak ? 0.5 : 1,
+      slowFactor: inLeak ? 0.7 : 1, // review E, 5: now live; 0.7 so a takeoff through a leak is a penalty, not a wall
       leakHeatRate: inLeak ? 7.5 : 0,
       bitflipped,
     };

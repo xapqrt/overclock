@@ -301,6 +301,12 @@ export function createPickups(ctx, level) {
     ledBar.position.set(0, 0.018, 0.67);
 
     holder.add(socket, enigPads, ledRing, ledBar);
+    // Review E, 7: a hidden mesh with the active LED material so the shader warm-up compiles it before a checkpoint lights
+    if (index === 0) {
+      const warm = new THREE.Mesh(cpLedRingGeo, cpLedActiveMat);
+      warm.visible = false;
+      holder.add(warm);
+    }
     group.add(holder);
     return { index, mesh: holder, ledRing, ledBar, pos: pos.clone(), active: false };
   });
@@ -419,10 +425,13 @@ export function createPickups(ctx, level) {
       const dx = playerPos.x - cp.pos.x;
       const dz = playerPos.z - cp.pos.z;
       const dy = Math.abs(playerPos.y - cp.pos.y);
-      if (dx * dx + dz * dz <= 2.1 * 2.1 && dy < 2.2) {
+      // Review E, 1: a gate across the walkway (courses run along z), not a 2.1 m circle players could walk round
+      if (Math.abs(dz) <= 2.1 && Math.abs(dx) <= 5.2 && dy < 2.2) {
         if (i !== activeCheckpointIndex) {
           activeCheckpointIndex = i;
           activeCheckpoint.copy(cp.pos);
+          // Review E, 4: levels give pad height topY + 0.45, but the capsule centre stands at topY + 0.62
+          activeCheckpoint.y += 0.2;
           if (!cp.active) {
             cp.active = true;
             cp.ledRing.material = cpLedActiveMat;
@@ -441,8 +450,10 @@ export function createPickups(ctx, level) {
     return { cooled, newCheckpoint, reachedExit };
   }
 
+  const activeCoolerScratch = []; // review E, 8: reused every frame for the HUD markers
   function getActiveCoolerPositions() {
-    const out = [];
+    const out = activeCoolerScratch;
+    out.length = 0;
     for (let i = 0; i < coolers.length; i++) {
       if (!coolers[i].collected) out.push(coolers[i].basePos);
     }

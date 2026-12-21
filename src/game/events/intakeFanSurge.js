@@ -188,6 +188,12 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     }
   }
   const offPound = bus.on('pound', onPound);
+  // Review E, 1: a respawn behind the trigger line calms the surge (tripped breakers stay tripped); crossing the
+  // line again starts it again. Checked on the next update, after the respawn teleport has landed.
+  let respawnCheck = false;
+  const offRespawn = bus.on('player:respawn', () => {
+    respawnCheck = true;
+  });
 
   function shouldTrigger() {
     if (cfg && Number.isFinite(cfg.triggerZ)) return player.position.z <= cfg.triggerZ;
@@ -206,6 +212,18 @@ export function createIntakeFanSurge(ctx, { player, level }) {
       if (ps.sink > 0) ps.sink = Math.max(0, ps.sink - dt * 3);
       ps.base.position.y = 0.06 - (ps.tripped ? 0.05 : 0) - ps.sink * 0.04;
       if (!ps.tripped) ps.ledMat.emissiveIntensity = phase === 'gust' || phase === 'warn' ? 1.4 + Math.sin(elapsed * 10) * 0.9 : 0.4;
+    }
+    if (respawnCheck) {
+      respawnCheck = false;
+      if ((phase === 'warn' || phase === 'gust' || phase === 'fade') && cfg && Number.isFinite(cfg.triggerZ) && player.position.z > cfg.triggerZ) {
+        rig.restore();
+        dustPoints.visible = false;
+        dustMat.opacity = 0;
+        emitEnd(true);
+        phase = 'idle';
+        phaseTime = 0;
+        levelSmooth = level01;
+      }
     }
     if (phase === 'done') return;
 
@@ -281,6 +299,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     dustMat.opacity = 0;
     if (eventOpen) emitEnd(true); // reset/dispose: the set piece was abandoned, not finished
     phase = 'idle';
+    respawnCheck = false;
     elapsed = 0;
     phaseTime = 0;
     buffetTimer = 0;
@@ -297,6 +316,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
   function dispose() {
     reset();
     offPound?.();
+    offRespawn?.();
     rig.clear();
     scene.remove(group);
     for (const d of disposables) d.dispose();

@@ -124,18 +124,24 @@ export function createHeatSystem(ctx) {
    * Returns simulation time scale and whether this frame should render (stutter joke + mechanic at >=90°C).
    * @returns {{ timeScale: number, shouldRender: boolean, throttled: boolean, shutdown: boolean }}
    */
+  // Review E, 8: one reused result object instead of a new one every frame
+  const presentation = { timeScale: 1, shouldRender: true, throttled: false, shutdown: false };
   function getPresentationState() {
     const throttled = temp >= THROTTLE_TEMP;
-    const shutdown = temp >= SHUTDOWN_TEMP;
+    presentation.shutdown = temp >= SHUTDOWN_TEMP;
+    presentation.throttled = throttled;
     if (!throttled) {
       throttleFrameCounter = 0;
-      return { timeScale: 1, shouldRender: true, throttled: false, shutdown };
+      presentation.timeScale = 1;
+      presentation.shouldRender = true;
+      return presentation;
     }
     throttleFrameCounter++;
     // At 90..94°C hold every 2nd frame; at >=95°C hold 2 of every 3 frames
     const period = temp >= 95 ? 3 : 2;
-    const shouldRender = throttleFrameCounter % period === 0;
-    return { timeScale: 0.6, shouldRender, throttled: true, shutdown };
+    presentation.timeScale = 0.6;
+    presentation.shouldRender = throttleFrameCounter % period === 0;
+    return presentation;
   }
 
   return {
