@@ -114,9 +114,12 @@ export function createScreens(uiRoot) {
         }
       } else if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
+        // Review C, 6: a held Enter must not fire the row again and again (it downloaded the frame repeatedly)
+        if (e.repeat) return;
         items[idx]?.click();
       } else if (e.code === 'KeyR' && onRestartKey) {
         e.preventDefault();
+        if (e.repeat) return;
         onRestartKey();
       } else if (e.code === 'Escape' && onBack) {
         e.preventDefault();
@@ -397,6 +400,8 @@ export function createScreens(uiRoot) {
           r.step(1, 'press');
           onUpdateSettings(settings);
           refreshMeta(i);
+          // Review C, 12: the PRESS AGAIN label runs out after 3 s, so redraw it then
+          if (r.key === 'reset') setTimeout(() => items[i].isConnected && refreshMeta(i), 3100);
         });
       });
       items[items.length - 1].addEventListener('click', backFn);
@@ -448,10 +453,10 @@ export function createScreens(uiRoot) {
           <div class="oc-label oc-spec-kicker">EXECUTION HALTED // ${levelTitle}</div>
           <h1 class="oc-menu-title" style="font-size:32px;margin-bottom:18px">PAUSED</h1>
           <div class="oc-menu-list">
-            <button class="oc-menu-item"><span>RESUME</span><span class="oc-item-meta">[CLICK]</span></button>
+            <button class="oc-menu-item"><span>RESUME</span><span class="oc-item-meta">[ESC]</span></button>
             <button class="oc-menu-item"><span>RESTART SECTOR</span><span class="oc-item-meta">[R]</span></button>
             <button class="oc-menu-item"><span>SETTINGS</span><span class="oc-item-meta">CFG</span></button>
-            <button class="oc-menu-item"><span>EXIT TO TITLE</span><span class="oc-item-meta">ESC</span></button>
+            <button class="oc-menu-item"><span>EXIT TO TITLE</span><span class="oc-item-meta">MENU</span></button>
           </div>
         </div>
       `;
@@ -614,7 +619,7 @@ export function createScreens(uiRoot) {
         <div class="oc-menu-list">
           <button class="oc-menu-item"><span>SAVE RENDERED FRAME</span><span class="oc-item-meta">[JPG]</span></button>
           <button class="oc-menu-item"><span>COPY TEST REPORT</span><span class="oc-item-meta">[CLIP]</span></button>
-          <button class="oc-menu-item"><span>NEW RUN</span><span class="oc-item-meta">[ENTER]</span></button>
+          <button class="oc-menu-item"><span>NEW RUN</span><span class="oc-item-meta">FROM 01</span></button>
           <button class="oc-menu-item"><span>REPLAY FINALE</span><span class="oc-item-meta">[R]</span></button>
           <button class="oc-menu-item"><span>TITLE MENU</span><span class="oc-item-meta">[ESC]</span></button>
         </div>
@@ -654,7 +659,10 @@ export function createScreens(uiRoot) {
       hide();
       onTitle();
     });
-    bindListNavigation(items, { onBack: () => { hide(); onTitle(); } });
+    bindListNavigation(items, {
+      onBack: () => { hide(); onTitle(); },
+      onRestartKey: () => { hide(); onRetryLevel(); },
+    });
     overlay.classList.add('open');
   }
 
@@ -678,18 +686,31 @@ export function createScreens(uiRoot) {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
+      cancelAnimationFrame(padRaf);
       window.removeEventListener('keydown', onKey);
       overlay.removeEventListener('click', finish);
       onDone();
     };
     const onKey = (e) => {
-      if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') {
+      if (!e.repeat && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) {
         e.preventDefault();
         finish();
       }
     };
     // Long enough for the closing conversation (Watchdog, AGENT/7B, Holt's memo) over the photograph; click skips.
     const timer = setTimeout(finish, 22000);
+    // Review C, 6: a gamepad player can skip the plate too (A, B or START, on a fresh press)
+    let padRaf = 0;
+    let padPrev = null;
+    const padTick = () => {
+      padRaf = requestAnimationFrame(padTick);
+      const gp = [...(navigator.getGamepads?.() || [])].find((p) => p && p.connected);
+      if (!gp) { padPrev = null; return; }
+      const now = [0, 1, 9].map((i) => !!gp.buttons[i]?.pressed);
+      if (padPrev && now.some((v, i) => v && !padPrev[i])) finish();
+      padPrev = now;
+    };
+    padRaf = requestAnimationFrame(padTick);
     window.addEventListener('keydown', onKey);
     overlay.addEventListener('click', finish);
   }

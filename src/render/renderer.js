@@ -568,6 +568,12 @@ export async function createRenderer(canvas) {
   let steadyFrames = 0;
   let lastDropAt = -1e9;
   let lastDropFrom = 0;
+  // Review C, 5: a level that keeps proving slow stays blocked longer each time (30 s, 60 s, 120 s) so the
+  // resolution doesn't swing up and down every half minute. Both raise paths respect it.
+  let blockMs = 30000;
+  function raiseAllowed(next) {
+    return !(next >= lastDropFrom - 0.001 && performance.now() - lastDropAt < blockMs);
+  }
   function adjustDynamicResolution(dtMs) {
     if (dtMs <= 0 || dtMs > 55) return;
     const cap = qualityMode === 'high' ? maxDprCap : Math.min(maxDprCap, 1.0);
@@ -576,8 +582,10 @@ export async function createRenderer(canvas) {
       fastFrames = 0;
       steadyFrames = 0;
       if (slowFrames >= 36 && currentDpr > 0.85) {
+        const now = performance.now();
+        blockMs = Math.abs(currentDpr - lastDropFrom) < 0.001 && now - lastDropAt < blockMs * 3 ? Math.min(120000, blockMs * 2) : 30000;
         lastDropFrom = currentDpr;
-        lastDropAt = performance.now();
+        lastDropAt = now;
         currentDpr = Math.max(0.85, Math.round((currentDpr - 0.05) * 20) / 20);
         applySize();
         slowFrames = 0;
@@ -585,7 +593,7 @@ export async function createRenderer(canvas) {
     } else if (emaFrameMs < 17.4 && currentDpr < cap - 0.04 && ++steadyFrames >= 600) {
       steadyFrames = 0;
       const next = Math.min(cap, Math.round((currentDpr + 0.05) * 20) / 20);
-      if (!(next >= lastDropFrom - 0.001 && performance.now() - lastDropAt < 30000)) {
+      if (raiseAllowed(next)) {
         currentDpr = next;
         applySize();
       }
@@ -593,8 +601,11 @@ export async function createRenderer(canvas) {
       fastFrames++;
       slowFrames = 0;
       if (fastFrames >= 75 && currentDpr < cap - 0.04) {
-        currentDpr = Math.min(cap, Math.round((currentDpr + 0.05) * 20) / 20);
-        applySize();
+        const next = Math.min(cap, Math.round((currentDpr + 0.05) * 20) / 20);
+        if (raiseAllowed(next)) {
+          currentDpr = next;
+          applySize();
+        }
         fastFrames = 0;
       }
     } else {

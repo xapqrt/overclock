@@ -60,3 +60,27 @@ correct, and that settings, ducking and storage loaders are sound.
 
 Tests after round B: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless smoke run through INTAKE pause
 and BOARD with a pound and a shutdown: no script errors.
+
+## Round C (2026-12-21)
+
+Review agent (fresh session): 12 findings (3 P1, 9 P2), no crash or softlock. It checked round B's fixes as sound, with two
+small nits (both fixed below).
+
+| # | Finding | Fix | Status |
+|---|---|---|---|
+| 1 | P1: important story lines cut each other off (BOARD and finale openings, anchors, FAN SURGE hint) | story scenes queue behind a story scene that is still speaking; danger lines (death, throttle, runaway, events) still cut in, and the story line they interrupted resumes after them | fixed, checked headless (anchor waits for the opening; a fall line cuts in, then the opening resumes) |
+| 2 | P1: the BROWNOUT "ground pound for light" hint came after the dark had already started | the hint is now the second line of the BROWNOUT scene itself | fixed |
+| 3 | P1: after resuming with Esc or START the mouse wasn't captured and nothing said so; heat kept rising with the window in the background | "CLICK TO CAPTURE THE MOUSE" shows while playing without capture (not on gamepad); losing window focus pauses | fixed, hint checked headless |
+| 4 | P2: pause and photo mode wiped every queued story line | soft hide: the current story line and queued story lines wait and restart on resume | fixed, checked headless |
+| 5 | P2: adaptive resolution still swung up and down | a level that keeps proving slow is blocked for 30, then 60, then 120 s; both raise paths obey it | fixed |
+| 6 | P2: share card: NEW RUN said [ENTER], R did nothing, held Enter re-downloaded the frame, no gamepad on the photo plate | labels fixed, R replays the finale, held keys don't repeat a row, A/B/START skip the plate | fixed |
+| 7 | P2: pause menu showed ESC on EXIT TO TITLE, but Esc resumes | RESUME shows [ESC]; EXIT TO TITLE shows MENU | fixed |
+| 8 | P2: enemy and hazard death lines can't happen (only falls and shutdowns kill) but were decoded on every level start | only fall and shutdown lines are preloaded | fixed |
+| 9 | P2: lines that contradict the game (canyon outside INTAKE, ghost "back at the fan" on BOARD, D-04 named early, "eighty degrees", "a third" of 12 tokens) | lines rewritten, refusal lines keyed by zone, 6 new clips voiced (288 total) | fixed |
+| 10 | P2: RETRY SECTOR from the parts screen left the replayed clear in the run's splits | that split is dropped before the retry | fixed |
+| 11 | P2: buying a part moved the selection to CONTINUE | focus stays on the parts list | fixed |
+| 12 | P2: RESET SAVE DATA kept saying PRESS AGAIN after the 3 s window | label redraws when the window ends | fixed |
+| nit | bug respawn grace survived a level reset; a huge yaw in a saved ghost could stall the angle loop | grace cleared on reset; ghost rows with absurd yaw are dropped | fixed |
+
+Tests after round C: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless BOARD run with pause,
+resume, an anchor and a fall: no script errors.

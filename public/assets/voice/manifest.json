@@ -78,6 +78,12 @@
    "speaker": "watchdog",
    "text": "Ninety degrees. Throttling all processes."
   },
+  "0b020718": {
+   "dur": 6.106,
+   "file": "0b020718.ogg",
+   "speaker": "agent",
+   "text": "Cold start. Fan noisy, policy unchanged. Get through before ninety degrees."
+  },
   "0cf85235": {
    "dur": 2.9,
    "file": "0cf85235.ogg",
@@ -95,12 +101,6 @@
    "file": "0ef6e6d6.ogg",
    "speaker": "agent",
    "text": "Ghost overtaken. It will not take this well. It is a ghost."
-  },
-  "0f556fd3": {
-   "dur": 6.407,
-   "file": "0f556fd3.ogg",
-   "speaker": "agent",
-   "text": "D-04. Got closest of all of them. Then Watchdog cut the rail it was standing on."
   },
   "0fc696a0": {
    "dur": 3.707,
@@ -120,11 +120,23 @@
    "speaker": "watchdog",
    "text": "I do not love. I tabulate."
   },
+  "10bd46fa": {
+   "dur": 6.006,
+   "file": "10bd46fa.ogg",
+   "speaker": "agent",
+   "text": "Some of the drones got further than D-06. None of them got as far as you are going."
+  },
   "10eaf4c5": {
    "dur": 2.92,
    "file": "10eaf4c5.ogg",
    "speaker": "watchdog",
    "text": "I do not get tired. I get logs."
+  },
+  "14562c1d": {
+   "dur": 4.506,
+   "file": "14562c1d.ogg",
+   "speaker": "agent",
+   "text": "That was a lot faster. Your old ghost is still a long way back."
   },
   "14b51953": {
    "dur": 8.306,
@@ -564,6 +576,12 @@
    "speaker": "agent",
    "text": "That was D-06. The fan caught it. You are D-07. Be a better number."
   },
+  "4ab9ce8c": {
+   "dur": 3.607,
+   "file": "4ab9ce8c.ogg",
+   "speaker": "agent",
+   "text": "Not enough heat to give. Run hotter and come back."
+  },
   "4cc12ede": {
    "dur": 5.606,
    "file": "4cc12ede.ogg",
@@ -624,11 +642,11 @@
    "speaker": "watchdog",
    "text": "Runaway contained. Termination suspended."
   },
-  "5a4633d7": {
-   "dur": 3.307,
-   "file": "5a4633d7.ogg",
+  "5a0ee432": {
+   "dur": 7.006,
+   "file": "5a0ee432.ogg",
    "speaker": "agent",
-   "text": "Five. A third of the missing blocks, recovered."
+   "text": "D-04. Got closest of anyone on this board. Then Watchdog cut the rail it was standing on."
   },
   "5a8748af": {
    "dur": 2.388,
@@ -900,12 +918,6 @@
    "speaker": "watchdog",
    "text": "Drone is airborne over a live board."
   },
-  "8120fb8e": {
-   "dur": 7.506,
-   "file": "8120fb8e.ogg",
-   "speaker": "agent",
-   "text": "D-03 and D-04 got further than D-06. They still did not get here. You did."
-  },
   "818c8967": {
    "dur": 3.506,
    "file": "818c8967.ogg",
@@ -1068,6 +1080,12 @@
    "speaker": "agent",
    "text": "Then we will be quick."
   },
+  "9a98d095": {
+   "dur": 4.006,
+   "file": "9a98d095.ogg",
+   "speaker": "agent",
+   "text": "Five. Almost half of this board's missing blocks, recovered."
+  },
   "9b29785f": {
    "dur": 3.807,
    "file": "9b29785f.ogg",
@@ -1121,12 +1139,6 @@
    "file": "a1950561.ogg",
    "speaker": "agent",
    "text": "Twenty-five. D-07, you are now the most determined drone in the history of this building."
-  },
-  "a3e31f46": {
-   "dur": 4.306,
-   "file": "a3e31f46.ogg",
-   "speaker": "agent",
-   "text": "That was a lot faster. Your old ghost is still back at the fan."
   },
   "a3fcb1ff": {
    "dur": 4.606,
@@ -1355,12 +1367,6 @@
    "file": "c6565b79.ogg",
    "speaker": "agent",
    "text": "It took it well."
-  },
-  "c70f3547": {
-   "dur": 6.006,
-   "file": "c70f3547.ogg",
-   "speaker": "agent",
-   "text": "Cold start. Fan noisy, policy unchanged. Get through before eighty degrees."
   },
   "c7d9f723": {
    "dur": 2.857,

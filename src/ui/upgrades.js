@@ -101,6 +101,7 @@ export function createUpgradeScreen(uiRoot) {
           if (!def) return;
           if (opts.onBuy(def.id, def.cost)) {
             tokens -= def.cost;
+            selKey = 'afterbuy'; // review C, 11: keep the focus on the parts list, not CONTINUE
             render();
           }
         });
@@ -124,7 +125,10 @@ export function createUpgradeScreen(uiRoot) {
 
     const keyOf = (el) => (el?.hasAttribute('data-buy') ? `buy:${el.getAttribute('data-buy')}` : el?.hasAttribute('data-replay') ? 'replay' : 'continue');
     function applySel() {
-      if (!navItems.some((el) => keyOf(el) === selKey)) selKey = 'continue';
+      if (!navItems.some((el) => keyOf(el) === selKey)) {
+        const nextBuy = selKey === 'afterbuy' && navItems.find((el) => el.hasAttribute('data-buy'));
+        selKey = nextBuy ? keyOf(nextBuy) : 'continue';
+      }
       for (const el of navItems) {
         const on = keyOf(el) === selKey;
         el.classList.toggle('selected', on);

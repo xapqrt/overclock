@@ -22,7 +22,10 @@ const VOICE_KEY = 'overclock_voice_v2'; // v2: recorded voice files (v1 was the 
 const SCENE_GAP_MS = 260; // pause between two spoken lines of a scene
 const TYPE_CPS = 48; // characters per second
 const MAX_LINES = 3; // visible log entries
-const MAX_QUEUE = 6; // a scene is up to four lines
+const MAX_QUEUE = 12; // a scene is up to five lines, and one story scene can wait behind another (review C, 1)
+// Lines that must cut in at once. Every other critical line is a story beat: it waits for a story scene that is
+// already playing instead of cutting it off (review C, 1).
+const DANGER_EVENTS = new Set(['player:death', 'throttle:start', 'runaway:close', 'reveal:start', 'reveal:end', 'duck:found', 'event:start', 'runaway:pushed']);
 const IDLE_HIDE_S = 11;
 const VOICE_PITCH = 0.55; // low, dry
 const VOICE_RATE = 1.02;
@@ -154,6 +157,9 @@ export function startNarrator(ctx) {
   const queue = [];
   /** @type {{textEl:HTMLElement, caret:HTMLElement, text:string, chars:number, acc:number} | null} */
   let typing = null;
+  let currentStory = false; // the line on screen belongs to a story scene (review C, 1)
+  let currentEntry = null;
+  let held = false; // paused / photo mode: queued lines wait for narrator:resume
 
   let disposed = false;
   let rafId = 0;
@@ -301,6 +307,7 @@ export function startNarrator(ctx) {
 
   function push(entry) {
     if (disposed) return;
+    held = false; // anything new (a death, a level start) means play is running again
     const wasIdle = root.classList.contains('idle');
     clearIdle();
     root.classList.add('on');
@@ -313,10 +320,18 @@ export function startNarrator(ctx) {
       speak: entry.speak !== false,
       alert: entry.alert === true,
       keep: entry.keep === true, // memo lines the player chose to hear survive interruptions (round 16)
+      story: entry.story === true,
     };
 
     if (full.critical) {
       if (wasIdle) clearLines();
+      // A story scene cut off by an urgent line comes back afterwards: the interrupted line restarts and its
+      // remaining follow-ups play after the urgent scene (review C, 1)
+      const resume = [];
+      if (currentEntry?.story && (typing || voiceRemainingMs() > 0)) resume.push({ ...currentEntry, critical: false, fast: true, front: false, keep: true });
+      for (let i = 0; i < queue.length; i++) {
+        if (queue[i].story && queue[i].front) resume.push({ ...queue[i], critical: false, fast: true, front: false, keep: true });
+      }
       if (typing) finishTyping();
       stopVoice();
       // A critical line interrupts the current conversation: drop queued chatter and the rest of the
@@ -325,6 +340,7 @@ export function startNarrator(ctx) {
       for (let i = queue.length - 1; i >= 0; i--) {
         if (!queue[i].critical && !queue[i].keep) queue.splice(i, 1);
       }
+      if (!full.story) queue.push(...resume);
       if (full.alert) setAlertPulse(true);
       beginLine(full);
       ensureLoop();
@@ -350,6 +366,8 @@ export function startNarrator(ctx) {
   }
 
   function beginLine(entry) {
+    currentStory = entry.story === true;
+    currentEntry = entry;
     const line = addLine(entry.prefix, entry.alert, entry.speaker);
     const caret = document.createElement('span');
     caret.className = 'oc-narrator-caret';
@@ -402,7 +420,7 @@ export function startNarrator(ctx) {
       if (n >= typing.text.length) finishTyping();
     }
 
-    if (!typing && queue.length > 0) {
+    if (!typing && queue.length > 0 && !held) {
       const next = queue[0];
       // A spoken line always finishes (or is skipped) before the next one starts; scene lines then follow quickly
       const voiceFree = voiceRemainingMs() <= 0 && (skipGate || now - voiceEndedAt >= SCENE_GAP_MS);
@@ -446,11 +464,24 @@ export function startNarrator(ctx) {
     if (mode === 'off') return;
     if (mode === 'story' && CHATTER_EVENTS.has(event)) return;
     const line = pickLine(event, scope);
-    if (line) pushScene(line.lines, line.critical, alert);
+    if (line) pushScene(line.lines, line.critical, alert, event);
+  }
+
+  /** A story scene is on screen or still has follow-ups waiting. */
+  function storyBusy() {
+    return (currentStory && (typing || voiceRemainingMs() > 0)) || queue.some((q) => q.front && q.story);
   }
 
   /** Queue a scene: the first line with the event's priority, the rest as fast follow-ups, each with its speaker. */
-  function pushScene(lines, critical, alert = false) {
+  function pushScene(lines, critical, alert = false, event = '') {
+    const story = critical && !DANGER_EVENTS.has(event);
+    if (story && storyBusy()) {
+      // wait behind the scene that is playing, as one block, instead of cutting it off
+      lines.forEach((l, i) => {
+        push({ text: l.text, speaker: l.speaker, prefix: SPEAKERS[l.speaker]?.prefix ?? AGENT_PREFIX, fast: true, speak: true, alert: alert && i === 0, front: true, story: true });
+      });
+      return;
+    }
     lines.forEach((l, i) => {
       push({
         text: l.text,
@@ -461,6 +492,7 @@ export function startNarrator(ctx) {
         speak: true,
         alert: alert && i === 0,
         front: critical && i > 0,
+        story,
       });
     });
   }
@@ -554,7 +586,7 @@ export function startNarrator(ctx) {
   listen('story:anchor', (d) => ({ name: typeof d?.id === 'string' ? d.id : '' }));
   listen('interact:discharge', () => ({ zone: currentZone }));
   listen('interact:launch', () => ({ zone: currentZone }));
-  listen('interact:refused');
+  listen('interact:refused', () => ({ zone: currentZone }));
   listen('reveal:end');
   listen('upgrade:open', (d) => ({ zone: typeof d?.next === 'string' ? d.next : '' }));
   // Records: the player chose to read one, so it shows even with NARRATOR: OFF, line by line without the cooldown.
@@ -615,7 +647,7 @@ export function startNarrator(ctx) {
   listen('fun:deaths', (d) => ({ id: d?.id }));
   listen('duck:found', (d) => ({ id: d?.id }));
   listen('duck:again');
-  listen('brownout:dark');
+  // 'brownout:dark' no longer speaks: its hint is part of the BROWNOUT scene, which arrives while it's still dark
   listen('ghost:passed');
   listen('runaway:close', undefined, true);
   listen('runaway:pushed');
@@ -624,10 +656,28 @@ export function startNarrator(ctx) {
 
   // Hide narrator cleanly when returning to title screen or pause menus request it
   unsubs.push(
-    bus.on('narrator:hide', () => {
-      clearTimeout(startLineTimer);
+    bus.on('narrator:hide', (d) => {
+      // Pause and photo mode hide softly (review C, 4): memo lines and story scenes survive and carry on at resume,
+      // the interrupted line restarting. Level changes and the title still clear everything.
+      let keep = [];
+      if (d?.soft) {
+        if (currentEntry && (currentEntry.keep || currentEntry.story) && (typing || voiceRemainingMs() > 0)) keep.push({ ...currentEntry, critical: false, fast: true, front: false });
+        keep = keep.concat(queue.filter((q) => q.keep || q.story));
+      } else {
+        clearTimeout(startLineTimer);
+      }
       stopVoice();
       if (!disposed) hideNow();
+      held = Boolean(d?.soft) && keep.length > 0;
+      queue.push(...keep);
+    }),
+  );
+  unsubs.push(
+    bus.on('narrator:resume', () => {
+      held = false;
+      if (disposed || queue.length === 0) return;
+      root.classList.add('on');
+      ensureLoop();
     }),
   );
 

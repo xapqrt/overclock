@@ -344,6 +344,20 @@ export function injectUIStyles() {
       border-color: var(--ink-dim);
     }
     .oc-marker.under-sub { opacity: 0.12; }
+    .oc-lock-hint {
+      position: absolute;
+      left: 50%;
+      top: 58%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--ink);
+      text-shadow: 0 1px 3px #000c;
+      opacity: 0;
+      transition: opacity 200ms ease-out;
+      pointer-events: none;
+    }
+    .oc-lock-hint.on { opacity: 0.8; }
 
     /* Level intro card: Barlow Condensed 64px + datasheet line */
     .oc-intro {

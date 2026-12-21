@@ -102,6 +102,7 @@ export function createEnemyManager(ctx, spawns = [], getSpatialBus) {
 
   function reset() {
     hurtCooldown = 0;
+    respawnGrace = 0;
     bitflipCooldown = 0;
     pendingPoundKillCount = 0;
     for (let i = 0; i < bugs.length; i++) bugs[i].reset();

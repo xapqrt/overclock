@@ -116,6 +116,8 @@ export function loadGhost(levelId) {
     let lastT = -Infinity;
     for (const r of parsed) {
       if (!Array.isArray(r) || r.length < 5 || !r.slice(0, 5).every(Number.isFinite) || r[0] < lastT) continue;
+      // Review C nit: a huge yaw would spin the ghost's angle-unwrap loop for a very long time
+      if (Math.abs(r[4]) > 1000) continue;
       rows.push(r);
       lastT = r[0];
     }

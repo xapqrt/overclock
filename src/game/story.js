@@ -120,7 +120,7 @@ export const STORY = {
     intake: [
       [W('Job eleven forty-two resumed. Again.'), A('You sound tired, Watchdog.'), W('I do not get tired. I get logs.')],
       'Job eleven forty-two, again. Watchdog is watching, again. Move.',
-      'Cold start. Fan noisy, policy unchanged. Get through before eighty degrees.',
+      'Cold start. Fan noisy, policy unchanged. Get through before ninety degrees.',
       'Host four. Same fan, same dust, better drone. Go.',
     ],
     board: [
@@ -150,7 +150,7 @@ export const STORY = {
         A('Do not answer. Keep running. I am only asking because I know my answer.'),
       ],
       'This job was queued before this board was manufactured. I have moved house four times.',
-      'D-03 and D-04 got further than D-06. They still did not get here. You did.',
+      'Some of the drones got further than D-06. None of them got as far as you are going.',
     ],
     finale: [
       'That shape on the die is the planet. Most of it. I have never seen the rest.',
@@ -197,7 +197,7 @@ export const STORY = {
     ],
     'board.drone04': [
       'D-04 tried the express route over the inductors. Do not try the express route over the inductors.',
-      'D-04. Got closest of all of them. Then Watchdog cut the rail it was standing on.',
+      'D-04. Got closest of anyone on this board. Then Watchdog cut the rail it was standing on.',
     ],
     'board.note': [
       'Maren wrote on that capacitor. A human writing on hardware. Read it on the way past.',
@@ -276,10 +276,21 @@ export const STORY = {
       [W('Trajectory: the high ledge. Clearance: unpleasant.'), A('Hold on.')],
     ],
   },
-  'interact:refused': [
-    'Not enough heat to give. Run hotter, or take the canyon.',
-    'The bank needs more than you have. Sprint, dash, come back.',
-  ],
+  // Review C, 9: keyed by zone, so only the intake (which has the fin canyon) mentions it
+  'interact:refused': {
+    intake: [
+      'Not enough heat to give. Run hotter, or take the canyon.',
+      'The bank needs more than you have. Sprint, dash, come back.',
+    ],
+    board: [
+      'Not enough heat to give. Run hotter and come back.',
+      'The bank needs more than you have. Sprint, dash, come back.',
+    ],
+    finale: [
+      'Not enough heat to give. Run hotter and come back.',
+      'The bank needs more than you have. Sprint, dash, come back.',
+    ],
+  },
   // ------------------------------------------------------------- upgrade screen (between zones)
   'upgrade:open': {
     board: [
@@ -318,7 +329,7 @@ export const STORY = {
     ],
     board: [
       'Five tokens. The image is getting cleaner. So is my disposition.',
-      'Five. A third of the missing blocks, recovered.',
+      'Five. Almost half of this board\'s missing blocks, recovered.',
       'Five collected. Keep going.',
     ],
     finale: [
@@ -490,6 +501,8 @@ export const STORY = {
     BROWNOUT: [
       [
         W('Load shedding. Suspending non-essential processes.'),
+        // the pound-flare hint comes second so it plays while it is still dark (review C, 2)
+        A('Cannot see? Ground pound. The impact flashes your lamp. It costs a little heat.'),
         A('I am the non-essential process. It is cutting my power. Keep moving, I am running on what you charged.'),
       ],
     ],
@@ -558,7 +571,7 @@ export const STORY = {
   // restarts adds a follow-up. First clears keep their story lines.
   'fun:bigbest': [
     [
-      A('That was a lot faster. Your old ghost is still back at the fan.'),
+      A('That was a lot faster. Your old ghost is still a long way back.'),
       W('Updating thermal model. The drone is now classified as a problem.'),
     ],
     [A('New record, and not by a little.'), W('Recalculating. Recalculating.'), A('Take your time, Watchdog.')],
@@ -776,7 +789,9 @@ export function zoneVoiceLines(zone) {
   if (piece) add(STORY['event:start']?.[piece]);
   add(STORY['interact:discharge']?.[zone]);
   add(STORY['interact:launch']?.[zone]);
-  add(STORY['player:death']);
+  // Review C, 8: only falls and shutdowns are ever emitted; the enemy and hazard banks would be decoded for nothing
+  add(STORY['player:death']?.fall);
+  add(STORY['player:death']?.shutdown);
   add(STORY['throttle:start']);
   return out;
 }

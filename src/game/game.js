@@ -116,6 +116,7 @@ export async function startGame(ctx) {
       if (state === 'photo') {
         input.clearQueues(); // the Esc that closed photo mode must not also open the pause menu (review A, 11)
         sfx.setWorldAudible?.(true);
+        ctx.bus.emit('narrator:resume');
         state = stateBeforePhoto;
         if (state === 'playing') {
           hud.setVisible(true);
@@ -138,7 +139,7 @@ export async function startGame(ctx) {
         input.exitLock();
         hud.setVisible(false);
         viewmodel?.setVisible(false);
-        ctx.bus.emit('narrator:hide');
+        ctx.bus.emit('narrator:hide', { soft: true });
         photoMode.show();
       }
     }
@@ -364,6 +365,24 @@ export async function startGame(ctx) {
     if (state === 'playing' && !input.isLocked) {
       input.requestLock();
     }
+  });
+
+  // Review C, 3: resuming with Esc or a gamepad can't re-capture the mouse (browsers need a click), so say so,
+  // and pause if the window loses focus while the mouse isn't captured (heat would keep climbing).
+  const lockHint = document.createElement('div');
+  lockHint.className = 'oc-lock-hint';
+  lockHint.textContent = 'CLICK TO CAPTURE THE MOUSE';
+  ctx.ui.appendChild(lockHint);
+  let lockHintOn = false;
+  function updateLockHint() {
+    const on = state === 'playing' && !input.isLocked && !input.gamepadActive;
+    if (on !== lockHintOn) {
+      lockHintOn = on;
+      lockHint.classList.toggle('on', on);
+    }
+  }
+  window.addEventListener('blur', () => {
+    if (state === 'playing' && !input.isLocked) enterPause();
   });
 
   input.onLockChange = (locked) => {
@@ -609,7 +628,7 @@ export async function startGame(ctx) {
     if (state !== 'playing') return;
     state = 'paused';
     sfx.setPaused(true);
-    ctx.bus.emit('narrator:hide'); // the comms panel sat over the pause menu column
+    ctx.bus.emit('narrator:hide', { soft: true }); // the comms panel sat over the pause menu column; soft keeps memos
     input.clearQueues();
     hud.setVisible(false);
     ctx.setDashBlur?.(0);
@@ -639,6 +658,7 @@ export async function startGame(ctx) {
     suppressPauseOnUnlock = false;
     input.clearQueues();
     input.requestLock();
+    ctx.bus.emit('narrator:resume');
     hud.setVisible(true);
     if (currentLevel) {
       ensureMusicStarted(currentLevel.id);
@@ -868,6 +888,8 @@ export async function startGame(ctx) {
         }
       },
       onReplay: () => {
+        // Review C, 10: the clear being replayed must not stay in the run's splits next to the new one
+        if (runSplits.at(-1)?.id === currentLevel?.id) runSplits.pop();
         retryCurrentLevel();
       },
     });
@@ -1373,6 +1395,7 @@ export async function startGame(ctx) {
       );
     }
 
+    updateLockHint();
     // Presentation stutter when throttled (>= 90°C)
     if (pres.shouldRender || settings.reduceFlashing) {
       ctx.render();
