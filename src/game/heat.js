@@ -62,9 +62,14 @@ export function createHeatSystem(ctx) {
    * @param {boolean} [heatsinkUpgrade]
    * @param {'spike'|'cooler'|'discharge'} [source] telemetry bucket
    */
+  // Review B, 6: the heatsink upgrade lives here too, so set-piece heat (BROWNOUT, THERMAL RUNAWAY) can't forget it
+  let heatsinkOwned = false;
+  function setHeatsink(on) {
+    heatsinkOwned = Boolean(on);
+  }
   function addHeat(deltaC, heatsinkUpgrade = false, source = deltaC < 0 ? 'cooler' : 'spike') {
     if (!Number.isFinite(deltaC)) return;
-    const scaled = deltaC > 0 && heatsinkUpgrade ? deltaC * T.heat.heatsinkScale : deltaC;
+    const scaled = deltaC > 0 && (heatsinkUpgrade || heatsinkOwned) ? deltaC * T.heat.heatsinkScale : deltaC;
     const before = temp;
     temp = Math.max(35, Math.min(SHUTDOWN_TEMP, temp + scaled));
     if (source in sources) sources[source] += temp - before;
@@ -138,6 +143,7 @@ export function createHeatSystem(ctx) {
     resetRun,
     setTemp,
     addHeat,
+    setHeatsink,
     update,
     syncContext,
     getPresentationState,

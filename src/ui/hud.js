@@ -97,6 +97,7 @@ export function createHUD(uiRoot) {
 
   const scopeBuf = new Array(SCOPE_SAMPLES).fill(45);
   let lastSpatialHtml = '';
+  let projScratch = null;
   let subEl = null; // narrator root, found lazily (markers fade under subtitles)
   let subBandCache = null;
   let subFrame = 0;
@@ -250,7 +251,7 @@ export function createHUD(uiRoot) {
     const placed = [];
     let html = '';
 
-    const proj = new THREE.Vector3();
+    const proj = (projScratch ||= new THREE.Vector3()); // reused, not allocated per frame (review B, 12)
     for (let i = 0; i < targets.length; i++) {
       const t = targets[i];
       const dist = playerPos.distanceTo(t.pos);

@@ -27,6 +27,13 @@ export function createEnemyManager(ctx, spawns = [], getSpatialBus) {
   let bitflipCooldown = 0;
   let pendingPoundKillCount = 0;
 
+  // Review B, 8: 1.5 s of grace after a respawn: no contact damage and bugs don't start a chase
+  let respawnGrace = 0;
+  const unsubRespawn = bus.on('player:respawn', () => {
+    respawnGrace = 1.5;
+    hurtCooldown = Math.max(hurtCooldown, 1.5);
+  });
+
   const unsubPound = bus.on('pound', (poundPos) => {
     if (!poundPos) return;
     for (let i = 0; i < bugs.length; i++) {
@@ -45,6 +52,7 @@ export function createEnemyManager(ctx, spawns = [], getSpatialBus) {
    */
   function update(dt, t, playerPos, playerVel, playerCollider) {
     if (hurtCooldown > 0) hurtCooldown = Math.max(0, hurtCooldown - dt);
+    if (respawnGrace > 0) respawnGrace = Math.max(0, respawnGrace - dt);
     if (bitflipCooldown > 0) bitflipCooldown = Math.max(0, bitflipCooldown - dt);
 
     let stomped = pendingPoundKillCount > 0;
@@ -54,7 +62,7 @@ export function createEnemyManager(ctx, spawns = [], getSpatialBus) {
     let hit = false;
     let knockback = null;
     for (let i = 0; i < bugs.length; i++) {
-      const res = bugs[i].update(dt, t, playerPos, playerVel, playerCollider, hurtCooldown <= 0);
+      const res = bugs[i].update(dt, t, playerPos, playerVel, playerCollider, hurtCooldown <= 0, respawnGrace <= 0);
       if (res.stomped) {
         stomped = true;
         bounceFromStomp = true;
@@ -103,6 +111,7 @@ export function createEnemyManager(ctx, spawns = [], getSpatialBus) {
 
   function dispose() {
     unsubPound();
+    unsubRespawn();
     for (let i = 0; i < bugs.length; i++) bugs[i].dispose();
     for (let i = 0; i < leaks.length; i++) leaks[i].dispose();
     for (let i = 0; i < bitflips.length; i++) bitflips[i].dispose();

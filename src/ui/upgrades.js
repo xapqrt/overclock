@@ -166,7 +166,7 @@ export function createUpgradeScreen(uiRoot) {
     // Gamepad: d-pad / stick up-down moves, A picks, B retries is too destructive so B does nothing here
     let padRaf = 0;
     let padPrev = null;
-    let stickHeld = 0;
+    let stickHeld = 2;
     function padTick() {
       padRaf = requestAnimationFrame(padTick);
       const gp = [...(navigator.getGamepads?.() || [])].find((p) => p && p.connected && p.mapping === 'standard');
@@ -184,6 +184,11 @@ export function createUpgradeScreen(uiRoot) {
       padPrev = pressed;
       const y = gp.axes[1] || 0;
       const dir = y > 0.55 ? 1 : y < -0.55 ? -1 : 0;
+      // stickHeld starts as "held" (2), so a stick pushed while entering the exit can't move the selection (review B, 2)
+      if (stickHeld === 2) {
+        if (dir === 0) stickHeld = 0;
+        return;
+      }
       if (dir && dir !== stickHeld) fire(dir > 0 ? 'ArrowDown' : 'ArrowUp');
       stickHeld = dir;
     }

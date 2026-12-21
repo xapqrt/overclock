@@ -27,7 +27,9 @@ function routeMetrics(THREE, level) {
  * @param {import('../../core/contracts.js').GameContext} ctx
  * @param {{ player: any, heat: any, level: any }} deps
  */
-export function createBoardBrownout(ctx, { player, heat, level }) {
+export function createBoardBrownout(ctx, { player, heat, level, getSettings }) {
+  // REDUCE FLASHING (review B, 5): no blinks, a slow flare and a soft power-on
+  const calm = () => Boolean(getSettings?.()?.reduceFlashing);
   const { THREE, scene, bus } = ctx;
   const route = routeMetrics(THREE, level);
 
@@ -54,9 +56,11 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
   // Round 12: a ground pound in the dark flashes the drone's lamp (reuses emergencyLight, so no new light and no
   // shader recompile). Costs a little heat, so it's a choice.
   let flare = 0;
+  let flareRise = 1; // 1 = instant; under REDUCE FLASHING the flare ramps up over ~150 ms
   const offPound = bus.on('pound', () => {
     if (phase !== 'dark') return;
     flare = 1;
+    flareRise = calm() ? 0 : 1;
     heat?.addHeat?.(1.5, false);
   });
 
@@ -96,7 +100,8 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
     if (phase === 'warn') {
       // Two restrained voltage-dip blinks before main rail drops
       let mult = 1.0;
-      if (phaseTime > 0.15 && phaseTime < 0.34) mult = 0.35;
+      if (calm()) mult = Math.max(0, 1 - phaseTime / WARN_DUR); // one steady fade, no voltage-dip blinks
+      else if (phaseTime > 0.15 && phaseTime < 0.34) mult = 0.35;
       else if (phaseTime >= 0.34 && phaseTime < 0.58) mult = 0.85;
       else if (phaseTime >= 0.58 && phaseTime < 0.78) mult = 0.2;
       else if (phaseTime >= 0.78) mult = 0.65 * (1 - (phaseTime - 0.78) / 0.32);
@@ -128,8 +133,9 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
       // Subtle drone emergency headlamp (amber LED cast)
       emergencyLight.position.set(player.position.x, player.position.y + 0.9, player.position.z);
       flare = Math.max(0, flare - dt / 1.4);
-      const f = flare * flare;
-      emergencyLight.intensity = 3.2 + 0.45 * Math.sin(phaseTime * 3.1) + f * 16;
+      flareRise = Math.min(1, flareRise + dt / 0.15);
+      const f = flare * flare * flareRise;
+      emergencyLight.intensity = 3.2 + 0.45 * Math.sin(phaseTime * 3.1) + f * (calm() ? 6 : 16);
       emergencyLight.distance = 18 + f * 20;
 
       // Mild heat tension during blackout (never unfairly instant-kills near 100 °C)
@@ -156,7 +162,7 @@ export function createBoardBrownout(ctx, { player, heat, level }) {
       // Crisp bright power-on surge (1.55x) settling cleanly back to 1.0x
       const k = Math.min(1, phaseTime / RECOVER_DUR);
       const easeOut = 1 - Math.pow(1 - k, 3);
-      const surge = 1 + 0.55 * (1 - easeOut);
+      const surge = 1 + (calm() ? 0.1 : 0.55) * (1 - easeOut);
       rig.applyLights(surge, { tintHex: 0xeaf4ff, tintAmount: 0.22 * (1 - easeOut) });
       rig.applyEnv(1 + 0.35 * (1 - easeOut));
       rig.applyFog({ densityMult: 1 });

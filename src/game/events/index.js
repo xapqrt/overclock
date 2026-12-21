@@ -12,14 +12,14 @@ import { createFinaleThermalRunaway } from './finaleThermalRunaway.js';
  * @param {{ player: any, heat: any, level: import('../../core/contracts.js').LevelHandle }} deps
  * @returns {{ update: (dt: number) => void, reset: () => void, dispose: () => void }}
  */
-export function createEventDirector(ctx, { player, heat, level }) {
+export function createEventDirector(ctx, { player, heat, level, getSettings }) {
   /** @type {{ update: (dt: number) => void, reset: () => void, dispose: () => void } | null} */
   let active = null;
 
   if (level?.id === 'intake') {
     active = createIntakeFanSurge(ctx, { player, heat, level });
   } else if (level?.id === 'board') {
-    active = createBoardBrownout(ctx, { player, heat, level });
+    active = createBoardBrownout(ctx, { player, heat, level, getSettings });
   } else if (level?.id === 'finale') {
     active = createFinaleThermalRunaway(ctx, { player, heat, level });
   }

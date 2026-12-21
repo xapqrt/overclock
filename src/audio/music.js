@@ -507,6 +507,8 @@ export function createMusic(audioCtx, destination) {
 
   function start(zoneId='intake') {
     if (disposed) return;
+    // Review B, 10: resuming from pause restarted the track from its intro; keep going if it's already this zone
+    if (playing && zone===(ZONES[zoneId]||ZONES.intake)) return;
     zone=ZONES[zoneId]||ZONES.intake;
     ensureVoices();
     const now=ctx.currentTime;

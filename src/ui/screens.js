@@ -141,6 +141,7 @@ export function createScreens(uiRoot) {
     let prev = null;
     let stickDir = 0;
     let stickNext = 0;
+    let stickLocked = true;
     let raf = 0;
     const fire = (code) => onKeyDown({ code, preventDefault() {} });
     function pad() {
@@ -162,6 +163,12 @@ export function createScreens(uiRoot) {
       const y = gp.axes[1] || 0;
       const x = gp.axes[0] || 0;
       const dir = Math.abs(y) > 0.55 ? (y > 0 ? 2 : 1) : Math.abs(x) > 0.55 ? (x > 0 ? 4 : 3) : 0;
+      // A stick already held when the menu opened (running into the exit, pausing mid-run) must return to
+      // neutral before it can move the selection (review B, 2)
+      if (stickLocked) {
+        if (dir === 0) stickLocked = false;
+        return;
+      }
       if (dir !== stickDir) {
         stickDir = dir;
         stickNext = now;
@@ -227,7 +234,27 @@ export function createScreens(uiRoot) {
     if (audioApi) {
       rows.push(volRow('master', 'MASTER VOLUME'), volRow('music', 'MUSIC'), volRow('sfx', 'EFFECTS'), volRow('ambience', 'AMBIENCE'), volRow('ui', 'INTERFACE'), volRow('voice', 'VOICES'));
     }
-    if (includeReset) rows.push({ key: 'reset', label: 'RESET SAVE DATA', val: () => 'CLR', step: () => { onResetSave?.(); } });
+    if (includeReset) {
+      // Review B, 4: two presses within 3 s, and only a press (click / Enter / A), never ←/→
+      let armedUntil = 0;
+      let done = false;
+      rows.push({
+        key: 'reset',
+        label: 'RESET SAVE DATA',
+        val: () => (done ? 'CLEARED' : performance.now() < armedUntil ? 'PRESS AGAIN' : 'CLR'),
+        step: (_d, how) => {
+          if (how !== 'press') return;
+          if (performance.now() < armedUntil) {
+            armedUntil = 0;
+            done = true;
+            onResetSave?.();
+          } else {
+            done = false;
+            armedUntil = performance.now() + 3000;
+          }
+        },
+      });
+    }
     return rows;
   }
 
@@ -367,7 +394,7 @@ export function createScreens(uiRoot) {
 
       rows.forEach((r, i) => {
         items[i].addEventListener('click', () => {
-          r.step(1);
+          r.step(1, 'press');
           onUpdateSettings(settings);
           refreshMeta(i);
         });

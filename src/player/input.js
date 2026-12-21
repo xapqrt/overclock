@@ -33,6 +33,7 @@ export function createInput(pointerTarget) {
   let restartQueued = false;
   let muteQueued = false;
   let pauseQueued = false;
+  let padPauseQueued = false; // gamepad START only (review B, 1)
 
   let mouseDX = 0;
   let mouseDY = 0;
@@ -211,7 +212,10 @@ export function createInput(pointerTarget) {
     if (edge(PAD.B) || edge(PAD.R3)) poundBuffer = T.jump.bufferTime;
     if (edge(PAD.Y)) interactBuffer = T.jump.bufferTime;
     if (edge(PAD.BACK)) restartQueued = true;
-    if (edge(PAD.START)) pauseQueued = true;
+    if (edge(PAD.START)) {
+      pauseQueued = true;
+      padPauseQueued = true;
+    }
     // right stick → mouse-equivalent pixels so sensitivity / invert-Y / bitflip apply unchanged
     const safeDt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0;
     const lm = Math.hypot(lx, ly);
@@ -291,6 +295,15 @@ export function createInput(pointerTarget) {
   function consumePause() {
     const v = pauseQueued;
     pauseQueued = false;
+    padPauseQueued = false;
+    return v;
+  }
+
+  /** START on a gamepad (keyboard Esc in menus is handled by the menu itself). */
+  function consumePadPause() {
+    const v = padPauseQueued;
+    padPauseQueued = false;
+    pauseQueued = false;
     return v;
   }
 
@@ -301,6 +314,7 @@ export function createInput(pointerTarget) {
     poundBuffer = 0;
     interactBuffer = 0;
     pauseQueued = false;
+    padPauseQueued = false;
     restartQueued = false; // review A, finding 10: R in a menu must not restart a second time on the first frame
     muteQueued = false;
     mouseDX = 0;
@@ -333,6 +347,7 @@ export function createInput(pointerTarget) {
     consumeRestart,
     consumeMute,
     consumePause,
+    consumePadPause,
     clearQueues,
     dispose,
     get jumpBuffered() {

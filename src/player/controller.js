@@ -175,6 +175,7 @@ export function createPlayerController(ctx, input, sfx) {
     prevPos.copy(pos);
     vel.set(0, 0, 0);
     launchCatch = false;
+    launchTimer = 0; // review B, 11: a respawn mid-launch kept the launch FOV, blur and no air control
     rigidBody.setTranslation({ x: pos.x, y: pos.y, z: pos.z }, true);
     if (typeof targetYaw === 'number' && Number.isFinite(targetYaw)) {
       yaw = targetYaw;

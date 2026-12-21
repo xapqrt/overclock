@@ -133,6 +133,7 @@ function createAudioController() {
   let alarmTimer = 0;
   let pitchScale = 1;
   let ambienceStarted = false;
+  let worldAudible = true; // review B, 7
   // Zone beds + detail one-shots (milestone 8): each zone gets its own room tone under the shared fan/whine bed.
   let zoneId = 'intake';
   let zoneBed = null;
@@ -259,7 +260,8 @@ function createAudioController() {
     ramp(sfxBus?.gain, 0.85 * vol.sfx);
     const ambK = (paused ? 0.3 : 1) * (voiceActive ? 0.6 : 1); // ambience dips ~4.4 dB under dialogue
     ramp(ambienceBus?.gain, vol.ambience * ambK, 0.12);
-    ramp(spatialBus?.gain, 0.78 * vol.ambience * ambK, 0.12);
+    // world sources (bugs, leaks, fans) go silent outside play: BOM screen, reveal, share card, photo mode, pause
+    ramp(spatialBus?.gain, worldAudible && !paused ? 0.78 * vol.ambience * ambK : 0, 0.12);
     ramp(uiBus?.gain, 0.9 * vol.ui);
     ramp(dialogueBus?.gain, 1.15 * vol.voice);
   }
@@ -313,7 +315,13 @@ function createAudioController() {
     applyDucks();
   }
 
-  /** Pause: music low-passed to 800 Hz and ducked 6 dB, ambience to 30 %; resume restores (150 ms). */
+  /** Review B, 7: bug skitter kept playing over the BOM screen, the share card and photo mode. */
+  function setWorldAudible(on) {
+    worldAudible = Boolean(on);
+    applyVolumes();
+  }
+
+  /** Pause: music low-passed to 800 Hz and ducked 6 dB, ambience to 30 %, world sources off; resume restores. */
   function setPaused(on) {
     paused = Boolean(on);
     if (!ctx) return;
@@ -1074,6 +1082,7 @@ function createAudioController() {
     playUi: (kind) => voice('ui', playUi, 0.02, uiBus)(kind),
     playComms: (alert) => voice('ui', playComms, 0, uiBus)(alert),
     setVoiceActive,
+    setWorldAudible,
     /** Input node for spoken dialogue (null until the audio context exists). */
     getDialogueBus: () => dialogueBus,
     /** QA snapshot: context state, volumes, active ducks, live voices per category, music duck/LPF targets. */

@@ -109,8 +109,17 @@ export function loadGhost(levelId) {
     const raw = localStorage.getItem(`${GHOST_KEY_PREFIX}${levelId}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length < 2) return null;
-    return parsed;
+    if (!Array.isArray(parsed)) return null;
+    // Review B, 13: one bad row used to throw inside the animation loop every frame. Keep only rows of five finite
+    // numbers with rising time.
+    const rows = [];
+    let lastT = -Infinity;
+    for (const r of parsed) {
+      if (!Array.isArray(r) || r.length < 5 || !r.slice(0, 5).every(Number.isFinite) || r[0] < lastT) continue;
+      rows.push(r);
+      lastT = r[0];
+    }
+    return rows.length >= 2 ? rows : null;
   } catch {
     return null;
   }

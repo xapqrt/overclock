@@ -780,3 +780,15 @@ export function zoneVoiceLines(zone) {
   add(STORY['throttle:start']);
   return out;
 }
+
+/** RESET SAVE DATA (review B, 4): forget which lines were heard, in memory and on disk. */
+export function resetStorySeen() {
+  seen.clear();
+  lastPick.clear();
+  clearTimeout(saveTimer);
+  try {
+    localStorage.removeItem(SEEN_KEY);
+  } catch {
+    /* ignore */
+  }
+}

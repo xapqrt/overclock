@@ -128,7 +128,7 @@ export function createBugEnemy(ctx, spawn, getSpatialBus) {
    * @param {boolean} canHurt
    * @returns {{ stomped: boolean, hit: boolean, knockback: import('three').Vector3 | null }}
    */
-  function update(dt, t, playerPos, playerVel, playerCollider, canHurt) {
+  function update(dt, t, playerPos, playerVel, playerCollider, canHurt, canChase = true) {
     if (!alive) {
       if (deathTimer > 0) {
         deathTimer -= dt;
@@ -145,7 +145,7 @@ export function createBugEnemy(ctx, spawn, getSpatialBus) {
     const distXZSq = dxP * dxP + dzP * dzP;
 
     let speed = 2.6;
-    const chasing = distXZSq < 7.2 * 7.2 && dyP < 3.5;
+    const chasing = canChase && distXZSq < 7.2 * 7.2 && dyP < 3.5;
     if (chasing) {
       target.copy(playerPos);
       speed = 4.4;

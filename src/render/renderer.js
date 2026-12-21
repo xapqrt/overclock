@@ -558,20 +558,36 @@ export async function createRenderer(canvas) {
 
   let lastRenderStamp = performance.now();
   let emaFrameMs = 16.6;
+  let heldFrames = 0; // frames the game skipped on purpose since the last render (review B, 3)
   let slowFrames = 0;
   let fastFrames = 0;
   let lastDt = 1 / 60;
 
+  // Review B, 3: a 60 Hz display can never get under 14.5 ms, so a drop was permanent. Now a resolution step lost to a
+  // slow stretch comes back after 10 s of steady frames, but not above a level that was slow in the last 30 s.
+  let steadyFrames = 0;
+  let lastDropAt = -1e9;
+  let lastDropFrom = 0;
   function adjustDynamicResolution(dtMs) {
     if (dtMs <= 0 || dtMs > 55) return;
     const cap = qualityMode === 'high' ? maxDprCap : Math.min(maxDprCap, 1.0);
     if (emaFrameMs > 18.8) {
       slowFrames++;
       fastFrames = 0;
+      steadyFrames = 0;
       if (slowFrames >= 36 && currentDpr > 0.85) {
+        lastDropFrom = currentDpr;
+        lastDropAt = performance.now();
         currentDpr = Math.max(0.85, Math.round((currentDpr - 0.05) * 20) / 20);
         applySize();
         slowFrames = 0;
+      }
+    } else if (emaFrameMs < 17.4 && currentDpr < cap - 0.04 && ++steadyFrames >= 600) {
+      steadyFrames = 0;
+      const next = Math.min(cap, Math.round((currentDpr + 0.05) * 20) / 20);
+      if (!(next >= lastDropFrom - 0.001 && performance.now() - lastDropAt < 30000)) {
+        currentDpr = next;
+        applySize();
       }
     } else if (emaFrameMs < 14.5) {
       fastFrames++;
@@ -720,7 +736,9 @@ export async function createRenderer(canvas) {
   // ---------- frame ----------
   function render() {
     const now = performance.now();
-    const dtMs = now - lastRenderStamp;
+    // Frames the game held on purpose (thermal throttle stutter) are not slowness: spread the gap over them
+    const dtMs = (now - lastRenderStamp) / (heldFrames + 1);
+    heldFrames = 0;
     lastRenderStamp = now;
     if (dtMs > 0 && dtMs < 250) {
       emaFrameMs = emaFrameMs * 0.9 + dtMs * 0.1;
@@ -764,6 +782,10 @@ export async function createRenderer(canvas) {
     scene,
     camera,
     render,
+    /** Called by the game when it skips a render on purpose (throttle stutter). */
+    noteHeldFrame() {
+      heldFrames++;
+    },
     setQuality,
     setHeat,
     setThrottle,

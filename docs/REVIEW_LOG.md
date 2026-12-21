@@ -36,3 +36,27 @@ Review agent: 15 findings (1 P0, 6 P1, 8 P2). It also confirmed all 287 lines ha
 | 15 | P2, unverified: showing a hidden set-piece light could recompile materials mid-play | BROWNOUT and RUNAWAY lights stay in the light list at intensity 0 | fixed |
 
 Tests after round A: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK.
+
+## Round B (2026-12-21)
+
+Review agent (fresh session): 13 findings (5 P1, 8 P2). It confirmed round A's plain-box change keeps UVs and normals
+correct, and that settings, ducking and storage loaders are sound.
+
+| # | Finding | Fix | Status |
+|---|---|---|---|
+| 1 | P1, regression from A: Esc in pause SETTINGS went back and also resumed play | the paused loop only resumes on gamepad START (`consumePadPause`); keyboard Esc is the menu's | fixed, checked headless (stays paused; Esc at the main list resumes) |
+| 2 | P1: a stick held when a menu opened moved the selection (BOM: could buy or retry by accident) | sticks must return to neutral before they navigate (pause/title menus and BOM) | fixed |
+| 3 | P1: throttle frame holding permanently lowered render resolution on 60 Hz screens | held frames are reported to the renderer and don't count as slow; a lost step returns after 10 s steady, not within 30 s of a slow spell | fixed |
+| 4 | P1: RESET SAVE DATA fired on one press (even ←/→), left ghosts/ducks/memos/heard lines, and LEVEL SELECT kept old PBs | two presses within 3 s (press only); clears all progress keys and heard-line state; save mutated in place | fixed |
+| 5 | P1: REDUCE FLASHING didn't cover BROWNOUT | steady fade instead of blinks, pound flare ramps in and peaks at 6 (was 16), power-on surge 1.1 (was 1.55) | fixed |
+| 6 | P2: heatsink upgrade ignored set-piece heat | the heat system holds the heatsink flag and applies it to every heat gain | fixed |
+| 7 | P2: bug skitter kept playing over BOM, share card, photo mode and pause | world sources mute outside play (`sfx.setWorldAudible`) | fixed |
+| 8 | P2: BOARD checkpoint 1 still inside the court bug's chase range; no grace after respawn | 1.5 s respawn grace: no contact damage, bugs don't start a chase | fixed |
+| 9 | P2: REPLAY FINALE added to the previous run's time, retries, peak and splits | a finale replay starts its own tally | fixed |
+| 10 | P2: every pause restarted the music from its intro (and the pause low-pass was never heard) | music keeps playing under the pause low-pass; `start()` is a no-op for the same zone | fixed |
+| 11 | P2: respawn during a launch kept launch FOV/blur and no air control | `teleport` clears the launch timer | fixed |
+| 12 | P2: per-frame allocations in HUD and update loops | HUD projection vector reused | partly (enemy/pickup result objects left; small) |
+| 13 | P2: a corrupted ghost row threw every frame | ghost loader keeps only valid, time-ordered rows | fixed |
+
+Tests after round B: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless smoke run through INTAKE pause
+and BOARD with a pound and a shutdown: no script errors.

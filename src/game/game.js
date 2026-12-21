@@ -19,6 +19,7 @@ import { setVoiceOutput, voiceDebug } from '../audio/voice.js';
 import { createTokens } from './tokens.js';
 import { createDuck, loadDucks } from './ducks.js';
 import { createFunMonitor } from './funMonitor.js';
+import { resetStorySeen } from './story.js';
 import { createPickups } from './pickups.js';
 import { createEnemyManager } from './enemies/index.js';
 import { createVFX } from './vfx.js';
@@ -114,6 +115,7 @@ export async function startGame(ctx) {
     onClose: () => {
       if (state === 'photo') {
         input.clearQueues(); // the Esc that closed photo mode must not also open the pause menu (review A, 11)
+        sfx.setWorldAudible?.(true);
         state = stateBeforePhoto;
         if (state === 'playing') {
           hud.setVisible(true);
@@ -131,6 +133,7 @@ export async function startGame(ctx) {
         e.preventDefault();
         stateBeforePhoto = state;
         state = 'photo';
+        sfx.setWorldAudible?.(false);
         suppressPauseOnUnlock = input.isLocked;
         input.exitLock();
         hud.setVisible(false);
@@ -467,7 +470,7 @@ export async function startGame(ctx) {
     });
     enemies = createEnemyManager(ctx, currentLevel.enemySpawns, getSpatialBus);
     ghost = createGhost(ctx, loadGhost(currentLevel.id));
-    eventDirector = createEventDirector(ctx, { player, heat, level: currentLevel });
+    eventDirector = createEventDirector(ctx, { player, heat, level: currentLevel, getSettings: () => settings });
     ensureFanSpatialAudio();
 
     routeSpawn.copy(currentLevel.spawn);
@@ -483,6 +486,7 @@ export async function startGame(ctx) {
     hud.setActiveEvent(null);
     ctx.setDashBlur?.(0);
     player.setUpgrades(save.upgrades);
+    heat.setHeatsink?.(save.upgrades.heatsink);
     player.applySettings(settings);
     player.teleport(currentLevel.spawn, currentLevel.spawnYaw);
     viewmodel = createViewmodel(ctx);
@@ -519,6 +523,7 @@ export async function startGame(ctx) {
 
   function startPlayingCurrentLevel({ silentNarration = false } = {}) {
     state = 'playing';
+    sfx.setWorldAudible?.(true);
     sfx.setPaused(false); // RESTART SECTOR from pause left the pause low-pass on (review A, finding 3)
     ghostBehind = false;
     ghostPassed = false;
@@ -566,6 +571,7 @@ export async function startGame(ctx) {
     hud.resetScope();
     ctx.setDashBlur?.(0);
     player.setUpgrades(save.upgrades);
+    heat.setHeatsink?.(save.upgrades.heatsink);
     player.teleport(currentLevel.spawn, currentLevel.spawnYaw);
     levelTime = 0;
     accumulator = 0;
@@ -608,7 +614,7 @@ export async function startGame(ctx) {
     hud.setVisible(false);
     ctx.setDashBlur?.(0);
     sfx.updateAmbience(heat.temp, 0.016, false);
-    music?.stop();
+    // music keeps playing under the pause low-pass and duck (review B, 10); stopping it restarted the track on resume
 
     screens.showPause({
       levelTitle: currentLevel?.title || 'SECTOR',
@@ -690,18 +696,30 @@ export async function startGame(ctx) {
         return sfx.isMuted();
       },
       onResetSave: () => {
-        save = {
-          bestTimes: {},
-          upgrades: { heatsink: false, dash: false, tripleJump: false },
-        };
+        // Review B, 4: mutate the save the menus already hold (LEVEL SELECT showed old PBs), and clear every
+        // progress key, not just the main save: ghosts, ducks, memos and which lines were heard. Settings stay.
+        save.bestTimes = {};
+        save.upgrades = { heatsink: false, dash: false, tripleJump: false };
         writeSave(save);
         player.setUpgrades(save.upgrades);
+        heat.setHeatsink?.(save.upgrades.heatsink);
+        try {
+          for (const l of LEVELS) localStorage.removeItem(`overclock_ghost_v1_${l.id}`);
+          localStorage.removeItem('overclock_ducks_v1');
+          localStorage.removeItem('overclock_memos_v1');
+        } catch {
+          /* storage blocked */
+        }
+        resetStorySeen();
+        ghost?.dispose();
+        ghost = null;
       },
     });
   }
 
   async function handleExitReached() {
     if (!currentLevel || !tokens) return;
+    sfx.setWorldAudible?.(false);
     const clearTime = levelTime;
     telemetry.zoneComplete(currentLevel.id, clearTime, heat.getSources(), zonePeak);
     const prevBest = typeof save.bestTimes[currentLevel.id] === 'number' ? save.bestTimes[currentLevel.id] : null;
@@ -788,6 +806,12 @@ export async function startGame(ctx) {
             onRestartRun: () => startFromLevel(0),
             // The reveal hides the arena and blacks out the lights; a retry has to rebuild the finale (review A, finding 1)
             onRetryLevel: async () => {
+              // a finale replay is its own tally: time, retries, peak and splits start fresh (review B, 9)
+              runTime = 0;
+              deathCount = 0;
+              runSplits = [];
+              runTokenStats.clear();
+              heat.resetRun();
               await loadLevel(levelIndex);
               startPlayingCurrentLevel();
             },
@@ -830,6 +854,7 @@ export async function startGame(ctx) {
         save.upgrades[upgradeId] = true;
         writeSave(save);
         player.setUpgrades(save.upgrades);
+        heat.setHeatsink?.(save.upgrades.heatsink);
         sfx.playCheckpoint();
         music?.stinger('checkpoint');
         return true;
@@ -1010,7 +1035,9 @@ export async function startGame(ctx) {
     if (state === 'paused') {
       input.poll(rawDt);
       // Esc/START resumes only from the pause menu's main list; inside SETTINGS or CONTROLS the menu's own Esc goes back
-      if (input.consumePause() && screens.isPauseRoot?.()) {
+      // Keyboard Esc is handled by the pause menu itself (resume at the main list, back in SETTINGS); here only
+      // gamepad START resumes, and only from the main list (review B, 1: Esc in SETTINGS used to go back AND resume)
+      if (input.consumePadPause() && screens.isPauseRoot?.()) {
         resumeFromPause();
         return;
       }
@@ -1349,6 +1376,8 @@ export async function startGame(ctx) {
     // Presentation stutter when throttled (>= 90°C)
     if (pres.shouldRender || settings.reduceFlashing) {
       ctx.render();
+    } else {
+      ctx.noteHeldFrame?.();
     }
   });
 }
