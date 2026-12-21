@@ -26,6 +26,7 @@ const MAX_QUEUE = 12; // a scene is up to five lines, and one story scene can wa
 // Lines that must cut in at once. Every other critical line is a story beat: it waits for a story scene that is
 // already playing instead of cutting it off (review C, 1).
 // interact:discharge and interact:launch are how-to lines for the thing the player is standing on (review D, 9)
+const TTS_FALLBACK = typeof location !== 'undefined' && /[?&]tts=1\b/.test(location.search);
 const DANGER_EVENTS = new Set(['interact:discharge', 'interact:launch', 'player:death', 'throttle:start', 'runaway:close', 'reveal:start', 'reveal:end', 'duck:found', 'event:start', 'runaway:pushed']);
 const IDLE_HIDE_S = 11;
 const VOICE_PITCH = 0.55; // low, dry
@@ -394,8 +395,10 @@ export function startNarrator(ctx) {
     if (entry.prefix === AGENT_PREFIX) {
       bus.emit('narrator:blip', { alert: entry.alert });
     }
-    // Placeholder fallback: a line with no voice file uses the browser's speech engine (docs/AUDIO_DIRECTION.md)
-    if (entry.speak && voiceOn && voiced <= 0 && !voiceInfo(entry.speaker || 'agent', entry.text)) speak(entry.text);
+    // Review F, 2: the browser speech fallback ignored mute, volume and pause. Every line has a recorded clip now, so
+    // a line whose clip can't play (manifest still loading, a 404) is shown as a subtitle only. ?tts=1 keeps the
+    // old fallback for writing new lines before they are voiced.
+    if (TTS_FALLBACK && entry.speak && voiceOn && voiced <= 0 && !voiceInfo(entry.speaker || 'agent', entry.text)) speak(entry.text);
   }
 
   function finishTyping() {
@@ -690,6 +693,7 @@ export function startNarrator(ctx) {
         pendingOpeningZone = null;
       }
       stopVoice();
+      stopSpeaking();
       if (!disposed) hideNow();
       held = Boolean(d?.soft) && (keep.length > 0 || heldOpening);
       queue.push(...keep);

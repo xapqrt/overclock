@@ -12,6 +12,7 @@
  * Everything resets on respawn and zone restart (same rule as coolers), so there are no cooling loops.
  */
 import { START_TEMP } from './heat.js';
+import { getBindings, keyLabel } from './bindings.js';
 
 const PROMPT_RANGE = 3.2; // m (the CAP BANK sits 2.35 m off the centre line)
 const PROMPT_FACING = Math.cos((55 * Math.PI) / 180);
@@ -71,7 +72,7 @@ export function createInteractables(ctx, deps) {
 
   function keyLabelFor() {
     if (input.gamepadActive) return 'Y';
-    return 'E';
+    return keyLabel(getBindings().interact?.[0] || 'KeyE'); // review F, 8: follows a rebound key
   }
 
   // ---------------------------------------------------------------- builders

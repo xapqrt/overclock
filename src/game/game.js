@@ -32,6 +32,8 @@ import { createHUD } from '../ui/hud.js';
 import { createUpgradeScreen } from '../ui/upgrades.js';
 import { createScreens } from '../ui/screens.js';
 import { createPhotoMode } from '../ui/photoMode.js';
+import { applyZoneLook } from '../render/zoneLook.js';
+import { getBindings, keyLabel } from './bindings.js';
 
 const FIXED_DT = 1 / 60;
 const GHOST_HZ = 20;
@@ -148,7 +150,7 @@ export async function startGame(ctx) {
 
   let save = loadSave();
   let settings = loadSettings();
-  if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
+  ctx.setQuality(settings.quality);
   player.applySettings(settings);
   ctx.setReduceFlashing?.(settings.reduceFlashing);
   applySubtitleSettings(settings);
@@ -382,6 +384,66 @@ export async function startGame(ctx) {
       lockHint.classList.toggle('on', on);
     }
   }
+  // Review F, 4: the first two INTAKE runs show the controls, from the player's own bindings (or pad buttons), for
+  // the first 22 s of the zone. Until now the only list was a dim line on the title.
+  const CONTROLS_SEEN_KEY = 'overclock_controls_hint_v1';
+  const controlsStrip = document.createElement('div');
+  controlsStrip.className = 'oc-controls-strip';
+  ctx.ui.appendChild(controlsStrip);
+  let controlsUntil = 0;
+  let controlsShown = false;
+  let controlsPad = null;
+  function controlsText(pad) {
+    if (pad) return 'MOVE L-STICK · JUMP A (AGAIN IN THE AIR, OR OFF A WALL) · DASH X · POUND B · INTERACT Y · PAUSE START';
+    const b = getBindings();
+    const k = (a) => keyLabel(b[a]?.[0]);
+    const move = [k('forward'), k('left'), k('back'), k('right')].join(' ');
+    const dashSprint = k('dash') === k('sprint') ? `DASH TAP ${k('dash')} · SPRINT HOLD ${k('sprint')}` : `DASH ${k('dash')} · SPRINT HOLD ${k('sprint')}`;
+    return `MOVE ${move} · JUMP ${k('jump')} (AGAIN IN THE AIR, OR OFF A WALL) · ${dashSprint} · POUND ${k('pound')} · INTERACT ${k('interact')}`;
+  }
+  function maybeShowControls() {
+    if (currentLevel?.id !== 'intake') return;
+    let n = 0;
+    try {
+      n = Number(localStorage.getItem(CONTROLS_SEEN_KEY)) || 0;
+      if (n >= 2) return;
+      localStorage.setItem(CONTROLS_SEEN_KEY, String(n + 1));
+    } catch {
+      /* storage blocked: show it anyway */
+    }
+    controlsUntil = performance.now() + 22000;
+    controlsPad = null;
+  }
+  // Review F, 9: gamepad buttons don't count as a user gesture for audio, so a pad-only player can sit in silence.
+  // Ask for one key press or click while the audio context is still suspended.
+  const soundHint = document.createElement('div');
+  soundHint.className = 'oc-lock-hint oc-sound-hint';
+  soundHint.textContent = 'PRESS ANY KEY OR CLICK FOR SOUND';
+  ctx.ui.appendChild(soundHint);
+  let soundHintOn = false;
+  let soundCheck = 0;
+  function updateSoundHint() {
+    if (++soundCheck % 30 !== 0) return;
+    const audioState = sfx.debugState?.().context;
+    const on = input.gamepadActive && (state === 'title' || state === 'playing') && audioState !== 'running' && !sfx.isMuted?.();
+    if (on !== soundHintOn) {
+      soundHintOn = on;
+      soundHint.classList.toggle('on', on);
+    }
+  }
+  function updateControlsStrip() {
+    updateSoundHint();
+    const on = state === 'playing' && currentLevel?.id === 'intake' && performance.now() < controlsUntil;
+    if (on && controlsPad !== input.gamepadActive) {
+      controlsPad = input.gamepadActive;
+      controlsStrip.textContent = controlsText(controlsPad);
+    }
+    if (on !== controlsShown) {
+      controlsShown = on;
+      controlsStrip.classList.toggle('on', on);
+    }
+  }
+
   window.addEventListener('blur', () => {
     if (state === 'playing' && !input.isLocked) enterPause();
   });
@@ -411,7 +473,7 @@ export async function startGame(ctx) {
   function applySettingsUpdate(next) {
     settings = next;
     saveSettings(settings);
-    if (settings.quality !== 'auto') ctx.setQuality(settings.quality);
+    ctx.setQuality(settings.quality);
     player.applySettings(settings);
     ctx.setReduceFlashing?.(settings.reduceFlashing);
     applySubtitleSettings(settings);
@@ -469,6 +531,9 @@ export async function startGame(ctx) {
 
     disposeLevelEntities();
     levelIndex = idx;
+    // Review F, 1: only INTAKE set its own look, so BOARD and FINALE (and the title) kept INTAKE's blue grade, IBL
+    // and bloom after the first zone. Every zone now gets its own look; INTAKE's build still applies it itself.
+    if (def.id !== 'intake') applyZoneLook(ctx, def.id);
     currentLevel = await def.build(ctx);
     screens.updateLoading(`BUILDING ${def.title}`, 0.72);
 
@@ -540,6 +605,9 @@ export async function startGame(ctx) {
         });
         try {
           await Promise.race([ctx.renderer.compileAsync(ctx.scene, ctx.camera), new Promise((r) => setTimeout(r, 4000))]);
+          // Review F, 6: gameplay draws through the post chain's own target, so warm that pipeline too while the
+          // hidden objects are still shown (the loading screen covers this frame)
+          ctx.render();
         } finally {
           for (const o of shown) o.visible = false;
           for (const o of unculled) o.frustumCulled = true;
@@ -567,6 +635,7 @@ export async function startGame(ctx) {
       zonePeak = 45;
     }
     suppressPauseOnUnlock = false;
+    if (!silentNarration) maybeShowControls();
     ctx.scene.userData.renderCtrl?.resetCinematics?.();
     input.clearQueues();
     input.requestLock();
@@ -623,6 +692,9 @@ export async function startGame(ctx) {
   }
 
   async function startFromLevel(idx) {
+    // Review F, 3: ask for the mouse inside the click that started the run; after the level load (up to a few
+    // seconds) the browser no longer counts it as a user action and refuses pointer lock without a word
+    if (!input.gamepadActive) input.requestLock();
     screens.hide();
     upgradeScreen.hide();
     runTime = 0;
@@ -682,6 +754,7 @@ export async function startGame(ctx) {
   }
 
   async function openTitleScreen() {
+    controlsUntil = 0;
     sfx.setPaused(false);
     upgradeScreen.hide();
     screens.hide();
@@ -694,6 +767,7 @@ export async function startGame(ctx) {
     ctx.setThrottle(0);
     ctx.setDashBlur?.(0);
     sfx.updateAmbience(45, 0.016, false);
+    sfx.setAmbienceZone?.('board'); // review F, 11: the title sits on the board; don't keep the last zone's bed
 
     // Load Board City for live background drift
     const boardIdx = LEVELS.findIndex((l) => l.id === 'board');
@@ -896,6 +970,7 @@ export async function startGame(ctx) {
         return true;
       },
       onContinue: async () => {
+        if (!input.gamepadActive) input.requestLock(); // review F, 3
         if (hasNextLevel) {
           await loadLevel(levelIndex + 1);
           startPlayingCurrentLevel();
@@ -1040,6 +1115,7 @@ export async function startGame(ctx) {
     lastNow = now;
 
     updateLockHint(); // every state, so it clears on pause, title and menus (review D, 4)
+    updateControlsStrip();
     if (!currentLevel || state === 'loading') return;
     if (state !== 'playing') interactables?.hidePrompt();
     viewmodel?.setVisible(state === 'playing');

@@ -126,3 +126,28 @@ shutdown on a careful run), launch arcs, pickups, set-piece endings and level di
 
 Tests after round E: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless BOARD and INTAKE probes:
 no script errors.
+
+## Round F (2026-12-21): audio, visuals, first-time player
+
+Review agent (fresh session): 12 findings (4 P1, 8 P2), no crash. It checked the audio buses, voice caps and limiter, mute
+covering voice clips, spatial source cleanup, PMREM caching, colour pipeline order, REDUCE FLASHING coverage, subtitle
+settings and round E's changes.
+
+| # | Finding | Fix | Status |
+|---|---|---|---|
+| 1 | P1: only INTAKE applied its zone look, so BOARD, FINALE and the title kept INTAKE's blue grade, reflections and bloom | every zone load applies its own look | fixed, before/after screenshots checked (BOARD nearly unchanged, FINALE a little warmer) |
+| 2 | P1: the browser speech fallback ignored mute, volume and pause, and kept talking under menus | fallback off (every line has a clip; a missing clip shows a subtitle only); `?tts=1` keeps it for writing new lines; hiding the narrator also stops speech | fixed |
+| 3 | P1: START RUN asked for the mouse only after the level loaded, when the browser no longer counts the click | the run start and the parts screen's CONTINUE ask for the mouse inside the click | fixed |
+| 4 | P1: controls were never taught in play | the first two INTAKE runs show a controls strip for 22 s, built from the player's bindings (pad buttons on a gamepad) | fixed, checked headless (shows in INTAKE, hides on pause and in other zones) |
+| 5 | P2: volume rows wrapped on ←/→ (100 % to 0 %, 0 % to 100 %) | arrows stop at the ends; only a click wraps | fixed |
+| 6 | P2: round E's shader warm-up didn't warm the post chain's own render target | one real frame is drawn while hidden objects are shown | fixed |
+| 7 | P2: blocked storage could throw inside a bus listener and stop the rest of that frame | each listener runs in its own try/catch; the story storage check moved inside its try | fixed |
+| 8 | P2: the interact prompt and loading tips said E even after rebinding | they use the bound key | fixed |
+| 9 | P2: a gamepad-only player could stay silent (pad buttons don't unlock browser audio) | "PRESS ANY KEY OR CLICK FOR SOUND" shows on a pad while audio is still locked | fixed, needs a pad test |
+| 10 | P2: QUALITY could never go back to AUTO | cycles AUTO, LOW, HIGH; AUTO picks low on WebGL2 and high on WebGPU | fixed |
+| 11 | P2: the title kept the last zone's ambience bed; zone music cut hard | title sets the board bed; zone music dips out over about 0.5 s before the new track | fixed |
+| 12 | P2: a renderer or startup failure left "LOADING HARDWARE…" forever | a plain message says the browser couldn't start it, with the error | fixed |
+| nit | walking back through an earlier checkpoint gate moved the respawn back | only later checkpoints activate | fixed |
+
+Tests after round F: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless INTAKE, BOARD and FINALE
+loads: no script errors.

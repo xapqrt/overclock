@@ -681,7 +681,6 @@ let saveTimer = 0;
 function markSeen(id) {
   if (seen.has(id)) return;
   seen.add(id);
-  if (typeof localStorage === 'undefined') return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {

@@ -23,6 +23,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `0aa1ae5` | RC Review round C (12 findings) | see `docs/REVIEW_LOG.md` |
 | `3e52be5` | RD Review round D (10 findings) | see `docs/REVIEW_LOG.md` |
 | `1e6c36a` | RE Review round E (8 findings) | see `docs/REVIEW_LOG.md` |
+| (next commit) | RF Review round F (12 findings) | see `docs/REVIEW_LOG.md` |
 | `417e935` | RA Optimisation pass + review round A (15 findings) | see `docs/REVIEW_LOG.md` |
 | `77158b0` | R19 Ghost overtake reaction | `ghost.js` position getter, `game.js` ghostBehind/ghostPassed, `story.js` ghost:passed |
 | `15fe1c5` | R18 Level select: per-zone memos and duck | `screens.js` `renderLevelSelect` |

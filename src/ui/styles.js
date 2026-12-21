@@ -358,6 +358,26 @@ export function injectUIStyles() {
       pointer-events: none;
     }
     .oc-lock-hint.on { opacity: 0.8; }
+    .oc-controls-strip {
+      position: absolute;
+      left: 50%;
+      top: 64px;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 40px);
+      padding: 5px 10px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      line-height: 1.5;
+      text-align: center;
+      color: var(--ink);
+      background: rgba(8, 12, 10, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      transition: opacity 400ms ease-out;
+      pointer-events: none;
+    }
+    .oc-controls-strip.on { opacity: 0.92; }
+    .oc-sound-hint { top: auto; bottom: 14px; z-index: 60; }
 
     /* Level intro card: Barlow Condensed 64px + datasheet line */
     .oc-intro {

@@ -519,7 +519,9 @@ export async function createRenderer(canvas) {
   }
 
   function setQuality(level) {
-    const next = level === 'low' || highBroken ? 'low' : 'high';
+    // 'auto' (review F, 10): WebGL2 fallback runs low, WebGPU high
+    const want = level === 'auto' ? (isWebGL ? 'low' : 'high') : level;
+    const next = want === 'low' || highBroken ? 'low' : 'high';
     if (next === qualityMode && graphs[next]) return;
     qualityMode = next;
     const g = getGraph(next);

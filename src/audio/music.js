@@ -505,11 +505,22 @@ export function createMusic(audioCtx, destination) {
     }
   }
 
-  function start(zoneId='intake') {
+  let switchTimer=0;
+  function start(zoneId='intake', fromFade=false) {
     if (disposed) return;
+    const nextZone=ZONES[zoneId]||ZONES.intake;
     // Review B, 10: resuming from pause restarted the track from its intro; keep going if it's already this zone
-    if (playing && zone===(ZONES[zoneId]||ZONES.intake)) return;
-    zone=ZONES[zoneId]||ZONES.intake;
+    if (playing && zone===nextZone && !fromFade) { clearTimeout(switchTimer); switchTimer=0; return; }
+    // Review F, 11: a zone change dips the old track out over ~0.5 s before the new one starts, instead of a hard cut
+    if (playing && zone!==nextZone && !fromFade) {
+      const t=ctx.currentTime;
+      masterGain.gain.cancelScheduledValues(t);
+      masterGain.gain.setTargetAtTime(0,t,0.12);
+      clearTimeout(switchTimer);
+      switchTimer=setTimeout(()=>{ switchTimer=0; start(zoneId,true); },520);
+      return;
+    }
+    zone=nextZone;
     ensureVoices();
     const now=ctx.currentTime;
     sectionIndex=0; sectionName='INTRO'; stepIndex=0;
@@ -621,6 +632,7 @@ export function createMusic(audioCtx, destination) {
 
   function stop() {
     playing=false;
+    clearTimeout(switchTimer); switchTimer=0;
     if(timerId!==null){clearInterval(timerId);timerId=null;}
     if(!disposed){
       const now=ctx.currentTime;

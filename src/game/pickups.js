@@ -427,7 +427,7 @@ export function createPickups(ctx, level) {
       const dy = Math.abs(playerPos.y - cp.pos.y);
       // Review E, 1: a gate across the walkway (courses run along z), not a 2.1 m circle players could walk round
       if (Math.abs(dz) <= 2.1 && Math.abs(dx) <= 5.2 && dy < 2.2) {
-        if (i !== activeCheckpointIndex) {
+        if (i > activeCheckpointIndex) { // review F nit: walking back through an earlier gate doesn't move the respawn back
           activeCheckpointIndex = i;
           activeCheckpoint.copy(cp.pos);
           // Review E, 4: levels give pad height topY + 0.45, but the capsule centre stands at topY + 0.62

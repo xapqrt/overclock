@@ -204,11 +204,14 @@ export function createScreens(uiRoot) {
       key: `vol-${key}`,
       label,
       val: () => `${Math.round((audioApi?.getVolumes?.()[key] ?? 1) * 100)}%`,
-      step: (d) => {
+      step: (d, how) => {
         const v = audioApi?.getVolumes?.()[key] ?? 1;
         let n = Math.round((v + (d < 0 ? -0.1 : 0.1)) * 10) / 10;
-        if (n > 1.001) n = 0; // clicking past 100 % wraps to 0 (mouse users step one way)
-        if (n < 0) n = 1;
+        if (how === 'press') {
+          if (n > 1.001) n = 0; // clicking past 100 % wraps to 0 (mouse users step one way)
+        } else {
+          n = Math.max(0, Math.min(1, n)); // ←/→ stop at the ends (review F, 5: → at 100 % jumped to 0 %)
+        }
         audioApi?.setVolumes?.({ [key]: n });
       },
     });
@@ -216,7 +219,12 @@ export function createScreens(uiRoot) {
       { key: 'sens', label: 'MOUSE SENSITIVITY', val: () => settings.sensitivity.toFixed(1), step: (d) => { settings.sensitivity = Math.round(Math.max(0.3, Math.min(2.5, settings.sensitivity + d * 0.1)) * 10) / 10; } },
       { key: 'invertY', label: 'INVERT Y', val: () => (settings.invertY ? 'ON' : 'OFF'), step: () => { settings.invertY = !settings.invertY; } },
       { key: 'fov', label: 'FOV', val: () => `${settings.fov}°`, step: (d) => { settings.fov = Math.max(70, Math.min(100, settings.fov + d * 5)); } },
-      { key: 'quality', label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: () => { settings.quality = settings.quality === 'high' ? 'low' : 'high'; } },
+      { key: 'quality', label: 'QUALITY', val: () => settings.quality.toUpperCase(), step: (d) => {
+        // auto → low → high → auto (review F, 10: AUTO could never be chosen again)
+        const order = ['auto', 'low', 'high'];
+        const i = Math.max(0, order.indexOf(settings.quality));
+        settings.quality = order[(i + (d < 0 ? 2 : 1)) % 3];
+      } },
       { key: 'shake', label: 'SCREEN SHAKE', val: shakeName, step: (d) => {
         const cur = !settings.screenShake ? 0 : (settings.shakeIntensity ?? 1) < 0.75 ? 1 : 2;
         const next = (cur + (d < 0 ? 2 : 1)) % 3;
@@ -514,7 +522,7 @@ export function createScreens(uiRoot) {
       };
       rows.forEach((r, i) => {
         items[i].addEventListener('click', () => {
-          r.step(1);
+          r.step(1, 'press');
           onUpdateSettings(settings);
           refreshMeta(i);
         });
@@ -728,7 +736,7 @@ export function createScreens(uiRoot) {
     elLoadAsset.textContent = String(assetName || 'LOADING');
     if (elLoadTip && !loadingEl.classList.contains('open')) {
       tipIdx = (tipIdx + 1 + Math.floor(Math.random() * (LOAD_TIPS.length - 1))) % LOAD_TIPS.length;
-      elLoadTip.textContent = LOAD_TIPS[tipIdx];
+      elLoadTip.textContent = LOAD_TIPS[tipIdx].replace(/\bPress E\b/g, `Press ${keyLabel(getBindings().interact?.[0] || 'KeyE')}`);
     }
     loadingEl.classList.add('open');
     document.documentElement.dataset.loading = '1';
