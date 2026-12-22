@@ -27,7 +27,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `253ba82` | RG Review round G (8 findings) | see `docs/REVIEW_LOG.md` |
 | `aa777fd` | Realism pass 1: FRAME COMPLETE bay walls | see `docs/REVIEW_LOG.md` |
 | `e3c9fe4` | Realism pass 2: connector sockets | see `docs/REVIEW_LOG.md` |
-| (next commit) | RH Review round H: realism (8 fixes) | see `docs/REVIEW_LOG.md` |
+| `4b70895` | RH Review round H: realism (8 fixes) | see `docs/REVIEW_LOG.md` |
 | `417e935` | RA Optimisation pass + review round A (15 findings) | see `docs/REVIEW_LOG.md` |
 | `77158b0` | R19 Ghost overtake reaction | `ghost.js` position getter, `game.js` ghostBehind/ghostPassed, `story.js` ghost:passed |
 | `15fe1c5` | R18 Level select: per-zone memos and duck | `screens.js` `renderLevelSelect` |
