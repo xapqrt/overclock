@@ -576,14 +576,9 @@ export function createPlayerController(ctx, input, sfx) {
           groundPounding = false;
           if (dashTimer > 0) {
             // Review E, 3: a jump during a ground dash (or a coyote jump just after dashing off a ledge) used to be
-            // eaten because the dash zeroed vel.y on the next step. End the dash and keep a sprint-level carry.
+            // eaten because the dash zeroed vel.y on the next step. End the dash; review G, 1: no speed cap here, so a
+            // dash+jump goes as far as a jump one frame after the dash, and air overspeed decay trims both the same way.
             dashTimer = 0;
-            const cap = Math.max(T.move.sprintSpeed, T.dash.exitSpeed || 0) * slowFactor;
-            const h = Math.hypot(vel.x, vel.z);
-            if (h > cap) {
-              vel.x *= cap / h;
-              vel.z *= cap / h;
-            }
           }
           sfx.playJump();
           bus.emit('player:jump');

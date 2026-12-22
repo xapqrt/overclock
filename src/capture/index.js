@@ -19,6 +19,7 @@
  */
 import { FIXED_DT, SHOTS, ZONES, findShot, sampleShot, shotsForZone, zoneLabel } from './paths.js';
 import { createPanel } from './panel.js';
+import { applyZoneLook } from '../render/zoneLook.js';
 import { createFreeFly } from './freefly.js';
 
 /** Fixed output presets. Backing store is pinned to 1:1 (pixel ratio 1) so the file is exactly this size. */
@@ -156,6 +157,7 @@ export async function startCapture(ctx, { LEVELS } = {}) {
     state.zoneId = mod.id;
     setStatus(`BUILDING ${zoneLabel(mod.id)}…`);
 
+    if (mod.id !== 'intake') applyZoneLook(ctx, mod.id); // review G, 3: same per-zone look as the game
     const next = await mod.build(ctx);
     if (token !== loadToken || disposed) {
       try {

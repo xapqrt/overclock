@@ -350,7 +350,8 @@ export function startNarrator(ctx) {
       for (let i = queue.length - 1; i >= 0; i--) {
         if (!queue[i].critical && !queue[i].keep) queue.splice(i, 1);
       }
-      if (!full.story) queue.unshift(...resume);
+      // Review G, 2: also when the interrupting line is a story line (then resume holds at most a cut memo line)
+      queue.unshift(...resume);
       if (full.alert) setAlertPulse(true);
       beginLine(full);
       ensureLoop();

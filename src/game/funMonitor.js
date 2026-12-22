@@ -85,5 +85,9 @@ export function createFunMonitor(bus) {
     for (const off of offs) off?.();
   }
 
-  return { update, dispose, debug: () => ({ idleT, pounds: pounds.length, hops: hops.length, deaths, fired: [...fired] }) };
+  /** Review G, 6: the 10th/25th death lines count this run's deaths, like the share card's RETRIES. */
+  function resetRun() {
+    deaths = 0;
+  }
+  return { update, dispose, resetRun, debug: () => ({ idleT, pounds: pounds.length, hops: hops.length, deaths, fired: [...fired] }) };
 }

@@ -401,8 +401,10 @@ export async function startGame(ctx) {
     const dashSprint = k('dash') === k('sprint') ? `DASH TAP ${k('dash')} · SPRINT HOLD ${k('sprint')}` : `DASH ${k('dash')} · SPRINT HOLD ${k('sprint')}`;
     return `MOVE ${move} · JUMP ${k('jump')} (AGAIN IN THE AIR, OR OFF A WALL) · ${dashSprint} · POUND ${k('pound')} · INTERACT ${k('interact')}`;
   }
+  let controlsCountPending = false;
   function maybeShowControls() {
-    if (currentLevel?.id !== 'intake') return;
+    if (currentLevel?.id !== 'intake' || !controlsCountPending) return;
+    controlsCountPending = false;
     let n = 0;
     try {
       n = Number(localStorage.getItem(CONTROLS_SEEN_KEY)) || 0;
@@ -692,6 +694,8 @@ export async function startGame(ctx) {
   }
 
   async function startFromLevel(idx) {
+    fun.resetRun?.();
+    controlsCountPending = true; // review G, 5: a fresh run (not a restart) counts toward the controls strip
     // Review F, 3: ask for the mouse inside the click that started the run; after the level load (up to a few
     // seconds) the browser no longer counts it as a user action and refuses pointer lock without a word
     if (!input.gamepadActive) input.requestLock();
@@ -916,6 +920,8 @@ export async function startGame(ctx) {
             onRestartRun: () => startFromLevel(0),
             // The reveal hides the arena and blacks out the lights; a retry has to rebuild the finale (review A, finding 1)
             onRetryLevel: async () => {
+              if (!input.gamepadActive) input.requestLock(); // review G, 4: inside the click, before the rebuild
+              fun.resetRun?.();
               // a finale replay is its own tally: time, retries, peak and splits start fresh (review B, 9)
               runTime = 0;
               deathCount = 0;

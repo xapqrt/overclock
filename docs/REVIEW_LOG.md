@@ -151,3 +151,23 @@ settings and round E's changes.
 
 Tests after round F: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless INTAKE, BOARD and FINALE
 loads: no script errors.
+
+## Round G (2026-12-22): regressions from D to F, and the full-run flow
+
+Review agent (fresh session): 8 findings (1 P1, 7 P2), no crash. It traced a whole run (title, INTAKE, parts, BOARD, parts,
+FINALE, reveal, share card, NEW RUN / REPLAY FINALE / TITLE, LEVEL SELECT) and found time, deaths, splits, tokens, ghost,
+events and audio reset correctly, and that round F's shader warm-up restores every hidden object.
+
+| # | Finding | Fix | Status |
+|---|---|---|---|
+| 1 | P1: a dash-jump went about 9 m when jump and dash were pressed together, but about 14 m one frame later | the ground jump just ends the dash, with no speed cap, so both take off the same and air overspeed decay trims both | fixed, controller tests pass |
+| 2 | P2: a memo line cut by a story line was still lost (round D, 5 only covered danger lines) | the cut line always comes back | fixed |
+| 3 | P2: capture mode (trailer and pitch stills) skipped the per-zone look | capture applies it too | fixed |
+| 4 | P2: REPLAY FINALE asked for the mouse only after the rebuild | asked inside the click | fixed |
+| 5 | P2: restarts used up the controls strip's two showings | only a fresh run counts and shows it | fixed |
+| 6 | P2: the "ten restarts" lines counted deaths across the whole session | counted per run, like the share card | fixed |
+| 7 | P2: RETRY SECTOR after buying a part could wipe unspent tokens or allow a second purchase | RETRY SECTOR is offered only until something is bought | fixed |
+| 8 | P2: a cancelled music dip could leave the track silent | the track comes back up when the dip is cancelled | fixed |
+
+Tests after round G: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless INTAKE and BOARD: no script
+errors.

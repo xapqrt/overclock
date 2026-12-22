@@ -510,7 +510,16 @@ export function createMusic(audioCtx, destination) {
     if (disposed) return;
     const nextZone=ZONES[zoneId]||ZONES.intake;
     // Review B, 10: resuming from pause restarted the track from its intro; keep going if it's already this zone
-    if (playing && zone===nextZone && !fromFade) { clearTimeout(switchTimer); switchTimer=0; return; }
+    if (playing && zone===nextZone && !fromFade) {
+      if (switchTimer) {
+        // review G, 8: a dip toward another zone was cancelled; bring this track back up
+        clearTimeout(switchTimer); switchTimer=0;
+        const t=ctx.currentTime;
+        masterGain.gain.cancelScheduledValues(t);
+        masterGain.gain.setTargetAtTime(0.62,t,0.3);
+      }
+      return;
+    }
     // Review F, 11: a zone change dips the old track out over ~0.5 s before the new one starts, instead of a hard cut
     if (playing && zone!==nextZone && !fromFade) {
       const t=ctx.currentTime;

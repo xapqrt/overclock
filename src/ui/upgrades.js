@@ -25,6 +25,9 @@ export function createUpgradeScreen(uiRoot) {
   function show(opts) {
     activeCleanup?.();
     let tokens = opts.tokensAvailable;
+    // Review G, 7: after a purchase, RETRY SECTOR would take back this zone's tokens that paid for it (or let them
+    // buy a second part), so retrying is only offered before anything is bought
+    let bought = false;
     // Review round A, finding 7: the BOM screen is a navigable list (keys + gamepad), INSTALL buttons included.
     let selKey = 'continue';
     let navItems = [];
@@ -89,10 +92,10 @@ export function createUpgradeScreen(uiRoot) {
               <span>${opts.hasNextLevel ? 'PROCEED TO NEXT SECTOR' : 'REPLAY RUN'}</span>
               <span class="oc-item-meta">[ENTER]</span>
             </button>
-            <button class="oc-menu-item" data-replay>
+            ${bought ? '' : `<button class="oc-menu-item" data-replay>
               <span>RETRY SECTOR</span>
               <span class="oc-item-meta">[${keyLabel(restartCodes()[0])}]</span>
-            </button>
+            </button>`}
           </div>
         </div>
       `;
@@ -104,6 +107,7 @@ export function createUpgradeScreen(uiRoot) {
           if (!def) return;
           if (opts.onBuy(def.id, def.cost)) {
             tokens -= def.cost;
+            bought = true;
             selKey = 'afterbuy'; // review C, 11: keep the focus on the parts list, not CONTINUE
             render();
           }
@@ -162,7 +166,7 @@ export function createUpgradeScreen(uiRoot) {
           hide();
           opts.onContinue();
         }
-      } else if (restartCodes().includes(e.code)) {
+      } else if (restartCodes().includes(e.code) && !bought) {
         e.preventDefault();
         cleanupKeys();
         hide();
