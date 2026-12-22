@@ -187,11 +187,15 @@ export function createInteractables(ctx, deps) {
       update(dt) {
         state.flash = Math.max(0, state.flash - dt * 1.6);
         const fill = state.used ? 0 : state.charged ? 1 : Math.max(0, Math.min(1, (heat.temp - START_TEMP) / def.charge));
-        for (let i = 0; i < 5; i++) {
-          const m = gaugeMats[i];
-          const on = fill * 5 > i + 0.001;
-          m.emissive.setHex(fill >= 1 ? LED.ready : LED.idle);
-          m.emissiveIntensity = on ? (fill >= 1 ? 2.6 : 1.5) : 0.04;
+        const lit = fill >= 1 ? 6 : Math.min(5, Math.ceil(fill * 5 - 0.001));
+        if (lit !== state.gaugeLit) {
+          // round P: only repaint the gauge when a segment changes
+          state.gaugeLit = lit;
+          for (let i = 0; i < 5; i++) {
+            const m = gaugeMats[i];
+            m.emissive.setHex(lit === 6 ? LED.ready : LED.idle);
+            m.emissiveIntensity = i < lit ? (lit === 6 ? 2.6 : 1.5) : 0.04;
+          }
         }
         if (state.used) {
           ledMat.emissive.setHex(LED.spent);

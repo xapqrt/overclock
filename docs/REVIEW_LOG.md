@@ -315,3 +315,22 @@ the drawn material, disposal and listeners. Not done: starting the post-BROWNOUT
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless FINALE collar and INTAKE lint shots,
 no script errors.
+
+## Round P (2026-12-22): play-feel and cost check of rounds K–O
+
+Review agent (fresh session) played through the new pieces as a first-time player and looked at their per-frame cost.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | P1: the three coolant leaks were sized for open floor and spilled over deck edges and chip pads | each spawn has its own size cap and lift; INTAKE, BOARD and FINALE leaks moved onto clear deck |
+| 2 | P1: surge lint froze in mid-air when the gust ended | live tufts keep falling, drag to a stop on the deck and settle there; reset puts them back home |
+| 3 | P2: the raised exit collar now cut across the eye line on the crown | back at eye level (14.8) and moved 2.7 m back, past the crown deck's edge, so its lower arc drops off the edge |
+| 4 | P2: the INTAKE fan's boot peak came after a sprinter reached the blades | peak at 0.4 s, back to cruise by 0.9 s; the blade angle resets with each attempt |
+| 5 | P2: after BROWNOUT the copper ahead of the drone stayed dark for seconds | the power-on front restarts 8 m behind the drone (nearest point on the route) |
+| 6 | P2: the BMC screen's fan bar crossed the job line, and the screen sat under the title card | bar on its own row, shorter job line, screen raised above the card; it only redraws when a reading changes |
+| 7 | P3: dock lamps, lift lamps and lint uploaded their buffers every frame | uploads only when a lamp changes state or a tuft moves |
+| 8 | P3: the cap bank gauge rewrote five materials every frame | repaints only when a segment changes |
+| 9 | P2: FAN SURGE's warning light and breaker LED blinked with REDUCE FLASHING on | both hold steady under that setting |
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the FINALE collar, the
+INTAKE and BOARD leaks and the BMC screen, no script errors.

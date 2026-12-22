@@ -17,7 +17,7 @@ export function createEventDirector(ctx, { player, heat, level, getSettings }) {
   let active = null;
 
   if (level?.id === 'intake') {
-    active = createIntakeFanSurge(ctx, { player, heat, level });
+    active = createIntakeFanSurge(ctx, { player, heat, level, getSettings });
   } else if (level?.id === 'board') {
     active = createBoardBrownout(ctx, { player, heat, level, getSettings });
   } else if (level?.id === 'finale') {

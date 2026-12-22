@@ -292,12 +292,14 @@ export default {
       b.trackGeo(new THREE.TorusGeometry(4.9, 0.24, 10, 40)),
       enigGoldMat
     );
-    haloOuter.position.set(0, 17.4, -46.5); // round O: raised so the collar and its latches clear the crown floor (11.4)
+    // round P: back at eye level (raised it read as a hoop on the floor) but just past the crown deck's edge (-48.2), so
+    // its lower arc drops past the edge instead of through the floor and the player looks through it at the exit
+    haloOuter.position.set(0, 14.8, -49.2);
     const haloInner = new THREE.Mesh(
       b.trackGeo(new THREE.TorusGeometry(3.6, 0.14, 8, 36)),
       whiteGoldLed
     );
-    haloInner.position.set(0, 17.4, -46.5);
+    haloInner.position.set(0, 14.8, -49.2);
     b.root.add(haloOuter, haloInner);
 
     // Round N: core-clock lift level lights. "LO" lamps on the lower deck's back edge and "HI" lamps on the upper deck's
@@ -316,17 +318,25 @@ export default {
     }
     b.root.add(liftLamps);
     const liftCol = new THREE.Color();
+    let liftKey = -1;
+    function paintLift(i, v) {
+      if (v === 2) liftCol.setRGB(0.25, 3.0, 0.7);
+      else if (v === 1) liftCol.setRGB(3.0, 1.55, 0.2);
+      else liftCol.setRGB(0.05, 0.05, 0.05);
+      liftLamps.setColorAt(i, liftCol);
+    }
     function updateLiftLamps(t) {
       const s = Math.sin(t * 0.9);
       const rising = Math.cos(t * 0.9) > 0;
       const lo = s < -0.75 ? 2 : s < -0.35 && !rising ? 1 : 0;
       const hi = s > 0.7 ? 2 : s > 0.3 && rising ? 1 : 0;
-      [lo, lo, hi, hi].forEach((v, i) => {
-        if (v === 2) liftCol.setRGB(0.25, 3.0, 0.7);
-        else if (v === 1) liftCol.setRGB(3.0, 1.55, 0.2);
-        else liftCol.setRGB(0.05, 0.05, 0.05);
-        liftLamps.setColorAt(i, liftCol);
-      });
+      const key = lo * 3 + hi; // round P: only touch the colour buffer when a lamp changes
+      if (key === liftKey) return;
+      liftKey = key;
+      paintLift(0, lo);
+      paintLift(1, lo);
+      paintLift(2, hi);
+      paintLift(3, hi);
       liftLamps.instanceColor.needsUpdate = true;
     }
     updateLiftLamps(0);
@@ -573,7 +583,8 @@ export default {
         },
         {
           type: 'leak',
-          position: new V(-2.4, 7.8, -0.2), // review A: was 2.2 m from checkpoint 1
+          position: new V(-2.6, 7.8, -2.4), // review A: was 2.2 m from checkpoint 1; round P: on the deck, capped
+          maxRadius: 1.7,
         },
         {
           type: 'bitflip',

@@ -74,7 +74,8 @@ export function createBoardBrownout(ctx, { player, heat, level, getSettings }) {
   function emitEnd(aborted = false) {
     if (!eventOpen) return;
     eventOpen = false;
-    bus.emit('event:end', { zone: 'board', name: EVENT_NAME, aborted });
+    // round P: where the drone stands, so the rail's power-on front can start just behind it instead of at the zone start
+    bus.emit('event:end', { zone: 'board', name: EVENT_NAME, aborted, at: { x: player.position.x, z: player.position.z } });
   }
 
   function update(dt) {

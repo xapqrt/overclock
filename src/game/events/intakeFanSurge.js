@@ -25,7 +25,9 @@ const CROSS_PERIOD = 2.6; // s
  * @param {import('../../core/contracts.js').GameContext} ctx
  * @param {{ player: any, heat: any, level: any }} deps
  */
-export function createIntakeFanSurge(ctx, { player, level }) {
+export function createIntakeFanSurge(ctx, { player, level, getSettings }) {
+  // round P: REDUCE FLASHING swaps the warning's scene-wide light pulse and the breaker LED blink for steady ramps
+  const calm = () => Boolean(getSettings?.()?.reduceFlashing);
   const { THREE, scene, bus } = ctx;
   const cfg = level.surge || null;
   const plates = cfg?.plates ?? [];
@@ -130,6 +132,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
       const hit = ctx.world.castRay(ray, 9, true, undefined, undefined, player.collider);
       u.ok = Boolean(hit);
       if (hit) u.h.y = 16 - hit.timeOfImpact + 0.06;
+      u.o = u.h.clone(); // original home (h moves to wherever a tuft settles)
       u.p.copy(u.h);
     }
     // round M: rays don't see colliders until one physics step has run, so keep retrying until one lands
@@ -148,6 +151,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
   drawTufts(); // hidden until placed on the first update
   function resetTufts() {
     for (const u of tuftState) {
+      if (u.o) u.h.copy(u.o);
       u.live = false;
       u.r = 0;
       u.v.set(0, 0, 0);
@@ -160,8 +164,12 @@ export function createIntakeFanSurge(ctx, { player, level }) {
       placeTufts();
       drawTufts();
     }
-    if (strength <= 0) return;
+    // round P: live tufts keep falling and settling after the gust (they froze in mid-air before)
+    let anyLive = false;
+    for (const u of tuftState) if (u.live) anyLive = true;
+    if (strength <= 0 && !anyLive) return;
     const cross = Math.sin((elapsed * Math.PI * 2) / CROSS_PERIOD);
+    let moved = false;
     for (const u of tuftState) {
       if (!u.ok) continue;
       if (!u.live && strength > 0.2 && u.h.distanceToSquared(player.position) < 225) {
@@ -169,17 +177,30 @@ export function createIntakeFanSurge(ctx, { player, level }) {
         u.v.set(0, 2 + Math.random() * 2, 0);
       }
       if (!u.live) continue;
+      moved = true;
       u.v.addScaledVector(gustDir, 22 * strength * dt).addScaledVector(sideDir, cross * 9 * strength * dt);
       u.v.y -= 6 * dt;
+      if (strength < 0.2) {
+        u.v.x *= 1 - Math.min(1, dt * 1.5);
+        u.v.z *= 1 - Math.min(1, dt * 1.5);
+      }
+      const sp = u.v.length();
+      if (sp > 12) u.v.multiplyScalar(12 / sp);
       u.p.addScaledVector(u.v, dt);
       // skid along the deck instead of sinking through it while still over the bridge line
       if (u.p.y < u.h.y && u.p.y > u.h.y - 0.5 && overDeck(u.p)) {
         u.p.y = u.h.y;
         u.v.y = Math.max(0, u.v.y) + (strength > 0.5 ? 1.2 : 0);
+        if (strength < 0.2 && Math.hypot(u.v.x, u.v.z) < 0.15) {
+          u.v.set(0, 0, 0);
+          u.live = false; // settled where it landed
+          u.h.copy(u.p);
+        }
       }
+      if (u.p.y < u.h.y - 25) u.live = false;
       u.r += 8 * dt;
     }
-    drawTufts();
+    if (moved) drawTufts(); // round P: no matrix upload while every tuft is at rest
   }
 
   /** @type {'idle'|'warn'|'gust'|'fade'|'done'} */
@@ -294,7 +315,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     for (const ps of plateState) {
       if (ps.sink > 0) ps.sink = Math.max(0, ps.sink - dt * 3);
       ps.base.position.y = 0.06 - (ps.tripped ? 0.05 : 0) - ps.sink * 0.04;
-      if (!ps.tripped) ps.ledMat.emissiveIntensity = phase === 'gust' || phase === 'warn' ? 1.4 + Math.sin(elapsed * 10) * 0.9 : 0.4;
+      if (!ps.tripped) ps.ledMat.emissiveIntensity = phase === 'gust' || phase === 'warn' ? (calm() ? 1.8 : 1.4 + Math.sin(elapsed * 10) * 0.9) : 0.4;
     }
     if (respawnCheck) {
       respawnCheck = false;
@@ -309,6 +330,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
         resetTufts();
       }
     }
+    if (phase === 'fade' || phase === 'done') updateTufts(dt, 0);
     if (phase === 'done') return;
 
     if (phase === 'idle') {
@@ -330,7 +352,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
 
     if (phase === 'warn') {
       const k = Math.min(1, phaseTime / WARN_DUR);
-      const pulse = 0.5 + 0.5 * Math.sin(phaseTime * 14);
+      const pulse = calm() ? 0.5 : 0.5 + 0.5 * Math.sin(phaseTime * 14);
       rig.applyLights(1 + k * 0.14 * pulse, { tintHex: 0xbce6ff, tintAmount: 0.16 * k });
       rig.applyFog({ tintHex: 0x16293d, tintAmount: 0.15 * k, densityMult: 1 + 0.18 * k });
       updateDust(dt, k * 0.35);

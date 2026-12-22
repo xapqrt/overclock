@@ -253,17 +253,24 @@ const boardLevel = {
     }
     root.add(dockLamps);
     const dockCol = new THREE.Color();
+    const dockState = new Int8Array(DOCKS.length).fill(-1);
     function updateDocks(t) {
-      DOCKS.forEach((dk, i) => {
+      // round P: plain loop, and the colour buffer is only re-uploaded when a lamp changes state
+      let changed = false;
+      for (let i = 0; i < DOCKS.length; i++) {
+        const dk = DOCKS[i];
         const g = gapOf(dk, t);
-        const closing = gapOf(dk, t + 0.1) < g;
-        if (g <= dk.minGap + 0.7) dockCol.setRGB(0.25, 3.0, 0.7);
-        else if (g <= dk.minGap + 4 && closing) dockCol.setRGB(3.0, 1.55, 0.2);
+        const v = g <= dk.minGap + 0.7 ? 2 : g <= dk.minGap + 4 && gapOf(dk, t + 0.1) < g ? 1 : 0;
+        if (v === dockState[i]) continue;
+        dockState[i] = v;
+        changed = true;
+        if (v === 2) dockCol.setRGB(0.25, 3.0, 0.7);
+        else if (v === 1) dockCol.setRGB(3.0, 1.55, 0.2);
         else dockCol.setRGB(0.05, 0.05, 0.05);
         dockLamps.setColorAt(i * 2, dockCol);
         dockLamps.setColorAt(i * 2 + 1, dockCol);
-      });
-      dockLamps.instanceColor.needsUpdate = true;
+      }
+      if (changed) dockLamps.instanceColor.needsUpdate = true;
     }
     updateDocks(0);
 
@@ -321,7 +328,32 @@ const boardLevel = {
       [0, 62], [0, 49], [-1.8, 45], [2, 38.5], [0, 31], [0, 26], [0, 7], [0, 2], [0, -3], [-3.5, -14.5], [2.4, -24.5], [4.2, -35], [0, -46],
       [0, -56], [0, -65], [0, -82], [0, -95.5], [0, -108],
     ];
-    kit.place(routeTrace(kit, { paths: [{ pts: routeThrough(routePts), width: 0.7 }], height: 0.09 }), { x: 0, y: STREET, z: 0, collide: false });
+    const routeLine = routeThrough(routePts);
+    kit.place(routeTrace(kit, { paths: [{ pts: routeLine, width: 0.7 }], height: 0.09 }), { x: 0, y: STREET, z: 0, collide: false });
+    /** Distance along the route trace (its u) of the point nearest to (x, z). */
+    function routeU(x, z) {
+      let best = Infinity;
+      let bestU = 0;
+      let acc = 0;
+      for (let i = 1; i < routeLine.length; i++) {
+        const [ax, az] = routeLine[i - 1];
+        const [bx, bz] = routeLine[i];
+        const dx = bx - ax;
+        const dz = bz - az;
+        const len2 = dx * dx + dz * dz;
+        const len = Math.sqrt(len2);
+        const k = len2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2)) : 0;
+        const ex = ax + dx * k - x;
+        const ez = az + dz * k - z;
+        const d2 = ex * ex + ez * ez;
+        if (d2 < best) {
+          best = d2;
+          bestU = acc + len * k;
+        }
+        acc += len;
+      }
+      return bestU;
+    }
     // shuttle rails
     kit.place(
       routeTrace(kit, {
@@ -539,7 +571,9 @@ const boardLevel = {
       if (d?.id === 'board' && traceBoot) traceBoot.value = 0;
     });
     const offBootPower = ctx.bus.on('event:end', (d) => {
-      if (d?.zone === 'board' && !d.aborted && traceBoot) traceBoot.value = 0;
+      // round P: the front restarts 8 m behind the drone, so the copper ahead of it isn't dark for seconds after the power
+      // comes back; it still visibly runs on ahead along the route
+      if (d?.zone === 'board' && !d.aborted && traceBoot) traceBoot.value = d.at ? Math.max(0, routeU(d.at.x, d.at.z) - 8) : 0;
     });
 
     function update(dt, t) {
@@ -584,7 +618,8 @@ const boardLevel = {
       enemySpawns: [
         { type: 'bug', position: new V(0, TOP.court, -4.5), patrol: [new V(-4, TOP.court, -4.5), new V(4, TOP.court, -4.5)] },
         { type: 'bug', position: new V(2.4, TOP.sink, -24.5), patrol: [new V(0.8, TOP.sink, -24.5), new V(4.0, TOP.sink, -24.5)] },
-        { type: 'leak', position: new V(-2.6, TOP.over, -49.5) }, // review A: was 2.0 m from checkpoint 2
+        // review A: was 2.0 m from checkpoint 2; round P: inward, capped and lifted over the socket field so it stays on the deck
+        { type: 'leak', position: new V(-2.4, TOP.over, -47.8), maxRadius: 1.6, lift: 0.14 },
         { type: 'bitflip', position: new V(0, TOP.island, -65) },
         { type: 'bug', position: new V(0, TOP.plaza, -102), patrol: [new V(-6, TOP.plaza, -102), new V(6, TOP.plaza, -102)] },
         { type: 'leak', position: new V(4.5, TOP.plaza, -100) },

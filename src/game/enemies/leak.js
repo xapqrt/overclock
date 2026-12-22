@@ -12,7 +12,7 @@ export function createLeakEnemy(ctx, spawn) {
   const pos = spawn.position.clone();
 
   const group = new THREE.Group();
-  group.position.set(pos.x, pos.y + 0.02, pos.z);
+  group.position.set(pos.x, pos.y + 0.02 + (spawn.lift ?? 0), pos.z);
 
   // Dark glossy spilled flux / ionized thermal oil slick (real hardware look)
   const puddleGeo = new THREE.CylinderGeometry(1, 1.03, 0.045, 28);
@@ -76,7 +76,8 @@ export function createLeakEnemy(ctx, spawn) {
   scene.add(group);
 
   const minRadius = 0.85;
-  const maxRadius = 2.75;
+  // round P: a level can cap the spread so the slick stays on its deck instead of hanging over a gap
+  const maxRadius = Math.max(minRadius, spawn.maxRadius ?? 2.75);
   let age = 0;
   let currentRadius = minRadius;
 

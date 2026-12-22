@@ -687,6 +687,7 @@ export default {
       if (d?.id === 'intake') {
         bootT = 0;
         bootFrom = fanW; // round M: blend from the current speed, so a restart doesn't stop the blades dead for a frame
+        fanAngle = 0; // round P: the same blade timing on every attempt
       }
     });
     const shaftMat = shaftMesh?.material;
@@ -710,7 +711,7 @@ export default {
     );
     oled.position.z = 0.075;
     oledGroup.add(bezel, oled);
-    oledGroup.position.set(-8.9, 13.2, 8.6);
+    oledGroup.position.set(-8.9, 13.9, 8.6); // round P: above the zone title card
     oledGroup.rotation.y = 0.3;
     b.root.add(oledGroup);
     let coreC = 45;
@@ -718,7 +719,14 @@ export default {
     const offHeat = ctx.bus.on('heat', (d) => {
       if (Number.isFinite(d?.temp)) coreC = d.temp;
     });
+    let oledKey = '';
     function drawOled() {
+      // round P: only redraw and re-upload the texture when what it shows has changed
+      const rpm = Math.round((4200 * fanW) / 0.14 / 10) * 10;
+      const bar = Math.max(2, Math.round(124 * Math.min(1, fanW / 0.42)));
+      const key = `${coreC.toFixed(1)}|${rpm}|${bar}`;
+      if (key === oledKey) return;
+      oledKey = key;
       oledG.fillStyle = '#000';
       oledG.fillRect(0, 0, 128, 64);
       oledG.fillStyle = '#a8dcff';
@@ -727,17 +735,18 @@ export default {
       oledG.fillStyle = coreC >= 90 ? '#ff6a4a' : coreC >= 80 ? '#ffb45a' : '#a8dcff';
       oledG.fillText(`CORE ${coreC.toFixed(1)} C`, 2, 26);
       oledG.fillStyle = '#a8dcff';
-      oledG.fillText(`FAN0 ${String(Math.round((4200 * fanW) / 0.14)).padStart(5, ' ')} RPM`, 2, 40);
-      oledG.fillRect(2, 50, Math.max(2, 124 * Math.min(1, fanW / 0.42)), 6);
-      oledG.fillText('JOB 1142 RUN', 66, 11 + 50);
+      oledG.fillText(`FAN0 ${String(rpm).padStart(5, ' ')} RPM`, 2, 40);
+      oledG.fillRect(2, 45, bar, 4);
+      oledG.fillText('JOB 1142', 2, 60); // round P: own row, no longer clipped or crossed by the bar
       oledTex.needsUpdate = true;
     }
     drawOled();
 
     function update(dt, t) {
       bootT += dt;
-      const curve = bootT < 0.9 ? 0.42 * (bootT / 0.9) ** 2 : bootT < 2.4 ? 0.42 - 0.28 * THREE.MathUtils.smoothstep(bootT, 0.9, 2.4) : 0.14;
-      fanW = bootT < 0.35 ? THREE.MathUtils.lerp(bootFrom, curve, THREE.MathUtils.smoothstep(bootT, 0, 0.35)) : curve;
+      // round P: squeezed so the peak (0.4 s) and settle (0.9 s) are over before a sprinter reaches the blades (~1.2 s)
+      const curve = bootT < 0.4 ? 0.42 * (bootT / 0.4) ** 2 : bootT < 0.9 ? 0.42 - 0.28 * THREE.MathUtils.smoothstep(bootT, 0.4, 0.9) : 0.14;
+      fanW = bootT < 0.2 ? THREE.MathUtils.lerp(bootFrom, curve, THREE.MathUtils.smoothstep(bootT, 0, 0.2)) : curve;
       fanAngle += fanW * dt;
       if (shaftMat) shaftMat.opacity = shaftBase * (0.82 + 0.18 * Math.cos(fanAngle * 7));
       if ((oledT += dt) > 0.25) {
@@ -796,7 +805,8 @@ export default {
         },
         {
           type: 'leak',
-          position: new V(-1.8, 9.9, -70.2), // review A: was 2.3 m from checkpoint 2, so respawns landed in the grown leak
+          position: new V(-2.4, 9.9, -67.8), // review A: was 2.3 m from checkpoint 2; round P: back from the deck edge, capped
+          maxRadius: 1.6,
         },
         {
           type: 'bug',
