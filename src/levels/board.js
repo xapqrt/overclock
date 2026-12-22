@@ -482,7 +482,18 @@ const boardLevel = {
     });
     storyTextures.push(...holtNote.userData.textures);
 
+    // Round M: the power rail energises at the zone start and again when BROWNOUT's power comes back: a bright front
+    // runs along the copper route traces (34 m/s), so the route is shown in the first seconds
+    const traceBoot = kit.m.traceBoot;
+    const offBootStart = ctx.bus.on('level:start', (d) => {
+      if (d?.id === 'board' && traceBoot) traceBoot.value = 0;
+    });
+    const offBootPower = ctx.bus.on('event:end', (d) => {
+      if (d?.zone === 'board' && !d.aborted && traceBoot) traceBoot.value = 0;
+    });
+
     function update(dt, t) {
+      if (traceBoot && traceBoot.value < 1e3) traceBoot.value = traceBoot.value + 34 * dt > 400 ? 1e4 : traceBoot.value + 34 * dt;
       ferry1.setPose(0, 16 + Math.sin(t * 0.65) * 8.5);
       ferry2.setPose(Math.sin(t * 0.85) * 3.8, -56);
       ferry3.setPose(0, -82 + Math.cos(t * 0.75) * 8.2);
@@ -555,6 +566,8 @@ const boardLevel = {
       heatRate: 1.35,
       update,
       dispose() {
+        offBootStart();
+        offBootPower();
         backdrop.dispose?.();
         for (const l of lights) l.dispose?.();
         for (const body of bodies) {

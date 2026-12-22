@@ -104,7 +104,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
   // swinging with the same crosswind that pushes the drone, so the wind's direction and rhythm show before it hits.
   const TUFT_HOME = [[-1.6, -64.5], [1.2, -68], [-0.9, -72.8], [2.3, -80], [-2.6, -84], [0.6, -88.5], [-1.4, -96], [1.8, -98.5]];
   const tuftGeo = new THREE.IcosahedronGeometry(0.16, 1);
-  const tuftMat = new THREE.MeshStandardMaterial({ color: 0x77746e, roughness: 0.97, metalness: 0 });
+  const tuftMat = new THREE.MeshStandardMaterial({ color: 0x77746e, roughness: 0.97, metalness: 0, flatShading: false });
   disposables.push(tuftGeo, tuftMat);
   const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, TUFT_HOME.length);
   tufts.frustumCulled = false;
@@ -128,13 +128,14 @@ export function createIntakeFanSurge(ctx, { player, level }) {
       if (hit) u.h.y = 16 - hit.timeOfImpact + 0.08;
       u.p.copy(u.h);
     }
-    tuftsPlaced = true;
+    // round M: rays don't see colliders until one physics step has run, so keep retrying until one lands
+    tuftsPlaced = tuftState.some((u) => u.ok);
   }
   function drawTufts() {
     for (let i = 0; i < tuftState.length; i++) {
       const u = tuftState[i];
       const visible = u.ok && u.p.y > u.h.y - 25;
-      tS.set(visible ? 1 : 0, visible ? 0.7 : 0, visible ? 1 : 0);
+      tS.set(visible ? 1.1 : 0, visible ? 0.38 : 0, visible ? 1.1 : 0); // squashed, so a clump reads as lint, not a pebble
       tQ.setFromAxisAngle(sideDir, u.r);
       tufts.setMatrixAt(i, tM.compose(u.p, tQ, tS));
     }
@@ -151,7 +152,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     drawTufts();
   }
   function updateTufts(dt, strength) {
-    if (!tuftsPlaced) {
+    if (!tuftsPlaced && elapsed > 0.1) {
       placeTufts();
       drawTufts();
     }
@@ -167,6 +168,11 @@ export function createIntakeFanSurge(ctx, { player, level }) {
       u.v.addScaledVector(gustDir, 22 * strength * dt).addScaledVector(sideDir, cross * 9 * strength * dt);
       u.v.y -= 6 * dt;
       u.p.addScaledVector(u.v, dt);
+      // skid along the deck instead of sinking through it while still over the bridge line
+      if (u.p.y < u.h.y && Math.abs(u.p.x) < 4 && u.p.z > -101) {
+        u.p.y = u.h.y;
+        u.v.y = Math.max(0, u.v.y) + (strength > 0.5 ? 1.2 : 0);
+      }
       u.r += 8 * dt;
     }
     drawTufts();

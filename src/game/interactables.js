@@ -124,11 +124,12 @@ export function createInteractables(ctx, deps) {
       m.emissiveIntensity = 0;
       gaugeMats.push(m);
       const s = new THREE.Mesh(segGeo, m);
-      s.position.set(-0.55 + i * 0.13, 0.24, 0.52);
+      s.position.set(-0.7 + i * 0.13, 0.24, 0.52); // round M: clear of the status LED at x 0.05
+      s.castShadow = false;
       root.add(s);
     }
     for (const m of root.children) {
-      m.castShadow = true;
+      m.castShadow = !gaugeMats.includes(m.material); // gauge segments are tiny lamps: no shadow pass
       m.receiveShadow = true;
     }
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, time, uv, fract, smoothstep, float, vec3, mix, step, sin, exp, positionView, positionWorld, texture } from 'three/tsl';
+import { attribute, time, uv, fract, smoothstep, float, vec3, mix, step, sin, exp, positionView, positionWorld, texture, uniform } from 'three/tsl';
 import { microSurface } from '../../render/microSurface.js';
 import { createChipAtlas, createSilkAtlas, createSleeveAtlas, createMaskTexture, createStripTexture, createDieTexture, createBrushedTexture } from './atlas.js';
 
@@ -103,8 +103,14 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     const ph = fract(uv().x.div(period).sub(time.mul(pulse.y).div(period)).add(pulse.x));
     const head = smoothstep(0.7, 1.0, ph);
     const glow = float(0.12).add(head.mul(head).mul(1.9));
-    m.emissiveNode = tint.mul(glow).mul(fogAtt);
+    // Round M: power-on sweep. traceBoot is metres along the trace (1e4 = steady state). Ahead of it the trace is
+    // dim; a bright front runs along it, so the whole route lights up from the connector to the die.
+    const boot = uniform(1e4);
+    const lit = step(uv().x, boot);
+    const front = smoothstep(boot.sub(4), boot, uv().x).mul(lit);
+    m.emissiveNode = tint.mul(glow.mul(mix(float(0.15), float(1.0), lit)).add(front.mul(3.0))).mul(fogAtt);
     mats.trace = m;
+    mats.traceBoot = boot;
   }
 
   // --- status LEDs: tiny emissive parts, optionally blinking (aPulse = phase, rate Hz; rate 0 = steady) ---

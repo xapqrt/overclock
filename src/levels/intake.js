@@ -682,8 +682,12 @@ export default {
     let fanAngle = 0;
     let bootT = Infinity;
     let fanW = 0.14;
+    let bootFrom = 0;
     const offBoot = ctx.bus.on('level:start', (d) => {
-      if (d?.id === 'intake') bootT = 0;
+      if (d?.id === 'intake') {
+        bootT = 0;
+        bootFrom = fanW; // round M: blend from the current speed, so a restart doesn't stop the blades dead for a frame
+      }
     });
     const shaftMat = shaftMesh?.material;
     const shaftBase = shaftMat?.opacity ?? 0;
@@ -732,7 +736,8 @@ export default {
 
     function update(dt, t) {
       bootT += dt;
-      fanW = bootT < 0.9 ? 0.42 * (bootT / 0.9) ** 2 : bootT < 2.4 ? 0.42 - 0.28 * THREE.MathUtils.smoothstep(bootT, 0.9, 2.4) : 0.14;
+      const curve = bootT < 0.9 ? 0.42 * (bootT / 0.9) ** 2 : bootT < 2.4 ? 0.42 - 0.28 * THREE.MathUtils.smoothstep(bootT, 0.9, 2.4) : 0.14;
+      fanW = bootT < 0.35 ? THREE.MathUtils.lerp(bootFrom, curve, THREE.MathUtils.smoothstep(bootT, 0, 0.35)) : curve;
       fanAngle += fanW * dt;
       if (shaftMat) shaftMat.opacity = shaftBase * (0.82 + 0.18 * Math.cos(fanAngle * 7));
       if ((oledT += dt) > 0.25) {

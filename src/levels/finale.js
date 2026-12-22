@@ -300,6 +300,45 @@ export default {
     haloInner.position.set(0, 14.8, -46.5);
     b.root.add(haloOuter, haloInner);
 
+    // Round M: nine retention latches around the collar light up as this zone's tokens come in, so the goal reads as a
+    // frame being filled; they ride on the collar, which also makes its spin visible (a spinning torus looks still)
+    const LATCHES = 9;
+    const latches = new THREE.InstancedMesh(
+      b.trackGeo(new THREE.BoxGeometry(0.6, 1.0, 0.35)),
+      b.trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff })),
+      LATCHES,
+    );
+    {
+      const m4 = new THREE.Matrix4();
+      for (let i = 0; i < LATCHES; i++) {
+        const a = (i / LATCHES) * Math.PI * 2;
+        m4.makeRotationZ(a).setPosition(Math.cos(a) * 5.45, Math.sin(a) * 5.45, 0);
+        latches.setMatrixAt(i, m4);
+      }
+    }
+    haloOuter.add(latches);
+    const latchCol = new THREE.Color();
+    let latchFlash = 0;
+    let latchesLit = 0;
+    const paintLatches = (n) => {
+      latchesLit = n;
+      for (let i = 0; i < LATCHES; i++) {
+        if (i < n) latchCol.setRGB(2.4 + latchFlash * 2, 1.9 + latchFlash * 1.6, 1.1 + latchFlash);
+        else latchCol.setRGB(0.06, 0.05, 0.04);
+        latches.setColorAt(i, latchCol);
+      }
+      latches.instanceColor.needsUpdate = true;
+    };
+    paintLatches(0);
+    const offLatchTok = ctx.bus.on('token', (d) => {
+      if (!d || !d.total) return;
+      latchFlash = 1;
+      paintLatches(Math.round((Math.min(d.count, d.total) / d.total) * LATCHES));
+    });
+    const offLatchStart = ctx.bus.on('level:start', (d) => {
+      if (d?.id === 'finale') paintLatches(0);
+    });
+
     moveToArena(c);
 
     // === 2. FINALE REVEAL: WREN'S PHOTOGRAPH, RECONSTRUCTED BLOCK BY BLOCK (docs/NARRATIVE_BIBLE.md "Ending") ===
@@ -391,6 +430,10 @@ export default {
         haloOuter.rotation.z = t * 0.45 * haloBoost;
         haloInner.rotation.z = -t * 0.85 * haloBoost;
         haloInner.rotation.x = Math.sin(t * 0.6) * 0.25;
+        if (latchFlash > 0) {
+          latchFlash = Math.max(0, latchFlash - dt * 1.5);
+          paintLatches(latchesLit);
+        }
       } else if (recon && photoTex) {
         const k = (revealTime - RECON_START) / RECON_TIME;
         // Ease-in: a few blocks first, then the rest converge quickly
@@ -536,6 +579,8 @@ export default {
       reveal,
       getRevealImage,
       dispose: () => {
+        offLatchTok();
+        offLatchStart();
         if (backdrop?.root) backdrop.root.visible = true;
         backdrop.dispose();
         ctx.scene.environmentIntensity = 0.85;

@@ -260,3 +260,26 @@ Eight grey lint clumps rest on the bridges ahead of the surge (each placed on th
 the gust reaches them they lift and tumble toward the exit, swinging with the same crosswind that pushes the drone, so the
 wind's direction and rhythm show a moment before it hits. A respawn behind the surge line or a reset puts them back.
 One draw call. Checked headless: they rest on the bridge, no script errors.
+
+## Round M (2026-12-22): fixes to rounds K–L, and new beats for BOARD and FINALE
+
+Review agent (fresh session) re-checked rounds K and L and proposed six beats for the later zones; two are in.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | P2: the surge lint could stay hidden all zone (rays miss colliders until one physics step has run) | placement retries until a ray lands |
+| 2 | lint read as pebbles and sank through the deck after lifting | squashed clumps that skid along the deck |
+| 3 | a restart stopped the fan blades dead for a frame before the boot | the boot blends from the current speed |
+| 4 | the fan's cruise hum was quieter than before round K | cruise back to the old level; the boot peak goes above it |
+| 5 | the cap bank gauge's last segment merged with the status LED; segments cast shadows | segments moved clear; no shadows |
+
+New:
+- **BOARD CITY power rail:** at the zone start, and again when BROWNOUT's power comes back, a bright front runs along the
+  copper route traces at 34 m/s, dim ahead of it, so the route lights up in the first seconds.
+- **FRAME COMPLETE collar latches:** nine latches ride on the exit collar and light warm white as this zone's tokens come
+  in (with a flash on each pickup), so the goal reads as a frame being filled and the collar's spin is visible.
+  Shot: `docs/shots/round-m-finale-latches.jpg`.
+
+Still open: shuttle dock lights, core-lift level lights, bulk-cap hold-up rings in BROWNOUT, collar seating at the crown.
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless BOARD and FINALE: no script errors.

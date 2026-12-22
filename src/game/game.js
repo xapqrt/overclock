@@ -1231,7 +1231,8 @@ export async function startGame(ctx) {
     currentLevel.update(simDt, simTime);
     // Round K, 1: the fan's roar follows its cold-boot spin-up in INTAKE
     if (fanAudio && currentLevel.fanSpeed) {
-      const p = Math.round((0.45 + 0.55 * currentLevel.fanSpeed()) * 50) / 50;
+      // cruise (0.14 rad/s) keeps the old 0.7; the boot peak reaches 1.0
+      const p = Math.round(Math.max(0.45, Math.min(1, 0.7 + 0.3 * (currentLevel.fanSpeed() * 0.42 - 0.14) / 0.28)) * 50) / 50;
       if (p !== lastFanParam) {
         lastFanParam = p;
         fanAudio.setParam(p);
