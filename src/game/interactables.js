@@ -115,6 +115,18 @@ export function createInteractables(ctx, deps) {
     const led = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 0.06, 0.08)), ledMat);
     led.position.set(0.05, 0.25, 0.5);
     root.add(led);
+    // Round K, 3: a 5-segment charge gauge that fills with the drone's temperature, so "heat is fuel" is visible
+    // before the prompt explains it; full = amber, and the sled's rim starts to glow so it can be spotted from afar
+    const gaugeMats = [];
+    const segGeo = track(new THREE.BoxGeometry(0.1, 0.05, 0.16));
+    for (let i = 0; i < 5; i++) {
+      const m = ledMaterial();
+      m.emissiveIntensity = 0;
+      gaugeMats.push(m);
+      const s = new THREE.Mesh(segGeo, m);
+      s.position.set(-0.55 + i * 0.13, 0.24, 0.52);
+      root.add(s);
+    }
     for (const m of root.children) {
       m.castShadow = true;
       m.receiveShadow = true;
@@ -150,7 +162,7 @@ export function createInteractables(ctx, deps) {
         if (state.used) return null;
         if (state.charged) return `CAP BANK · CHARGED · STEP ON THE SLED`;
         const after = heat.temp - def.charge;
-        if (after < START_TEMP) return `CAP BANK · NEED ${Math.ceil(START_TEMP + def.charge)} °C`;
+        if (after < START_TEMP) return `CAP BANK · CHARGING ${heat.temp.toFixed(0)}/${Math.ceil(START_TEMP + def.charge)} °C`;
         return `[${keyLabelFor()}] DISCHARGE ${def.charge} °C · CAP BANK · → ${after.toFixed(0)} °C`;
       },
       canPrompt: () => !state.used && !state.charged,
@@ -173,6 +185,13 @@ export function createInteractables(ctx, deps) {
       },
       update(dt) {
         state.flash = Math.max(0, state.flash - dt * 1.6);
+        const fill = state.used ? 0 : state.charged ? 1 : Math.max(0, Math.min(1, (heat.temp - START_TEMP) / def.charge));
+        for (let i = 0; i < 5; i++) {
+          const m = gaugeMats[i];
+          const on = fill * 5 > i + 0.001;
+          m.emissive.setHex(fill >= 1 ? LED.ready : LED.idle);
+          m.emissiveIntensity = on ? (fill >= 1 ? 2.6 : 1.5) : 0.04;
+        }
         if (state.used) {
           ledMat.emissive.setHex(LED.spent);
           rimMat.emissiveIntensity = 0;
@@ -198,7 +217,9 @@ export function createInteractables(ctx, deps) {
         } else {
           ledMat.emissive.setHex(LED.idle);
           ledMat.emissiveIntensity = 1.6 + Math.sin(performance.now() * 0.003) * 0.4;
-          rimMat.emissiveIntensity = 0;
+          // ready to discharge: a faint amber pulse on the sled marks where the launch will happen
+          rimMat.emissive.setHex(LED.ready);
+          rimMat.emissiveIntensity = fill >= 1 ? 0.5 + 0.3 * Math.sin(performance.now() * 0.004) : 0;
         }
         sled.position.y = 0.04 + (state.used ? 0.06 : 0);
       },

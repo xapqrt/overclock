@@ -234,3 +234,22 @@ Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; al
   still add theirs on top.
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; INTAKE capture renders with no script errors.
+
+## Round K (2026-12-22): new design beats for the first minute
+
+A design review (fresh session) traced the first three minutes of INTAKE and proposed six new beats; three are in. It
+also re-checked rounds I and J and found no regressions.
+
+- **Cold boot:** at each INTAKE start the fan spins up hard (peak 0.42 rad/s at 0.9 s, while the drone is still about 3 s
+  from the blades), then settles to its cruise speed; the light shafts flicker with each blade pass and the fan's roar
+  follows the spin.
+- **BMC status screen:** a small OLED on the fan shroud shows live core temperature (amber at 80, red at 90), fan RPM
+  counting through the boot overshoot, a PWM bar and the job number, in chunky real-OLED pixels.
+  Shot: `docs/shots/round-k-intake-boot-oled.jpg`.
+- **Cap bank charge gauge:** a 5-segment LED bar on every cap bank fills with the drone's temperature and turns amber when a
+  discharge is possible; the launch sled's rim then pulses faintly so it can be spotted from afar. The prompt reads
+  "CHARGING 61/65 °C" instead of "NEED 65 °C". Not checked on screen yet (the headless camera couldn't be placed on the pad).
+
+Still open from the review: surge-blown lint on the bridges, a power-on LED sweep along the route, heat labels on the drone.
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless INTAKE start: no script errors.

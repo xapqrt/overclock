@@ -191,7 +191,7 @@ export default {
     });
 
     // Cold-white light shafts streaming between the giant fan blades (kept tight behind blades)
-    addSoftLightShafts(
+    const shaftMesh = addSoftLightShafts(
       THREE,
       b,
       shaftTex,
@@ -676,8 +676,70 @@ export default {
     const tmpQuat = new THREE.Quaternion();
     const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
+    // Round K, 1: cold boot. A server blasts its fans at power-on and then settles: at each zone start the fan spins up
+    // hard (peak 0.42 rad/s at 0.9 s, while the drone is still ~3 s from the blades), then eases to its 0.14 cruise.
+    // The light shafts flicker with each blade pass. Capture and title (no level:start) just cruise.
+    let fanAngle = 0;
+    let bootT = Infinity;
+    let fanW = 0.14;
+    const offBoot = ctx.bus.on('level:start', (d) => {
+      if (d?.id === 'intake') bootT = 0;
+    });
+    const shaftMat = shaftMesh?.material;
+    const shaftBase = shaftMat?.opacity ?? 0;
+
+    // Round K, 4: the fan's own BMC status screen on the shroud, chunky OLED pixels, live core temperature and RPM
+    const oledCanvas = document.createElement('canvas');
+    oledCanvas.width = 128;
+    oledCanvas.height = 64;
+    const oledG = oledCanvas.getContext('2d');
+    const oledTex = new THREE.CanvasTexture(oledCanvas);
+    oledTex.magFilter = THREE.NearestFilter;
+    oledTex.minFilter = THREE.LinearFilter;
+    oledTex.colorSpace = THREE.SRGBColorSpace;
+    localTextures.push(oledTex);
+    const oledGroup = new THREE.Group();
+    const bezel = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(3.5, 1.9, 0.14)), b.trackMat(new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.5, metalness: 0.2 })));
+    const oled = new THREE.Mesh(
+      b.trackGeo(new THREE.PlaneGeometry(3.2, 1.6)),
+      b.trackMat(new THREE.MeshStandardMaterial({ color: 0x020305, emissive: 0xffffff, emissiveMap: oledTex, emissiveIntensity: 0.85, roughness: 0.15 })),
+    );
+    oled.position.z = 0.075;
+    oledGroup.add(bezel, oled);
+    oledGroup.position.set(-8.9, 13.2, 8.6);
+    oledGroup.rotation.y = 0.3;
+    b.root.add(oledGroup);
+    let coreC = 45;
+    let oledT = 1;
+    const offHeat = ctx.bus.on('heat', (d) => {
+      if (Number.isFinite(d?.temp)) coreC = d.temp;
+    });
+    function drawOled() {
+      oledG.fillStyle = '#000';
+      oledG.fillRect(0, 0, 128, 64);
+      oledG.fillStyle = '#a8dcff';
+      oledG.font = '10px monospace';
+      oledG.fillText('BMC HOST4  GPU0', 2, 11);
+      oledG.fillStyle = coreC >= 90 ? '#ff6a4a' : coreC >= 80 ? '#ffb45a' : '#a8dcff';
+      oledG.fillText(`CORE ${coreC.toFixed(1)} C`, 2, 26);
+      oledG.fillStyle = '#a8dcff';
+      oledG.fillText(`FAN0 ${String(Math.round((4200 * fanW) / 0.14)).padStart(5, ' ')} RPM`, 2, 40);
+      oledG.fillRect(2, 50, Math.max(2, 124 * Math.min(1, fanW / 0.42)), 6);
+      oledG.fillText('JOB 1142 RUN', 66, 11 + 50);
+      oledTex.needsUpdate = true;
+    }
+    drawOled();
+
     function update(dt, t) {
-      const spin = t * 0.14;
+      bootT += dt;
+      fanW = bootT < 0.9 ? 0.42 * (bootT / 0.9) ** 2 : bootT < 2.4 ? 0.42 - 0.28 * THREE.MathUtils.smoothstep(bootT, 0.9, 2.4) : 0.14;
+      fanAngle += fanW * dt;
+      if (shaftMat) shaftMat.opacity = shaftBase * (0.82 + 0.18 * Math.cos(fanAngle * 7));
+      if ((oledT += dt) > 0.25) {
+        oledT = 0;
+        drawOled();
+      }
+      const spin = fanAngle;
       rotorHubGroup.rotation.z = spin;
       for (let i = 0; i < fanBlades.length; i++) {
         const fb = fanBlades[i];
@@ -778,7 +840,11 @@ export default {
       exit: { position: new V(0, 10.4, -110.2), radius: 2.0 },
       heatRate: 1.05,
       update,
+      /** 0..1 fan speed for the fan's sound (round K, 1) */
+      fanSpeed: () => fanW / 0.42,
       dispose: () => {
+        offBoot();
+        offHeat();
         if (ctx.world.getRigidBody(hubColliderBody.handle)) {
           ctx.world.removeRigidBody(hubColliderBody);
         }

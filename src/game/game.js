@@ -183,6 +183,7 @@ export async function startGame(ctx) {
   let eventDirector = null;
   /** @type {ReturnType<typeof createSpatialSource> | null} */
   let fanAudio = null;
+  let lastFanParam = -1;
   /** @type {ReturnType<typeof createViewmodel> | null} */
   let viewmodel = null;
 
@@ -1228,6 +1229,14 @@ export async function startGame(ctx) {
 
     simTime += simDt;
     currentLevel.update(simDt, simTime);
+    // Round K, 1: the fan's roar follows its cold-boot spin-up in INTAKE
+    if (fanAudio && currentLevel.fanSpeed) {
+      const p = Math.round((0.45 + 0.55 * currentLevel.fanSpeed()) * 50) / 50;
+      if (p !== lastFanParam) {
+        lastFanParam = p;
+        fanAudio.setParam(p);
+      }
+    }
 
     // Fixed-timestep physics (1/60 with accumulator)
     accumulator = Math.min(accumulator + simDt, FIXED_DT * 6);
