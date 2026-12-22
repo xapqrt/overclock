@@ -253,3 +253,10 @@ also re-checked rounds I and J and found no regressions.
 Still open from the review: surge-blown lint on the bridges, a power-on LED sweep along the route, heat labels on the drone.
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless INTAKE start: no script errors.
+
+## Round L (2026-12-22): FAN SURGE lint
+
+Eight grey lint clumps rest on the bridges ahead of the surge (each placed on the surface under it by a ray at load). When
+the gust reaches them they lift and tumble toward the exit, swinging with the same crosswind that pushes the drone, so the
+wind's direction and rhythm show a moment before it hits. A respawn behind the surge line or a reset puts them back.
+One draw call. Checked headless: they rest on the bridge, no script errors.

@@ -99,6 +99,79 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     return { pos, group: g, base, ledMat, tripped: false, sink: 0 };
   });
 
+  // ---------------------------------------------------------------- lint tufts (round L)
+  // Grey dust-lint clumps rest on the bridges ahead; when the gust reaches them they lift and tumble toward the exit,
+  // swinging with the same crosswind that pushes the drone, so the wind's direction and rhythm show before it hits.
+  const TUFT_HOME = [[-1.6, -64.5], [1.2, -68], [-0.9, -72.8], [2.3, -80], [-2.6, -84], [0.6, -88.5], [-1.4, -96], [1.8, -98.5]];
+  const tuftGeo = new THREE.IcosahedronGeometry(0.16, 1);
+  const tuftMat = new THREE.MeshStandardMaterial({ color: 0x77746e, roughness: 0.97, metalness: 0 });
+  disposables.push(tuftGeo, tuftMat);
+  const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, TUFT_HOME.length);
+  tufts.frustumCulled = false;
+  group.add(tufts);
+  const tuftState = TUFT_HOME.map(([x, z]) => ({ h: new THREE.Vector3(x, 0, z), p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0, live: false, ok: false }));
+  const tM = new THREE.Matrix4();
+  const tQ = new THREE.Quaternion();
+  const tS = new THREE.Vector3();
+  let tuftsPlaced = false;
+  function placeTufts() {
+    // rest each tuft on whatever surface is under it (colliders exist only after the level is built)
+    const RAPIER = ctx.RAPIER;
+    if (!RAPIER || !ctx.world) return;
+    const ray = new RAPIER.Ray({ x: 0, y: 16, z: 0 }, { x: 0, y: -1, z: 0 });
+    for (const u of tuftState) {
+      ray.origin.x = u.h.x;
+      ray.origin.y = 16;
+      ray.origin.z = u.h.z;
+      const hit = ctx.world.castRay(ray, 9, true, undefined, undefined, player.collider);
+      u.ok = Boolean(hit);
+      if (hit) u.h.y = 16 - hit.timeOfImpact + 0.08;
+      u.p.copy(u.h);
+    }
+    tuftsPlaced = true;
+  }
+  function drawTufts() {
+    for (let i = 0; i < tuftState.length; i++) {
+      const u = tuftState[i];
+      const visible = u.ok && u.p.y > u.h.y - 25;
+      tS.set(visible ? 1 : 0, visible ? 0.7 : 0, visible ? 1 : 0);
+      tQ.setFromAxisAngle(sideDir, u.r);
+      tufts.setMatrixAt(i, tM.compose(u.p, tQ, tS));
+    }
+    tufts.instanceMatrix.needsUpdate = true;
+  }
+  drawTufts(); // hidden until placed on the first update
+  function resetTufts() {
+    for (const u of tuftState) {
+      u.live = false;
+      u.r = 0;
+      u.v.set(0, 0, 0);
+      u.p.copy(u.h);
+    }
+    drawTufts();
+  }
+  function updateTufts(dt, strength) {
+    if (!tuftsPlaced) {
+      placeTufts();
+      drawTufts();
+    }
+    if (strength <= 0) return;
+    const cross = Math.sin((elapsed * Math.PI * 2) / CROSS_PERIOD);
+    for (const u of tuftState) {
+      if (!u.ok) continue;
+      if (!u.live && strength > 0.2 && u.h.distanceToSquared(player.position) < 225) {
+        u.live = true;
+        u.v.set(0, 2 + Math.random() * 2, 0);
+      }
+      if (!u.live) continue;
+      u.v.addScaledVector(gustDir, 22 * strength * dt).addScaledVector(sideDir, cross * 9 * strength * dt);
+      u.v.y -= 6 * dt;
+      u.p.addScaledVector(u.v, dt);
+      u.r += 8 * dt;
+    }
+    drawTufts();
+  }
+
   /** @type {'idle'|'warn'|'gust'|'fade'|'done'} */
   let phase = 'idle';
   let elapsed = 0;
@@ -223,11 +296,13 @@ export function createIntakeFanSurge(ctx, { player, level }) {
         phase = 'idle';
         phaseTime = 0;
         levelSmooth = level01;
+        resetTufts();
       }
     }
     if (phase === 'done') return;
 
     if (phase === 'idle') {
+      if (!tuftsPlaced) updateTufts(dt, 0);
       if (shouldTrigger()) {
         rig.capture();
         phase = level01 <= 0 ? 'done' : 'warn';
@@ -264,6 +339,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
       const strength = rampIn * (0.35 + 0.65 * levelSmooth);
       applyWind(dt, strength);
       updateDust(dt, strength);
+      updateTufts(dt, strength);
       const wobble = 0.06 * Math.sin(phaseTime * 9.3);
       rig.applyLights(1 + (0.18 + wobble) * strength, { tintHex: 0xc2ecff, tintAmount: 0.2 * strength });
       rig.applyFog({ tintHex: 0x1c3147, tintAmount: 0.22 * strength, densityMult: 1 + 0.32 * strength });
@@ -300,6 +376,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
     if (eventOpen) emitEnd(true); // reset/dispose: the set piece was abandoned, not finished
     phase = 'idle';
     respawnCheck = false;
+    resetTufts();
     elapsed = 0;
     phaseTime = 0;
     buffetTimer = 0;
