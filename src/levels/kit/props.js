@@ -59,7 +59,7 @@ function fillet(h, run, depth, x, side = 1, y = 0, z = 0) {
   }
   // smooth along the concave curve, hard at the end caps (flat normals showed every segment as a band)
   const smooth = toCreasedNormals(g, Math.PI / 3);
-  g.dispose();
+  if (smooth !== g) g.dispose(); // round U: non-indexed input comes back as the same object
   g = smooth;
   return g;
 }

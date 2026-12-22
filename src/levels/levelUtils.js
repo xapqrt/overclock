@@ -320,6 +320,7 @@ export function createLevelBuilder(ctx) {
 
   function dispose() {
     scene.remove(root);
+    root.traverse((o) => o.isInstancedMesh && o.dispose()); // round U: free instance buffers too
     for (const b of bodies) {
       if (world.getRigidBody(b.handle)) {
         world.removeRigidBody(b);

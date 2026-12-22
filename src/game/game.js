@@ -105,6 +105,8 @@ export async function startGame(ctx) {
   });
   /** zone → footstep/landing surface character (sfx.js SURFACE) */
   const SURFACE_BY_ZONE = { intake: 'alu', board: 'pcb', finale: 'silicon' };
+  // round U: a level can name the surface under the drone (substrate, lift, bridges); otherwise one per zone
+  const surfaceUnder = () => currentLevel?.surfaceAt?.(player.position) ?? SURFACE_BY_ZONE[currentLevel?.id] ?? 'pcb';
   let stepDistance = 0;
 
   let stateBeforePhoto = 'playing';
@@ -1256,7 +1258,7 @@ export async function startGame(ctx) {
       if (lastPlayerStats.dashStarted) vfx.emitDash(player.position);
       if (lastPlayerStats.landedDust) {
         vfx.emitLandingDust(player.position);
-        sfx.playLand(lastPlayerStats.landSpeed || 8, SURFACE_BY_ZONE[currentLevel.id] || 'pcb');
+        sfx.playLand(lastPlayerStats.landSpeed || 8, surfaceUnder());
         stepDistance = 0;
       }
       if (lastPlayerStats.poundLanded) vfx.emitPound(player.position);
@@ -1276,7 +1278,7 @@ export async function startGame(ctx) {
         stepDistance += sp * simDt;
         if (stepDistance >= 1.6) {
           stepDistance -= 1.6;
-          sfx.playFootstep(SURFACE_BY_ZONE[currentLevel.id] || 'pcb', sp / 10.6);
+          sfx.playFootstep(surfaceUnder(), sp / 10.6);
         }
       }
     } else {

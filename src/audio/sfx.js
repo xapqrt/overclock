@@ -353,16 +353,20 @@ function createAudioController() {
   }
 
   /** Sample override: if a file for `id` is loaded, play it and skip the synthesized version. */
-  function sampleOr(id, cat, synth, vary = 0.03, dest = null) {
+  function sampleOr(id, cat, synth, vary = 0.03, dest = null, surfaceArg = -1) {
     const synthVoice = voice(cat, synth, vary, dest);
     return (...args) => {
       if (samples?.has(id) && ensureContext() && ctx && !muted) {
         const d = dest || sfxBus;
-        if (d && samples.play(id, d, { detune: (Math.random() * 2 - 1) * vary * 1200 })) return;
+        // round U: a recorded step or landing is pitched by the surface it lands on (aluminium rings higher, the
+        // board sounds duller), so the per-surface footsteps survive when samples replace the synth
+        const surf = surfaceArg >= 0 ? SURFACE_DETUNE[args[surfaceArg]] ?? 0 : 0;
+        if (d && samples.play(id, d, { detune: surf + (Math.random() * 2 - 1) * vary * 1200 })) return;
       }
       synthVoice(...args);
     };
   }
+  const SURFACE_DETUNE = { alu: 120, pcb: -260, silicon: 320 };
 
   function startFanAmbience() {
     if (!ctx || !sfxBus || !pinkNoise || !brownNoise || ambienceStarted) return;
@@ -1066,8 +1070,8 @@ function createAudioController() {
     playDash: sampleOr('dash', 'verb', playDash, 0.025),
     playPound: sampleOr('pound', 'verb', playPound, 0.02),
     playStomp: sampleOr('stomp', 'verb', playStomp, 0.04),
-    playLand: sampleOr('land', 'verb', playLand, 0.04),
-    playFootstep: sampleOr('footstep', 'step', playFootstep, 0.06),
+    playLand: sampleOr('land', 'verb', playLand, 0.04, null, 1),
+    playFootstep: sampleOr('footstep', 'step', playFootstep, 0.06, null, 0),
     playToken: sampleOr('token', 'pickup', playToken, 0), // token already varies ±6 % itself
     playSqueak: sampleOr('squeak', 'pickup', playSqueak, 0.03),
     playCooler: sampleOr('cooler', 'pickup', playCooler, 0.02),

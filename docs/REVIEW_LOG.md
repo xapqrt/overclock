@@ -399,3 +399,24 @@ The last design from round S's review.
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless close-ups of the r2 choke and the
 r1 polymer cap, no script errors.
+
+## Round U (2026-12-22): rounds S–T check, footsteps and dust
+
+Review agent (fresh session) checked rounds S–T. No P1. Correction to round T: `smdResistor` is not placed anywhere in
+the game yet, so only the polymer-cap and choke fillets are on screen.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | P2: removing the gold rails left the L1 terrace's take-off edge (the 2.3 m jump to bridge 1) and the crown's front edge with no bright cue | white-gold step lamps on both, the saw band lightened, and a thin bright chamfer along every silicon drop line that catches the key light |
+| 2 | P3: the new lamp material's emissive skipped the fog, so distant lamps were about a quarter too bright | the emissive fades with the scene's exp2 fog (follows BROWNOUT's fog change too) |
+| 3 | P3: lamps still ran the full lighting loop and showed an environment sheen when off | unlit lamp material |
+| 4 | P3: the FINALE lift lamps sat over the new seal rings | moved 0.2 m clear |
+| 5 | P3: the fillet helper disposed the geometry it then returned | only disposes a replaced geometry |
+| 6 | P3: round T's log overstated the resistor fillets | corrected above |
+| 7 | P3: the hold-up rings stepped visibly near the end of the drain | logarithmic steps (about 2.5 %) |
+| 8 | P3: instance buffers outlived each level rebuild | the level builder disposes every InstancedMesh |
+| 9 | Design: every step in a zone sounded the same | **per-surface footsteps:** FINALE's substrate, lift and gold bridges and INTAKE's PCB decks get their own step and landing sound; recorded samples are pitched per surface too |
+| 10 | Design: INTAKE steel looked factory clean | **dust film:** up-facing steel blends toward grey dust, rougher and less metallic; walls and the painted shell stay clean |
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the INTAKE manifold
+(dust on the deck tops) and the FINALE L1 edge, no script errors.

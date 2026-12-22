@@ -1,3 +1,4 @@
+import { texture, normalWorld, smoothstep, mix, vec3, float, color as tslColor } from 'three/tsl';
 import { instancedLampMaterial } from './kit/lampMat.js';
 import { getSharedMaterials } from '../render/materials.js';
 import { applyZoneLook } from '../render/zoneLook.js';
@@ -73,14 +74,16 @@ export default {
     ];
 
     // Real hardware materials (anchored to shared v2 PBR materials + intake procedural maps)
-    const chassisMat = b.trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x4d5560,
-        map: chassisTex,
-        metalness: 0.68,
-        roughness: 0.50,
-      })
-    );
+    // Round U: server intakes collect a grey dust film on every up-facing steel face. A mask on the world normal blends
+    // the steel toward dust and makes it rougher and less metallic there; walls and undersides stay clean steel.
+    // color and map stay set so a clone that drops the nodes (the INTAKE shell) falls back to plain steel
+    const chassisMat = b.trackMat(new THREE.MeshStandardNodeMaterial({ color: 0x4d5560, map: chassisTex, metalness: 0.68, roughness: 0.5 }));
+    {
+      const dust = smoothstep(0.72, 0.97, normalWorld.y).mul(0.3);
+      chassisMat.colorNode = mix(texture(chassisTex).rgb.mul(tslColor(0x4d5560)), vec3(0.42, 0.4, 0.36), dust);
+      chassisMat.roughnessNode = mix(float(0.5), float(0.82), dust);
+      chassisMat.metalnessNode = mix(float(0.68), float(0.3), dust);
+    }
     const brushedFinMat = b.trackMat(
       new THREE.MeshPhysicalMaterial({
         color: 0x9aa4ae,
@@ -804,6 +807,13 @@ export default {
       title: 'INTAKE',
       spawn: new V(0, 5.85, 17.8),
       spawnYaw: 0,
+      // round U: footsteps on the PCB decks sound like board, the rest of the shroud like aluminium
+      surfaceAt(p) {
+        for (const dk of pcbDecks) {
+          if (Math.abs(p.x - dk.x) <= dk.w / 2 && Math.abs(p.z - dk.z) <= dk.d / 2 && p.y - dk.topY > -0.3 && p.y - dk.topY < 1.2) return 'pcb';
+        }
+        return 'alu';
+      },
       killY: -10,
       fanPosition: new V(FAN_CENTER.x, FAN_CENTER.y, FAN_CENTER.z),
       tokens: [

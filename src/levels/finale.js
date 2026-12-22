@@ -234,6 +234,16 @@ export default {
           g.translate(gx, topY + 0.004, gz);
           kerfGeos.push(g);
         };
+        // round U: a thin bright chamfer along every drop line, where the diced edge catches the key light
+        const lipF = new THREE.BoxGeometry(w, 0.035, 0.035).rotateX(Math.PI / 4);
+        lipF.translate(x, topY - 0.004, z - d / 2);
+        const lipB = new THREE.BoxGeometry(w, 0.035, 0.035).rotateX(Math.PI / 4);
+        lipB.translate(x, topY - 0.004, z + d / 2);
+        const lipL = new THREE.BoxGeometry(0.035, 0.035, d).rotateZ(Math.PI / 4);
+        lipL.translate(x - w / 2, topY - 0.004, z);
+        const lipR = new THREE.BoxGeometry(0.035, 0.035, d).rotateZ(Math.PI / 4);
+        lipR.translate(x + w / 2, topY - 0.004, z);
+        sealGeos.push(lipF, lipB, lipL, lipR);
         kerf(w, 0.16, x, z - d / 2 + 0.08);
         kerf(w, 0.16, x, z + d / 2 - 0.08);
         kerf(0.16, d - 0.32, x - w / 2 + 0.08, z);
@@ -311,7 +321,7 @@ export default {
       b.root.add(bumps);
     }
     const sealMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0xb7b9bc, metalness: 1, roughness: 0.28 }));
-    const kerfMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.2, roughness: 0.6 }));
+    const kerfMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x5a5e64, metalness: 0.2, roughness: 0.6 })); // round U: lighter, reads as an edge
     if (sealGeos.length) b.addMergedGroup(sealGeos, sealMat, { castShadow: false, receiveShadow: true });
     if (kerfGeos.length) b.addMergedGroup(kerfGeos, kerfMat, { castShadow: false, receiveShadow: true });
 
@@ -322,6 +332,9 @@ export default {
       [-2.0, 1.29, 25.4], [2.0, 1.29, 25.4],
       [-2.0, 2.49, 16.6], [2.0, 2.49, 16.6],
       [-2.0, 4.29, 8.8], [2.0, 4.29, 8.8],
+      // round U: the L1 terrace's take-off edge and the crown's front edge lost their only cue with the gold rails
+      [-2.0, 7.84, -8.0], [2.0, 7.84, -8.0],
+      [-2.4, 11.44, -35.9], [2.4, 11.44, -35.9],
     ]) {
       const lg = new THREE.BoxGeometry(0.28, 0.05, 0.14);
       lg.translate(lx, ly, lz);
@@ -354,7 +367,7 @@ export default {
     {
       const m4 = new THREE.Matrix4();
       // round O: on the deck tops, clear of the gold edge rails; the left HI lamp clear of the coolant leak at x -2.4
-      [[-3.0, 4.275, 9.0], [3.0, 4.275, 9.0], [-4.2, 7.825, -0.55], [3.0, 7.825, -0.55]].forEach(([x, y, z], i) => {
+      [[-3.0, 4.275, 9.2], [3.0, 4.275, 9.2], [-4.2, 7.825, -0.75], [3.0, 7.825, -0.75]].forEach(([x, y, z], i) => {
         liftLamps.setMatrixAt(i, m4.makeTranslation(x, y, z));
       });
     }
@@ -595,6 +608,13 @@ export default {
       title: 'FRAME COMPLETE',
       spawn: new V(0, 0.85, 36.0),
       spawnYaw: 0,
+      // round U: footstep surface under the drone: the package substrate, the aluminium lift and the gold bridges sound
+      // different from the bare silicon
+      surfaceAt(p) {
+        if (p.z > 31.7) return 'pcb';
+        if (Math.abs(p.z - 4) < 2.5 || (p.z < -10.3 && p.z > -33.9)) return 'alu';
+        return 'silicon';
+      },
       killY: -10,
       tokens: [
         new V(0, 2.15, 27.6),

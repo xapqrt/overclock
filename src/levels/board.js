@@ -480,10 +480,10 @@ const boardLevel = {
     const holdCol = new THREE.Color();
     let holdLevel = -1;
     function paintHold(k) {
-      const q = Math.round(k * 50) / 50; // repaint only when the level visibly changes
+      const q = Math.round(Math.log(Math.max(k, 1e-3)) * 40) / 40; // round U: ~2.5% steps, smooth down to the floor
       if (q === holdLevel) return;
       holdLevel = q;
-      holdCol.copy(HOLD_COL).multiplyScalar(q);
+      holdCol.copy(HOLD_COL).multiplyScalar(Math.exp(q));
       for (let i = 0; i < capTops.length; i++) holdRings.setColorAt(i, holdCol);
       holdRings.instanceColor.needsUpdate = true;
     }

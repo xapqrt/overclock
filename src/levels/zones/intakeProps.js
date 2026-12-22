@@ -620,6 +620,10 @@ export function buildServerChassisShell(THREE, b, {
     return geo;
   };
   const shellMat = b.trackMat(chassisMat.clone());
+  // round U: the painted shell is not part of the dust film: drop the chassis nodes so its own values apply
+  shellMat.colorNode = null;
+  shellMat.roughnessNode = null;
+  shellMat.metalnessNode = null;
   shellMat.metalness = 0.0; // round I, B1: ~12 % albedo painted steel
   shellMat.roughness = 0.6;
   shellMat.color.setRGB(2.2, 2.3, 2.5);
