@@ -225,3 +225,12 @@ environment exists where the die and tin use it. Before (left) and after (right)
 Not done this round: light-masked dust (B2) and corner lens fringe (B5).
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; all capture shots render with no script errors.
+
+## Round J (2026-12-22): light-shaft dust and lens fringe
+
+- Dust motes can take light volumes (`addFloatingMotes({ litBy })`): bright where a light falls, a faint floor elsewhere. INTAKE
+  uses the fan's light shaft and the canyon key, so motes no longer glow in the black corners.
+- A faint macro-lens colour fringe at the frame corners in every zone (`chroma` in each zone look, 0.12); heat and throttle
+  still add theirs on top.
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; INTAKE capture renders with no script errors.

@@ -40,6 +40,7 @@ export const ZONE_LOOKS = {
     bloom: { strength: 0.42, radius: 0.28, threshold: 0.95 },
     aperture: 0.18,
     vignette: 0.24,
+    chroma: 0.12,
     lights: { key: 0xdcebff, keyIntensity: 1.8, keyDir: [-0.45, 1.0, -0.7], rim: 0xa8dcff, rimIntensity: 2.2, rimDir: [0.35, 0.55, 1.0], ambient: 0.06 },
   },
   board: {
@@ -56,6 +57,7 @@ export const ZONE_LOOKS = {
     bloom: { strength: 0.46, radius: 0.3, threshold: 0.92 },
     aperture: 0.16,
     vignette: 0.22,
+    chroma: 0.12,
     lights: { key: 0xe8f1ff, keyIntensity: 1.6, keyDir: [-0.5, 1.0, -0.6], rim: 0xffc890, rimIntensity: 1.8, rimDir: [0.4, 0.5, 1.0], ambient: 0.05 },
   },
   finale: {
@@ -72,6 +74,7 @@ export const ZONE_LOOKS = {
     bloom: { strength: 0.5, radius: 0.32, threshold: 0.92 },
     aperture: 0.16,
     vignette: 0.22,
+    chroma: 0.12,
     lights: { key: 0xfff0dc, keyIntensity: 1.8, keyDir: [-0.4, 1.0, -0.5], rim: 0xffe0b0, rimIntensity: 2.0, rimDir: [0.3, 0.6, 1.0], ambient: 0.05 },
   },
 };

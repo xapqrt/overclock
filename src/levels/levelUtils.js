@@ -213,7 +213,7 @@ export function createLevelBuilder(ctx) {
   /**
    * Create an instanced floating dust / spark mote field (1 draw call).
    */
-  function addFloatingMotes({ count = 220, bounds, color = 0x8be8ff, size = 0.06 }) {
+  function addFloatingMotes({ count = 220, bounds, color = 0x8be8ff, size = 0.06, litBy = null }) {
     const geo = trackGeo(new THREE.OctahedronGeometry(size, 0));
     const mat = trackMat(
       new THREE.MeshBasicMaterial({
@@ -230,6 +230,7 @@ export function createLevelBuilder(ctx) {
 
     const seeds = [];
     const dummy = new THREE.Object3D();
+    const moteTint = new THREE.Color();
     for (let i = 0; i < count; i++) {
       const sx = bounds.minX + Math.random() * (bounds.maxX - bounds.minX);
       const sy = bounds.minY + Math.random() * (bounds.maxY - bounds.minY);
@@ -238,12 +239,23 @@ export function createLevelBuilder(ctx) {
       const phase = Math.random() * Math.PI * 2;
       const scale = 0.6 + Math.random() * 0.9;
       seeds.push({ sx, sy, sz, speed, phase, scale });
+      // Round J: dust only shows where light falls on it (a list of {x, y, z, r} light volumes); elsewhere it fades
+      // to a faint floor, the way motes appear in a light shaft in macro photos
+      if (litBy && litBy.length) {
+        let l = 0;
+        for (const L of litBy) {
+          const d = Math.hypot(sx - L.x, sy - L.y, sz - L.z) / L.r;
+          if (d < 1) l = Math.max(l, (1 - d) * (1 - d));
+        }
+        inst.setColorAt(i, moteTint.setScalar(Math.max(0.12, Math.min(1, l * 1.6))));
+      }
       dummy.position.set(sx, sy, sz);
       dummy.scale.setScalar(scale);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     }
     inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
 
     return {
       mesh: inst,

@@ -421,6 +421,7 @@ export async function createRenderer(canvas) {
     uHighTint.value.fromArray(look.grade.highlight);
     uSaturation.value = look.grade.saturation;
     uVignette.value = look.vignette;
+    uChroma.value = look.chroma ?? 0; // round J: a faint macro-lens fringe at the frame corners (heat adds on top)
     lens.aperture = look.aperture;
     bloomState.strength = look.bloom.strength;
     bloomState.radius = look.bloom.radius;

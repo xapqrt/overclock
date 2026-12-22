@@ -213,6 +213,8 @@ export default {
       bounds: { minX: -12.0, maxX: 12.0, minY: 0.5, maxY: 16.5, minZ: -110, maxZ: 24 },
       color: 0xd4dce6,
       size: 0.038,
+      // round J: bright in the fan's light shaft and the canyon key, faint elsewhere
+      litBy: [{ x: 0, y: 10, z: 4, r: 11 }, { x: 0, y: 14.5, z: -46, r: 14 }],
     });
 
     // Helper: add a real-surface platform with thin ENIG edge lip (merged into 1 draw call per edge material)
