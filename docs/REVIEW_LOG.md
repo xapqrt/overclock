@@ -353,3 +353,15 @@ Review agent (fresh session) checked round P and proposed designs; all five fixe
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the INTAKE lamp sweep (amber,
 then cyan) and the BOARD hold-up rings, no script errors.
+
+## Round R (2026-12-22): heat labels
+
+The last design from round Q's review.
+
+- **Drone heat label:** a real-style irreversible temperature label on the chassis lip, next to the left status LED. Five
+  dots for 60, 70, 80, 90 and 95 °C; a dot turns black for good once the drone has been that hot on this attempt, so the
+  lip shows how close the run came. It redraws only when a dot changes and starts clean at each level start.
+- **Dead drones:** the four D-0x wrecks carry the same label on their lids with every dot black: they cooked.
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shot at 83.5 °C shows three
+black dots on the lip and a fully black label on D-06, no script errors.

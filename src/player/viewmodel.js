@@ -23,6 +23,7 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { getSharedMaterials } from '../render/materials.js';
+import { createHeatLabelTexture, heatLabelCount } from './heatLabel.js';
 
 /** The FOV the rig was authored at; FOV compensation is relative to this. */
 const BASE_FOV = 75;
@@ -317,7 +318,12 @@ function buildGeometry(THREE) {
     'driver',
   );
 
+  // Round R: the heat label lies flat on the chassis lip's front rail, left of centre, where the status LEDs are seen
+  const label = new THREE.PlaneGeometry(0.07, 0.0175);
+  label.applyMatrix4(onLip(M(-0.15, 0.0534, -0.088, -Math.PI / 2, 0, 0)));
+
   return {
+    label,
     lip: mergeGeometries(lipGeos, false),
     black: mergeGeometries(blackGeos, false),
     alu: mergeGeometries(aluGeos, false),
@@ -396,6 +402,19 @@ export function createViewmodel(ctx) {
   addMesh(geos.alu, matAlu, ORDER_ALU, 'viewmodel-alu');
   addMesh(geos.green, matLedGreen, ORDER_LED_GREEN, 'viewmodel-led-green');
   addMesh(geos.amber, matLedAmber, ORDER_LED_AMBER, 'viewmodel-led-amber');
+
+  // Round R: a heat label on the chassis lip. It records the hottest the drone has
+  // been on this attempt (a new viewmodel is made at each level start), dot by dot, and never clears.
+  const heatLabel = createHeatLabelTexture(THREE, 0);
+  const matHeatLabel = new THREE.MeshStandardMaterial({
+    map: heatLabel.texture,
+    roughness: 0.82,
+    metalness: 0,
+    depthTest: false,
+    depthWrite: false,
+  });
+  addMesh(geos.label, matHeatLabel, ORDER_ALU, 'viewmodel-heat-label');
+  let heatPeak = 45;
 
   // A camera is not normally in the scene graph; a camera child only renders if it is.
   if (!camera.parent) scene.add(camera);
@@ -580,6 +599,10 @@ export function createViewmodel(ctx) {
     // status LEDs react diegetically to GPU temperature & throttle (Dead Space rule)
     const tempC = finite(heatState?.temp, 45);
     const throttled = Boolean(heatState?.throttled) || tempC >= 90;
+    if (tempC > heatPeak) {
+      heatPeak = tempC;
+      heatLabel.draw(heatLabelCount(heatPeak)); // redraws only when a dot changes
+    }
     const pulse = 0.8 + Math.sin(S.t * 3.1) * 0.14 + Math.sin(S.t * 11.7) * 0.06;
     if (throttled) {
       const stutter = Math.sin(S.t * 31.0) > -0.25 ? 1.55 : 0.35;
@@ -619,6 +642,8 @@ export function createViewmodel(ctx) {
     rig.removeFromParent();
     for (const m of meshes) m.geometry?.dispose();
     meshes.length = 0;
+    matHeatLabel.dispose();
+    heatLabel.texture.dispose();
     matAlu.dispose();
     matBlack.dispose();
     matLedGreen.dispose();

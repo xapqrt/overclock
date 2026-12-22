@@ -1,3 +1,4 @@
+import { createHeatLabelTexture } from '../../player/heatLabel.js';
 /**
  * Story props (docs/ENVIRONMENTAL_STORYTELLING.md): every one is plausible hardware at 4 mm scale.
  *   buildDeadDrone   a failed maintenance drone (D-0x): chassis, bent rotor arms, scorched, with a maintenance tag
@@ -48,6 +49,15 @@ export function buildDeadDrone(THREE, b, opts) {
   const led = new THREE.Mesh(b.trackGeo(new THREE.BoxGeometry(0.07, 0.03, 0.05)), deadLed);
   led.position.set(0.3, 0.06, 0.2);
   g.add(led);
+  // Round R: its heat label, every dot black: this one cooked
+  const cookedTex = createHeatLabelTexture(THREE, 5).texture;
+  const cooked = new THREE.Mesh(
+    b.trackGeo(new THREE.PlaneGeometry(0.22, 0.055)),
+    b.trackMat(new THREE.MeshStandardMaterial({ map: cookedTex, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 })),
+  );
+  cooked.rotation.x = -Math.PI / 2;
+  cooked.position.set(0, 0.082, 0.31); // on the lid, clear of the dome (r 0.24) and inside the hex top
+  g.add(cooked);
   // Maintenance tag on a short wire
   const tagTex = b.trackTex ? b.trackTex(makeTagTexture(THREE, opts.tag)) : makeTagTexture(THREE, opts.tag);
   const tagMat = b.trackMat(new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.8, metalness: 0, side: THREE.DoubleSide }));
@@ -61,7 +71,7 @@ export function buildDeadDrone(THREE, b, opts) {
       o.receiveShadow = true;
     }
   });
-  g.userData.textures = [tagTex];
+  g.userData.textures = [tagTex, cookedTex];
   b.root.add(g);
   return g;
 }
