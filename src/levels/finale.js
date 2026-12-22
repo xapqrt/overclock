@@ -300,6 +300,36 @@ export default {
     haloInner.position.set(0, 14.8, -46.5);
     b.root.add(haloOuter, haloInner);
 
+    // Round N: core-clock lift level lights. "LO" lamps on the lower deck's back edge and "HI" lamps on the upper deck's
+    // front edge turn amber as the lift nears that deck and green while it is level with it.
+    const liftLamps = new THREE.InstancedMesh(
+      b.trackGeo(new THREE.BoxGeometry(0.34, 0.05, 0.22)),
+      b.trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff })),
+      4,
+    );
+    {
+      const m4 = new THREE.Matrix4();
+      [[-3.0, 4.3, 8.6], [3.0, 4.3, 8.6], [-3.0, 7.85, -0.2], [3.0, 7.85, -0.2]].forEach(([x, y, z], i) => {
+        liftLamps.setMatrixAt(i, m4.makeTranslation(x, y, z));
+      });
+    }
+    b.root.add(liftLamps);
+    const liftCol = new THREE.Color();
+    function updateLiftLamps(t) {
+      const s = Math.sin(t * 0.9);
+      const rising = Math.cos(t * 0.9) > 0;
+      const lo = s < -0.75 ? 2 : s < -0.35 && !rising ? 1 : 0;
+      const hi = s > 0.7 ? 2 : s > 0.3 && rising ? 1 : 0;
+      [lo, lo, hi, hi].forEach((v, i) => {
+        if (v === 2) liftCol.setRGB(0.25, 3.0, 0.7);
+        else if (v === 1) liftCol.setRGB(3.0, 1.55, 0.2);
+        else liftCol.setRGB(0.05, 0.05, 0.05);
+        liftLamps.setColorAt(i, liftCol);
+      });
+      liftLamps.instanceColor.needsUpdate = true;
+    }
+    updateLiftLamps(0);
+
     // Round M: nine retention latches around the collar light up as this zone's tokens come in, so the goal reads as a
     // frame being filled; they ride on the collar, which also makes its spin visible (a spinning torus looks still)
     const LATCHES = 9;
@@ -426,6 +456,7 @@ export default {
         dieImage.setProgress(climb, dt);
         const liftY = 5.85 + Math.sin(t * 0.9) * 1.95;
         coreLift.setPose(0, liftY, 4.0);
+        updateLiftLamps(t);
         const haloBoost = revealActive ? 1.0 + revealTime * 1.4 : 1.0;
         haloOuter.rotation.z = t * 0.45 * haloBoost;
         haloInner.rotation.z = -t * 0.85 * haloBoost;

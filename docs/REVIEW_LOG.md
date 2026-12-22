@@ -283,3 +283,16 @@ New:
 Still open: shuttle dock lights, core-lift level lights, bulk-cap hold-up rings in BROWNOUT, collar seating at the crown.
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless BOARD and FINALE: no script errors.
+
+## Round N (2026-12-22): timing lights for the moving platforms
+
+- **BOARD CITY dock lights:** a lamp pair on each landing edge served by the two lengthwise shuttles (the can before the
+  court, the court, the island and the plaza). Each frame the gap between the shuttle's edge and the landing is worked
+  out from the shuttle's own motion: amber while it closes in, green while it's at its nearest (within 0.7 m of its
+  closest approach). One draw call.
+- **FRAME COMPLETE lift lights:** "LO" lamps on the lower deck's back edge and "HI" lamps on the upper deck's front edge go
+  amber as the core-clock lift nears that deck and green while it's level with it. One draw call.
+
+Neither has been seen on screen yet (the headless camera couldn't be placed to frame them), and the thresholds need a
+playtest. Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; BOARD and FINALE load with no
+script errors.

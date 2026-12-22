@@ -218,6 +218,48 @@ const boardLevel = {
     const ferry1 = makeShuttle({ w: 4.6, d: 4.6, top: TOP.ferry1, x: 0, z: 16 });
     const ferry2 = makeShuttle({ w: 4.8, d: 5.0, top: TOP.ferry2, x: 0, z: -56 });
     const ferry3 = makeShuttle({ w: 4.6, d: 5.2, top: TOP.ferry3, x: 0, z: -73.8 });
+    // Round N: dock lights. A lamp pair on each landing edge the shuttles serve turns amber as a shuttle closes in and
+    // green while it's at its nearest, like a bus request/grant signal, so the timing of the jump can be read.
+    const DOCKS = [
+      // [dock edge z, deck top, ferry, ferry z-centre fn, ferry depth, +1 if the dock is on the ferry's +z side]
+      { z: 28.4, y: TOP.r3, d: 4.6, side: 1, f: (t) => 16 + Math.sin(t * 0.65) * 8.5 },
+      { z: 2.7, y: TOP.court, d: 4.6, side: -1, f: (t) => 16 + Math.sin(t * 0.65) * 8.5 },
+      { z: -68.4, y: TOP.island, d: 5.2, side: 1, f: (t) => -82 + Math.cos(t * 0.75) * 8.2 },
+      { z: -95.3, y: TOP.plaza, d: 5.2, side: -1, f: (t) => -82 + Math.cos(t * 0.75) * 8.2 },
+    ];
+    const gapOf = (dk, t) => (dk.side > 0 ? dk.z - (dk.f(t) + dk.d / 2) : dk.f(t) - dk.d / 2 - dk.z);
+    for (const dk of DOCKS) {
+      let min = Infinity;
+      for (let i = 0; i < 400; i++) min = Math.min(min, gapOf(dk, i * 0.05));
+      dk.minGap = min;
+    }
+    const dockLamps = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.32, 0.05, 0.2),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      DOCKS.length * 2,
+    );
+    {
+      const m4 = new THREE.Matrix4();
+      DOCKS.forEach((dk, i) => {
+        for (const s of [0, 1]) m4.makeTranslation(s ? 1.2 : -1.2, dk.y + 0.03, dk.z - dk.side * 0.18), dockLamps.setMatrixAt(i * 2 + s, m4);
+      });
+    }
+    root.add(dockLamps);
+    const dockCol = new THREE.Color();
+    function updateDocks(t) {
+      DOCKS.forEach((dk, i) => {
+        const g = gapOf(dk, t);
+        const closing = gapOf(dk, t + 0.1) < g;
+        if (g <= dk.minGap + 0.7) dockCol.setRGB(0.25, 3.0, 0.7);
+        else if (g <= dk.minGap + 4 && closing) dockCol.setRGB(3.0, 1.55, 0.2);
+        else dockCol.setRGB(0.05, 0.05, 0.05);
+        dockLamps.setColorAt(i * 2, dockCol);
+        dockLamps.setColorAt(i * 2 + 1, dockCol);
+      });
+      dockLamps.instanceColor.needsUpdate = true;
+    }
+    updateDocks(0);
+
     block(0, 16, 2.4, 9, 2);
     block(0, -56, 6.4, 2.6, 2);
     block(0, -82, 2.4, 8.4, 2);
@@ -495,6 +537,7 @@ const boardLevel = {
     function update(dt, t) {
       if (traceBoot && traceBoot.value < 1e3) traceBoot.value = traceBoot.value + 34 * dt > 400 ? 1e4 : traceBoot.value + 34 * dt;
       ferry1.setPose(0, 16 + Math.sin(t * 0.65) * 8.5);
+      updateDocks(t);
       ferry2.setPose(Math.sin(t * 0.85) * 3.8, -56);
       ferry3.setPose(0, -82 + Math.cos(t * 0.75) * 8.2);
       motes.update(t);
@@ -566,6 +609,8 @@ const boardLevel = {
       heatRate: 1.35,
       update,
       dispose() {
+        dockLamps.geometry.dispose();
+        dockLamps.material.dispose();
         offBootStart();
         offBootPower();
         backdrop.dispose?.();
