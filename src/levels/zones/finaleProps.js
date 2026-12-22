@@ -301,7 +301,7 @@ export function buildSocketChassisEnclosure(THREE, b, arenaGroup, {
     }
 
     // Stamped steel ILM retention bracket bars flanking the package substrate
-    const bar = new THREE.BoxGeometry(2.6, 2.2, 110);
+    const bar = boxUV(new THREE.BoxGeometry(2.6, 2.2, 110), 2.6, 2.2, 110);
     bar.translate(side * 25.5, -2.9, -10);
     bracketGeos.push(bar);
 
@@ -340,12 +340,13 @@ export function buildSocketChassisEnclosure(THREE, b, arenaGroup, {
 
   // Fully metallic steel only shows the (dark) environment, so the bay walls read black: a painted-steel version
   const wallMat = b.trackMat(chassisMat.clone());
-  wallMat.metalness = 0.32;
-  wallMat.roughness = 0.58;
-  wallMat.color.setHex(0x5c6470);
+  // round I, B1: the map's base is very dark, so a plain dielectric with a bright tint is what gets ~12 % albedo
+  wallMat.metalness = 0.0;
+  wallMat.roughness = 0.6;
+  wallMat.color.setRGB(2.2, 2.3, 2.5);
   const wallMesh = b.addMergedGroup(wallGeos, wallMat, { castShadow: false, receiveShadow: true });
   const ribMesh = b.addMergedGroup(ribGeos, aluMat, { castShadow: false, receiveShadow: true });
-  const stripMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x110c08, emissive: 0xffb46a, emissiveIntensity: 2.4, roughness: 0.6 }));
+  const stripMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x110c08, emissive: 0xffe9d0, emissiveIntensity: 1.3, roughness: 0.6 /* round I, 4: under the bloom threshold, so the gold stays the warm accent */ }));
   const ventMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x0a0604, emissive: 0xff6a24, emissiveIntensity: 0.9, roughness: 0.9 }));
   const stripMesh = b.addMergedGroup(stripGeos, stripMat, { castShadow: false, receiveShadow: false });
   const ventMesh = b.addMergedGroup(ventGeos, ventMat, { castShadow: false, receiveShadow: false });

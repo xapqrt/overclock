@@ -119,8 +119,8 @@ export default {
     b.root.add(arenaGroup, revealGroup);
 
     // Product-photo atmosphere — warm white key light on mirror silicon, low ambient
-    ctx.scene.background = new THREE.Color(0x0a0d12);
-    ctx.scene.fog = new THREE.FogExp2(0x0b0f16, 0.0078);
+    ctx.scene.background = new THREE.Color(0x110f12); // round I, B6: lifted, warm haze
+    ctx.scene.fog = new THREE.FogExp2(0x15131a, 0.0078);
 
     const lights = b.addRigLighting({
       keyColor: 0xfff3e0,

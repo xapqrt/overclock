@@ -36,7 +36,7 @@ export const ZONE_LOOKS = {
     },
     envIntensity: 0.9,
     exposure: 1.0,
-    grade: { shadow: [0.9, 1.0, 1.07], highlight: [1.02, 1.0, 0.97], saturation: 0.94 },
+    grade: { shadow: [0.86, 0.98, 1.1], highlight: [1.0, 1.0, 1.0], saturation: 0.9 }, // round I: cold steel
     bloom: { strength: 0.42, radius: 0.28, threshold: 0.95 },
     aperture: 0.18,
     vignette: 0.24,
@@ -52,7 +52,7 @@ export const ZONE_LOOKS = {
     },
     envIntensity: 0.85,
     exposure: 1.0,
-    grade: { shadow: [0.91, 1.0, 1.05], highlight: [1.04, 1.0, 0.94], saturation: 0.95 },
+    grade: { shadow: [0.88, 1.03, 0.98], highlight: [1.05, 1.0, 0.92], saturation: 0.95 }, // round I: PCB green
     bloom: { strength: 0.46, radius: 0.3, threshold: 0.92 },
     aperture: 0.16,
     vignette: 0.22,
@@ -68,7 +68,7 @@ export const ZONE_LOOKS = {
     },
     envIntensity: 0.9,
     exposure: 1.02,
-    grade: { shadow: [0.93, 0.99, 1.04], highlight: [1.05, 1.0, 0.92], saturation: 0.97 },
+    grade: { shadow: [0.97, 0.96, 1.04], highlight: [1.08, 1.0, 0.86], saturation: 1.0 }, // round I: warm gold
     bloom: { strength: 0.5, radius: 0.32, threshold: 0.92 },
     aperture: 0.16,
     vignette: 0.22,

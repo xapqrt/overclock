@@ -620,9 +620,9 @@ export function buildServerChassisShell(THREE, b, {
     return geo;
   };
   const shellMat = b.trackMat(chassisMat.clone());
-  shellMat.metalness = 0.32;
-  shellMat.roughness = 0.58;
-  shellMat.color.setHex(0x5c6470);
+  shellMat.metalness = 0.0; // round I, B1: ~12 % albedo painted steel
+  shellMat.roughness = 0.6;
+  shellMat.color.setRGB(2.2, 2.3, 2.5);
 
   for (const side of [-1, 1]) {
     const wall = boxUV(new THREE.BoxGeometry(1.4, 24.0, 166.0), 1.4, 24, 166);
@@ -675,7 +675,7 @@ export function buildServerChassisShell(THREE, b, {
     rearCol.translate(side * 13.2, 9.5, -120.5);
     shellGeos.push(rearCol);
   }
-  const rearHeader = new THREE.BoxGeometry(34.0, 3.2, 1.6);
+  const rearHeader = boxUV(new THREE.BoxGeometry(34.0, 3.2, 1.6), 34, 3.2, 1.6);
   rearHeader.translate(0, 19.6, -120.5);
   shellGeos.push(rearHeader);
 

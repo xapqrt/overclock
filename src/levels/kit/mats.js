@@ -38,9 +38,9 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     tan: micro({ color: 0x8a6a46, roughness: 0.66, metalness: 0.0 }, { range: 0.14, dust: 0.25, bump: 0.004, scale: 3 }),
     ferrite: micro({ color: 0x3a3c42, roughness: 0.68, metalness: 0.05 }, { range: 0.22, dust: 0.22, smudge: 0.1, bump: 0.01, scale: 2.2 }),
     // amber moulded tantalum / polymer can body (it was the MLCC tan and read as a cardboard box)
-    tant: micro({ color: 0xc18a2e, roughness: 0.5, metalness: 0.0 }, { range: 0.14, dust: 0.2, bump: 0.004, scale: 3 }),
+    tant: micro({ color: 0x9a6a24, roughness: 0.5, metalness: 0.0 }, { range: 0.14, dust: 0.2, bump: 0.004, scale: 3 }),
     // round H, 3: tinned SMD terminations are satin silver; the mirror solder only reflected the dark room
-    tin: micro({ color: 0xc4c8cc, roughness: 0.4, metalness: 0.85, ...(env ? { envMap: env, envMapIntensity: 1.2 } : {}) }, { range: 0.2, dust: 0.15, bump: 0.002, scale: 4 }),
+    tin: micro({ color: 0xaeb3b8, roughness: 0.5, metalness: 0.85, ...(env ? { envMap: env, envMapIntensity: 0.7 } : {}) }, { range: 0.2, dust: 0.15, bump: 0.002, scale: 4 }),
     rubber: micro({ color: 0x0c0d10, roughness: 0.84, metalness: 0.0 }, { range: 0.08, dust: 0.12, bump: 0.004 }),
     chipTop: std({
       map: chipAtlas.texture,
@@ -67,7 +67,7 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     // round H, 7: lacquer over copper is not metal; a lighter green so the raised traces read under the mask
     maskTrace: std({ color: 0x1d4a33, roughness: 0.24, metalness: 0.0, ...(env ? { envMap: env, envMapIntensity: 0.4 } : {}) }),
     // realism pass 2: lit (not flat unlit black), so a recess catches a faint sheen from the lamps above
-    hole: track.mat(new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.42, metalness: 0.0 })),
+    hole: track.mat(new THREE.MeshStandardMaterial({ color: 0x020203, roughness: 0.85, metalness: 0.0 })), // round I, 3: darker than the housing
     lint: std({ color: 0x8b8a84, roughness: 0.95, metalness: 0.0 }),
   };
 
@@ -80,8 +80,8 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
         color: 0x9da3ab,
         metalness: 1.0,
         roughness: 0.15,
-        ...(env ? { envMap: env, envMapIntensity: 0.6 } : {}),
-        iridescence: 0.6,
+        ...(env ? { envMap: env, envMapIntensity: 1.0 } : {}),
+        iridescence: 0.8,
         iridescenceIOR: 1.85,
         iridescenceThicknessMinimum: 220,
         iridescenceThicknessMaximum: 560,
@@ -89,7 +89,7 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     );
     const band = smoothstep(float(0.7), float(1.0), sin(positionWorld.y.mul(0.35).add(positionWorld.x.mul(0.2)).sub(time.mul(0.45))).mul(0.5).add(0.5));
     // die-shot structure shows faintly, with a slow activity shimmer travelling across it
-    m.emissiveNode = texture(dieTex).rgb.mul(vec3(0.45, 0.7, 1.0)).mul(float(0.34).add(band.mul(0.4)));
+    m.emissiveNode = texture(dieTex).rgb.mul(vec3(0.45, 0.7, 1.0)).mul(float(0.18).add(band.mul(0.4))); // round I: the reflection leads, the die shot glows under it
     mats.die = m;
   }
 

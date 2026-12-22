@@ -204,3 +204,24 @@ Before (left) and after (right): `docs/shots/realism-round-h-before-after.jpg`.
 | 8 | FINALE ceilings and 110 m bracket bars kept stretched textures | UVs scaled, painted steel |
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; all six capture shots render with no script errors.
+
+## Round I (2026-12-22): realism regressions and more realism
+
+Review agent (fresh session): no P0 or P1. It confirmed the new kit materials batch and dispose correctly and that the zone
+environment exists where the die and tin use it. Before (left) and after (right): `docs/shots/realism-round-i-before-after.jpg`.
+
+| # | Finding | Fix |
+|---|---|---|
+| A1–2 | socket rims covered the spawn's gold route rim and overlapped on 6-pin rows (z-fighting underfoot) | rim width clamped to the pin pitch and the housing edge |
+| A3 | pin holes caught a lighter sheen than the housing | darker, rougher hole material |
+| A4 | finale cove strips bloomed and competed with the gold goal | cooler white, under the bloom threshold |
+| A5 | finale bracket bars and the INTAKE rear header still had stretched UVs (round H's log said otherwise) | UVs scaled |
+| A6 | plaza mask used one stretched tile; tin read chalk-white; the tantalum step matched its own gold rim | planar UVs per 22 m; tin and tantalum toned down |
+| B1 | chassis walls still about 1 % albedo, so black under any light | dielectric painted steel at about 12 % |
+| B3 | the BOARD die read like a monitor | the reflection leads (stronger environment and iridescence), the die shot glows less |
+| B4 | the three zone grades were almost the same | cold steel INTAKE, PCB-green BOARD, warm-gold FINALE |
+| B6 | pure-black backgrounds cut out distant silhouettes | INTAKE and FINALE background and fog lifted slightly |
+
+Not done this round: light-masked dust (B2) and corner lens fringe (B5).
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; all capture shots render with no script errors.

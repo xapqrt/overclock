@@ -150,8 +150,9 @@ export default {
     );
 
     // Product-photo atmosphere — deep chassis shadows, cold-white key through fan blades, bokeh beyond
-    ctx.scene.background = new THREE.Color(0x070a10);
-    ctx.scene.fog = new THREE.FogExp2(0x090e17, 0.0068);
+    // round I, B6: a little haze instead of a pure-black cut-out behind distant silhouettes
+    ctx.scene.background = new THREE.Color(0x0c121c);
+    ctx.scene.fog = new THREE.FogExp2(0x101826, 0.0068);
 
     // Shadow-casting key light positioned BEHIND the fan, shining forward through the 7 rotating blades
     b.addRigLighting({

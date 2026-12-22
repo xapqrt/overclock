@@ -220,7 +220,9 @@ export function connectorHousing(kit, { w = 9.5, d = 8.4, h = 13, pins = 6, lege
       const z = row ? d * 0.2 : -d * 0.2;
       holes.push(box(1.3, 0.06, 1.7, x, h + 0.005, z, 0.02));
       gold.push(box(0.5, 0.12, 0.9, x, h + 0.05, z, 0.03));
-      for (const q of frame(1.62, 2.02, 0.17, 0.09, h + 0.045, 0)) lips.push(q.translate(x, 0, z));
+      // round I, 1-2: never wider than the pitch (lips overlapped on 6-pin rows) or over the gold route rim at the edge
+      const lw = Math.max(0.9, Math.min(1.62, pitch - 0.04, 2 * (w / 2 - 0.45 - Math.abs(x))));
+      for (const q of frame(lw, 2.02, 0.17, 0.09, h + 0.045, 0)) lips.push(q.translate(x, 0, z));
     }
   }
   g.add(kit.mesh(mergeAll(holes), M.hole));
@@ -267,7 +269,14 @@ export function gpuPackage(kit, { w = 34, d = 40, h = 10.5, dieW = 24, dieD = 20
   g.add(kit.mesh(mergeAll(screws), M.alu));
   // substrate: green mask with a gold edge band
   // round H, 5: the street's solder mask (its texture is made for this scale); pcbDarkGreen repeated a labelled tile ~48 times
-  g.add(kit.mesh(box(w, subH, d, 0, h - subH / 2, 0, 0.18), M.mask, { cast: true }));
+  // round I, A6: planar UVs (one mask tile per 22 m), so the big top isn't one stretched tile and the edges aren't squashed
+  const subGeo = box(w, subH, d, 0, h - subH / 2, 0, 0.18);
+  {
+    const pos = subGeo.getAttribute('position');
+    const uv = subGeo.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 22, pos.getZ(i) / 22);
+  }
+  g.add(kit.mesh(subGeo, M.mask, { cast: true }));
   g.add(kit.mesh(mergeAll(frame(w + 0.06, d + 0.06, 0.14, 0.14, h - 0.12, 0)), M.gold));
   // stiffener ring around the die (flush so the player can walk across it)
   const ring = frame(dieW + 4.4, dieD + 4.4, 1.2, 0.22, h + 0.09, 0).map((q) => xf(q, 0, 0, dieZ));
