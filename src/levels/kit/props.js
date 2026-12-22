@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bevelBox, bevelCylinder, ringGeo, ballGeo, decalQuad, xf, normalizeGeo, rng, traceGeometry } from './geo.js';
 
 /**
@@ -17,6 +17,52 @@ export function mergeAll(list) {
 }
 
 const box = (w, h, d, x, y, z, r = 0.06, ry = 0) => xf(bevelBox(w, h, d, r), x, y, z, ry);
+
+/**
+ * Round T: a wetted solder fillet, the concave foot that real reflowed joints leave between a part's terminal and its
+ * pad. Profile: up the terminal face to `h`, then a concave curve out to `run` along the board. `side` +1 grows toward
+ * +x from `x`, -1 toward -x. `depth` is the terminal's width along z.
+ */
+function fillet(h, run, depth, x, side = 1, y = 0, z = 0) {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(0, h);
+  s.quadraticCurveTo(0.15 * run, 0.15 * h, run, 0);
+  s.lineTo(0, 0);
+  let g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 10 });
+  g.translate(0, 0, -depth / 2);
+  if (side < 0) g.scale(-1, 1, 1);
+  g.translate(x, y, z);
+  if (side < 0) {
+    // mirroring flips the winding: put it back so the faces stay front-facing
+    const idx = g.index;
+    if (idx) {
+      for (let i = 0; i < idx.count; i += 3) {
+        const a = idx.getX(i + 1);
+        idx.setX(i + 1, idx.getX(i + 2));
+        idx.setX(i + 2, a);
+      }
+    } else {
+      const pos = g.attributes.position;
+      const nor = g.attributes.normal;
+      for (let i = 0; i < pos.count; i += 3) {
+        for (const at of [pos, nor, g.attributes.uv]) {
+          if (!at) continue;
+          for (let c = 0; c < at.itemSize; c++) {
+            const t = at.array[(i + 1) * at.itemSize + c];
+            at.array[(i + 1) * at.itemSize + c] = at.array[(i + 2) * at.itemSize + c];
+            at.array[(i + 2) * at.itemSize + c] = t;
+          }
+        }
+      }
+    }
+  }
+  // smooth along the concave curve, hard at the end caps (flat normals showed every segment as a band)
+  const smooth = toCreasedNormals(g, Math.PI / 3);
+  g.dispose();
+  g = smooth;
+  return g;
+}
 
 function frame(w, d, t, hgt, y, inset = 0) {
   const W = w - inset * 2;
@@ -130,6 +176,7 @@ export function polymerCap(kit, { w = 5.4, d = 3.8, h = 3.4, label = '470', glow
   const g = P.object3D;
   g.add(kit.mesh(box(w, h - 0.3, d, 0, 0.3 + (h - 0.3) / 2, 0, 0.2), M.tant, { cast: true }));
   g.add(kit.mesh(mergeAll([box(0.9, 0.5, d + 0.1, -w / 2 + 0.45, 0.25, 0, 0.1), box(0.9, 0.5, d + 0.1, w / 2 - 0.45, 0.25, 0, 0.1)]), M.tin));
+  g.add(kit.mesh(mergeAll([fillet(0.5, 0.6, d * 0.9, w / 2, 1), fillet(0.5, 0.6, d * 0.9, -w / 2, -1)]), M.tin)); // round T
   g.add(kit.mesh(box(0.7, 0.07, d - 0.5, -w / 2 + 1.1, h + 0.01, 0, 0.02), M.alu));
   const lab = kit.atlases.silk.label(label, { ink: '#2a1c0e' });
   g.add(kit.mesh(decalQuad(w * 0.5, w * 0.5 / lab.aspect, lab, h + 0.012), M.silk));
@@ -152,6 +199,8 @@ export function smdResistor(kit, { L = 5, W = 3.4, H = 2.2, code = '472', glow =
       { cast: true },
     ),
   );
+  // round T: reflowed solder fillets at both terminations
+  g.add(kit.mesh(mergeAll([fillet(0.45 * H, 0.55, W, L / 2, 1), fillet(0.45 * H, 0.55, W, -L / 2, -1)]), M.tin));
   const lab = kit.atlases.silk.label(code);
   const lw = Math.min(L - e * 2.2, 2.6);
   g.add(kit.mesh(decalQuad(lw, lw / lab.aspect, lab, H + 0.006), M.silk));
@@ -167,6 +216,8 @@ export function inductor(kit, { w = 6, d = 6, h = 7, label = 'R22', glow = null 
   const g = P.object3D;
   g.add(kit.mesh(box(w, h - 0.3, d, 0, 0.3 + (h - 0.3) / 2, 0, 0.26), M.ferrite, { cast: true }));
   g.add(kit.mesh(box(w + 0.16, 0.9, d * 0.62, 0, 0.55, 0, 0.12), M.copper));
+  // round T: solder fillets where the terminal bands meet the pads
+  g.add(kit.mesh(mergeAll([fillet(0.6, 0.5, d * 0.6, w / 2 + 0.08, 1), fillet(0.6, 0.5, d * 0.6, -w / 2 - 0.08, -1)]), M.tin));
   // moulding slots on the flanks
   const slots = [];
   for (let i = 0; i < 3; i++) slots.push(box(w + 0.06, 0.1, 0.1, 0, h * 0.35 + i * 0.5, d * 0.34, 0.02));

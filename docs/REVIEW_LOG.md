@@ -387,3 +387,15 @@ designs are in.
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the die risers and a die
 top, the INTAKE lamps (now blooming) and the BOARD rings, no script errors.
+
+## Round T (2026-12-22): solder fillets
+
+The last design from round S's review.
+
+- **Reflowed solder joints on BOARD CITY parts:** SMD resistors, polymer caps and chokes now stand on the concave
+  satin-tin fillet that a real reflowed joint leaves between a terminal and its pad (heights 0.45–0.6 of the terminal,
+  running 0.5–0.6 m out). Smooth along the curve, hard at the end caps. The kit merges each prop's meshes, so the
+  draw-call count is unchanged; colliders are unchanged too (the fillets are low and visual only).
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless close-ups of the r2 choke and the
+r1 polymer cap, no script errors.
