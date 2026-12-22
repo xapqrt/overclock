@@ -118,6 +118,7 @@ export function createHUD(uiRoot) {
   let lastTherm = null;
   let lastAmber = null;
   let lastGaugeWidth = '';
+  let lastDashScale = '';
   let lastTokenCount = -1;
   let tempTextNode = elTempNum.firstChild;
   /** @type {ReturnType<typeof setTimeout> | null} */
@@ -372,10 +373,11 @@ export function createHUD(uiRoot) {
     }
 
     const pct = Math.max(0, Math.min(100, ((temp - 45) / 55) * 100));
-    const widthStr = `${pct.toFixed(1)}%`;
+    // round Q: scaleX instead of width, so the bar never forces a page layout
+    const widthStr = `scaleX(${(pct / 100).toFixed(3)})`;
     if (widthStr !== lastGaugeWidth) {
       lastGaugeWidth = widthStr;
-      elGaugeFill.style.width = widthStr;
+      elGaugeFill.style.transform = widthStr;
     }
 
     // 10s oscilloscope sampling at 10 Hz
@@ -396,7 +398,11 @@ export function createHUD(uiRoot) {
     const charging = state.dashRatio < 0.999;
     elDashInd.classList.toggle('charging', charging);
     if (charging) {
-      elDashFill.style.width = `${(Math.max(0, Math.min(1, state.dashRatio)) * 100).toFixed(1)}%`;
+      const k = `scaleX(${Math.max(0, Math.min(1, state.dashRatio)).toFixed(3)})`;
+      if (k !== lastDashScale) {
+        lastDashScale = k;
+        elDashFill.style.transform = k;
+      }
     }
   }
 

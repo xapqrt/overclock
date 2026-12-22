@@ -148,6 +148,8 @@ export function createBoardBrownout(ctx, { player, heat, level, getSettings }) {
 
       if (phaseTime >= DARK_DUR) {
         phase = 'recover';
+        // round Q: the moment the rails come back (the zone's power-on front restarts here, behind the drone)
+        bus.emit('brownout:power', { at: { x: player.position.x, z: player.position.z } });
         phaseTime = 0;
         emergencyLight.intensity = 0;
         emergencyLight.intensity = 0;

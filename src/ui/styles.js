@@ -239,9 +239,11 @@ export function injectUIStyles() {
     }
     .oc-gauge-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
+      transform: scaleX(0);
+      transform-origin: left center;
       background: var(--ink);
-      transition: width 60ms linear, background-color 120ms ease-out;
+      transition: transform 60ms linear, background-color 120ms ease-out;
     }
     .oc-gauge-fill.amber { background: var(--amber); }
     .oc-gauge-fill.therm { background: var(--therm); }
@@ -300,7 +302,9 @@ export function injectUIStyles() {
     }
     .oc-dash-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
+      transform: scaleX(0);
+      transform-origin: left center;
       background: var(--ink);
     }
     .oc-dash-ind.charging .oc-dash-tick { display: none; }

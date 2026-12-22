@@ -334,3 +334,22 @@ Review agent (fresh session) played through the new pieces as a first-time playe
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the FINALE collar, the
 INTAKE and BOARD leaks and the BMC screen, no script errors.
+
+## Round Q (2026-12-22): round P check, two new set pieces
+
+Review agent (fresh session) checked round P and proposed designs; all five fixes and two of the three designs are in.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | P2: the BOARD copper stayed lit through the blackout, then dimmed 0.85 s after the lights came back, which read as a second power cut | the copper goes dark with the blackout and is held there; the power-on front restarts behind the drone the moment the rails return (`brownout:power`); an aborted blackout puts it straight back |
+| 2 | P2: the moved BOARD leak left 0.14 m to the token beside it | moved 0.6 m back: 0.74 m clear of the token, still on the deck |
+| 3 | P3: the INTAKE leak's wobble reached past the manifold deck's edge | size cap 1.5 m |
+| 4 | P3: the inner exit halo's tilt dipped 3 cm into the crown deck's corner | moved back 0.2 m |
+| 5 | P3: the fan boot comment still gave the old timing | updated |
+| 6 | Design: BROWNOUT had no visible countdown | **bulk-capacitor hold-up rings:** every can top on the board glows amber when the rail drops and fades as the stored charge drains (time constant 2.2 s), flashes once when the power returns, then goes dark. One draw call, hidden outside the event |
+| 7 | Design: the INTAKE route had no start-up moment | **power-on self-test lamps:** the route-lip status lamps (now ten, down to the manifold) light in order down the route at 30 m/s at each zone start, amber first and then steady cyan. One draw call, repaints only on a change |
+| 8 | Design: heat labels on the drones | not done yet |
+| 9 | P3: the HUD heat bar and dash bar changed their width, which forces a page layout | both use `scaleX` and skip unchanged writes |
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the INTAKE lamp sweep (amber,
+then cyan) and the BOARD hold-up rings, no script errors.

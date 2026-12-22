@@ -421,6 +421,13 @@ const boardLevel = {
     }
 
     // can capacitor banks (tall silhouettes with printed sleeves) along both flanks
+    // round Q: every can's top is recorded for the BROWNOUT hold-up rings (route cans first)
+    const capTops = [
+      [0, 31, 2.6, TOP.r3],
+      [-3.5, -14.5, 3.0, TOP.cap1],
+      [4.2, -35, 3.3, TOP.cap2],
+      [0, -65, 3.2, TOP.island],
+    ];
     for (let i = 0; i < 28; i++) {
       const r = 1.7 + R() * 1.5;
       const h = 4.6 + R() * 5.4;
@@ -428,9 +435,60 @@ const boardLevel = {
       const p = tryPlace(r + 0.8, r + 0.8, region);
       if (!p) continue;
       place(electrolyticCap(kit, { r, h, variant: Math.floor(R() * 4), yaw: R() * 6.28 }), p[0], p[1]);
+      capTops.push([p[0], p[1], r, STREET + h]);
       block(p[0], p[1], r, r, 0.5);
       if (R() < 0.45) silkNear(p[0] + r + 1.9, p[1] + 0.2, 1.3, Math.PI / 2);
     }
+    // Round Q: bulk-capacitor hold-up. When BROWNOUT cuts the rail, the board runs on what its cans have stored: a ring on
+    // every can top glows amber and fades as the charge drains (about the length of the blackout), so the cans read as
+    // a countdown; they flash once as the rail comes back, then go dark. One draw call, hidden outside the event.
+    const holdRings = new THREE.InstancedMesh(
+      new THREE.RingGeometry(0.62, 0.74, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xff8420 }),
+      capTops.length,
+    );
+    {
+      const m4 = new THREE.Matrix4();
+      capTops.forEach(([x, z, r, y], i) => {
+        m4.makeScale(r, 1, r).setPosition(x, y + 0.045, z);
+        holdRings.setMatrixAt(i, m4);
+      });
+    }
+    holdRings.visible = false;
+    holdRings.frustumCulled = false;
+    root.add(holdRings);
+    const HOLD_COL = new THREE.Color(0xff8420);
+    let holdT = -1; // < 0: hidden
+    let holdFlash = 0;
+    const offHoldDark = ctx.bus.on('brownout:dark', () => {
+      holdT = 0;
+      holdFlash = 0;
+      holdRings.visible = true;
+    });
+    const offHoldPower = ctx.bus.on('brownout:power', () => {
+      if (holdT >= 0) holdFlash = 0.15;
+    });
+    const holdOff = () => {
+      holdT = -1;
+      holdFlash = 0;
+      holdRings.visible = false;
+    };
+    const offHoldEnd = ctx.bus.on('event:end', (d) => {
+      if (d?.zone === 'board' && d.aborted) holdOff();
+    });
+    const offHoldStart = ctx.bus.on('level:start', holdOff);
+    function updateHold(dt) {
+      if (holdT < 0) return;
+      if (holdFlash > 0) {
+        holdFlash -= dt;
+        holdRings.material.color.copy(HOLD_COL).multiplyScalar(1.5);
+        if (holdFlash <= 0) holdOff();
+        return;
+      }
+      holdT += dt;
+      holdRings.material.color.copy(HOLD_COL).multiplyScalar(2.2 * Math.exp(-holdT / 2.2));
+    }
+
     // polymer caps and chokes (VRM phases) in neat rows
     for (let row = 0; row < 7; row++) {
       const side = row % 2 ? 1 : -1;
@@ -568,18 +626,34 @@ const boardLevel = {
     // runs along the copper route traces (34 m/s), so the route is shown in the first seconds
     const traceBoot = kit.m.traceBoot;
     const offBootStart = ctx.bus.on('level:start', (d) => {
-      if (d?.id === 'board' && traceBoot) traceBoot.value = 0;
+      if (d?.id === 'board' && traceBoot) {
+        railHold = false;
+        traceBoot.value = 0;
+      }
     });
-    const offBootPower = ctx.bus.on('event:end', (d) => {
-      // round P: the front restarts 8 m behind the drone, so the copper ahead of it isn't dark for seconds after the power
-      // comes back; it still visibly runs on ahead along the route
-      if (d?.zone === 'board' && !d.aborted && traceBoot) traceBoot.value = d.at ? Math.max(0, routeU(d.at.x, d.at.z) - 8) : 0;
+    // round Q: the copper goes dark with the blackout and stays dark (railHold) until the rails come back; the front then
+    // restarts 8 m behind the drone (round P) at the moment the lights return, not 0.85 s later at the event's end
+    let railHold = false;
+    const offBootDark = ctx.bus.on('brownout:dark', () => {
+      if (!traceBoot) return;
+      railHold = true;
+      traceBoot.value = 0;
+    });
+    const offBootPower = ctx.bus.on('brownout:power', (d) => {
+      railHold = false;
+      if (traceBoot) traceBoot.value = d?.at ? Math.max(0, routeU(d.at.x, d.at.z) - 8) : 0;
+    });
+    const offBootAbort = ctx.bus.on('event:end', (d) => {
+      if (d?.zone !== 'board' || !railHold) return;
+      railHold = false; // aborted mid-blackout (respawn, retry): power straight back
+      if (traceBoot) traceBoot.value = 1e4;
     });
 
     function update(dt, t) {
-      if (traceBoot && traceBoot.value < 1e3) traceBoot.value = traceBoot.value + 34 * dt > 400 ? 1e4 : traceBoot.value + 34 * dt;
+      if (traceBoot && !railHold && traceBoot.value < 1e3) traceBoot.value = traceBoot.value + 34 * dt > 400 ? 1e4 : traceBoot.value + 34 * dt;
       ferry1.setPose(0, 16 + Math.sin(t * 0.65) * 8.5);
       updateDocks(t);
+      updateHold(dt);
       ferry2.setPose(Math.sin(t * 0.85) * 3.8, -56);
       ferry3.setPose(0, -82 + Math.cos(t * 0.75) * 8.2);
       motes.update(t);
@@ -619,7 +693,7 @@ const boardLevel = {
         { type: 'bug', position: new V(0, TOP.court, -4.5), patrol: [new V(-4, TOP.court, -4.5), new V(4, TOP.court, -4.5)] },
         { type: 'bug', position: new V(2.4, TOP.sink, -24.5), patrol: [new V(0.8, TOP.sink, -24.5), new V(4.0, TOP.sink, -24.5)] },
         // review A: was 2.0 m from checkpoint 2; round P: inward, capped and lifted over the socket field so it stays on the deck
-        { type: 'leak', position: new V(-2.4, TOP.over, -47.8), maxRadius: 1.6, lift: 0.14 },
+        { type: 'leak', position: new V(-2.4, TOP.over, -48.4), maxRadius: 1.6, lift: 0.14 },
         { type: 'bitflip', position: new V(0, TOP.island, -65) },
         { type: 'bug', position: new V(0, TOP.plaza, -102), patrol: [new V(-6, TOP.plaza, -102), new V(6, TOP.plaza, -102)] },
         { type: 'leak', position: new V(4.5, TOP.plaza, -100) },
@@ -654,8 +728,16 @@ const boardLevel = {
       dispose() {
         dockLamps.geometry.dispose();
         dockLamps.material.dispose();
+        holdRings.geometry.dispose();
+        holdRings.material.dispose();
+        offHoldDark();
+        offHoldPower();
+        offHoldEnd();
+        offHoldStart();
         offBootStart();
         offBootPower();
+        offBootDark();
+        offBootAbort();
         backdrop.dispose?.();
         for (const l of lights) l.dispose?.();
         for (const body of bodies) {

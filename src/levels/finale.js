@@ -299,7 +299,7 @@ export default {
       b.trackGeo(new THREE.TorusGeometry(3.6, 0.14, 8, 36)),
       whiteGoldLed
     );
-    haloInner.position.set(0, 14.8, -49.2);
+    haloInner.position.set(0, 14.8, -49.4); // round Q: its ±0.25 rad tilt now clears the crown deck's corner
     b.root.add(haloOuter, haloInner);
 
     // Round N: core-clock lift level lights. "LO" lamps on the lower deck's back edge and "HI" lamps on the upper deck's

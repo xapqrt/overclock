@@ -255,18 +255,47 @@ export default {
     pcbDecks.push({ x: 0, z: 17.8, topY: 5.2, w: 7.6, d: 4.0 });
     pushDeckScrews(0, 17.8, 5.2, 7.6, 4.0);
 
-    // Tiny status LED markers on the route lip
-    const ledMarkerGeos = [];
-    for (const [lx, ly, lz] of [
+    // Tiny status LED markers on the route lip. Round Q: they are the board's power-on self-test lamps: at each zone
+    // start they light in order down the route (30 m/s), amber first and then the steady cyan, so the route is shown
+    // the way a real board walks its POST LEDs. One draw call; it stops updating once the sweep is done.
+    const POST_LEDS = [
       [-1.5, 5.23, 15.9], [1.5, 5.23, 15.9],
       [-1.3, 4.63, 9.3], [1.3, 4.63, 9.3],
       [-1.3, 4.63, 1.9], [1.3, 4.63, 1.9],
-    ]) {
-      const g = new THREE.BoxGeometry(0.22, 0.045, 0.12);
-      g.translate(lx, ly, lz);
-      ledMarkerGeos.push(g);
+      [-1.3, 4.73, -20.42], [1.3, 4.73, -20.42],
+      [-1.5, 9.93, -81.62], [1.5, 9.93, -81.62],
+    ];
+    const postLeds = new THREE.InstancedMesh(
+      b.trackGeo(new THREE.BoxGeometry(0.22, 0.045, 0.12)),
+      b.trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff })),
+      POST_LEDS.length,
+    );
+    {
+      const m4 = new THREE.Matrix4();
+      POST_LEDS.forEach(([x, y, z], i) => postLeds.setMatrixAt(i, m4.makeTranslation(x, y, z)));
     }
-    b.addMergedGroup(ledMarkerGeos, icyCyanLed, { castShadow: false, receiveShadow: false });
+    b.root.add(postLeds);
+    const POST_OFF = new THREE.Color(0.03, 0.04, 0.05);
+    const POST_AMBER = new THREE.Color(3.2, 1.05, 0.06);
+    const POST_ON = new THREE.Color(0.5, 2.2, 2.6);
+    const postState = new Int8Array(POST_LEDS.length).fill(-1);
+    let postT = 1e3; // no level:start (title, capture): steady cyan
+    function updatePost(dt) {
+      if (postT > 8) {
+        if (postState[0] === 2) return;
+      } else postT += dt;
+      let changed = false;
+      for (let i = 0; i < POST_LEDS.length; i++) {
+        const since = postT - (17.8 - POST_LEDS[i][2]) / 30;
+        const v = since < 0 ? 0 : since < 0.3 ? 1 : 2;
+        if (v === postState[i]) continue;
+        postState[i] = v;
+        changed = true;
+        postLeds.setColorAt(i, v === 0 ? POST_OFF : v === 1 ? POST_AMBER : POST_ON);
+      }
+      if (changed) postLeds.instanceColor.needsUpdate = true;
+    }
+    updatePost(0);
 
     // 2b. Move 1 (Fair First Gap, Single Jump): 2.5 m gap (15.8 -> 13.3) onto PCB Riser (topY = 4.6)
     addHardwareDeck({
@@ -677,7 +706,7 @@ export default {
     const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
     // Round K, 1: cold boot. A server blasts its fans at power-on and then settles: at each zone start the fan spins up
-    // hard (peak 0.42 rad/s at 0.9 s, while the drone is still ~3 s from the blades), then eases to its 0.14 cruise.
+    // hard (peak 0.42 rad/s at 0.4 s, settled by 0.9 s, before even a sprinter reaches the blades), then eases to its 0.14 cruise.
     // The light shafts flicker with each blade pass. Capture and title (no level:start) just cruise.
     let fanAngle = 0;
     let bootT = Infinity;
@@ -688,6 +717,7 @@ export default {
         bootT = 0;
         bootFrom = fanW; // round M: blend from the current speed, so a restart doesn't stop the blades dead for a frame
         fanAngle = 0; // round P: the same blade timing on every attempt
+        postT = 0; // round Q: POST lamp sweep
       }
     });
     const shaftMat = shaftMesh?.material;
@@ -763,6 +793,7 @@ export default {
         tmpQuat.setFromAxisAngle(Z_AXIS, angle);
         fb.blade.setPose(nx, ny, FAN_CENTER.z, tmpQuat);
       }
+      updatePost(dt);
       motes.update(t);
       backdrop.update(dt, t);
     }
@@ -806,7 +837,7 @@ export default {
         {
           type: 'leak',
           position: new V(-2.4, 9.9, -67.8), // review A: was 2.3 m from checkpoint 2; round P: back from the deck edge, capped
-          maxRadius: 1.6,
+          maxRadius: 1.5, // round Q: wobble stays on the manifold deck (edge x -4.0)
         },
         {
           type: 'bug',

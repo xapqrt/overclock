@@ -36,6 +36,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `b91d33e` | RN Round N: dock and lift timing lights | see `docs/REVIEW_LOG.md` |
 | `79647a7` | RO Review round O: placement fixes | see `docs/REVIEW_LOG.md` |
 | `506a10b` | RP Review round P: leaks, lint, collar, boot, screen, cost | see `docs/REVIEW_LOG.md` |
+| `(next commit)` | RQ Review round Q: power-back timing, hold-up rings, POST lamps | see `docs/REVIEW_LOG.md` |
 | `417e935` | RA Optimisation pass + review round A (15 findings) | see `docs/REVIEW_LOG.md` |
 | `77158b0` | R19 Ghost overtake reaction | `ghost.js` position getter, `game.js` ghostBehind/ghostPassed, `story.js` ghost:passed |
 | `15fe1c5` | R18 Level select: per-zone memos and duck | `screens.js` `renderLevelSelect` |
