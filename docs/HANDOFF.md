@@ -37,7 +37,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `79647a7` | RO Review round O: placement fixes | see `docs/REVIEW_LOG.md` |
 | `506a10b` | RP Review round P: leaks, lint, collar, boot, screen, cost | see `docs/REVIEW_LOG.md` |
 | `2b1bbb8` | RQ Review round Q: power-back timing, hold-up rings, POST lamps | see `docs/REVIEW_LOG.md` |
-| `(next commit)` | RR Round R: heat labels on the drone and the wrecks | see `docs/REVIEW_LOG.md` |
+| `4988685` | RR Round R: heat labels on the drone and the wrecks | see `docs/REVIEW_LOG.md` |
 | `417e935` | RA Optimisation pass + review round A (15 findings) | see `docs/REVIEW_LOG.md` |
 | `77158b0` | R19 Ghost overtake reaction | `ghost.js` position getter, `game.js` ghostBehind/ghostPassed, `story.js` ghost:passed |
 | `15fe1c5` | R18 Level select: per-zone memos and duck | `screens.js` `renderLevelSelect` |
