@@ -259,11 +259,46 @@ export function buildSocketChassisEnclosure(THREE, b, arenaGroup, {
   const wallGeos = [];
   const bracketGeos = [];
   const screwGeos = [];
+  // Realism pass (Dec 22): the chassis map was stretched over 176 m walls (one tile per ~58 m) so the bay read as flat
+  // black. Scale each face's UVs to its size, then add steel ribs, panel seams, warm cove strips and exhaust glow.
+  const TILE = 24; // with the texture's repeat of 3, one panel every 8 m
+  const boxUV = (geo, w, h, d) => {
+    const uv = geo.getAttribute('uv');
+    const s = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // +x, -x, +y, -y, +z, -z
+    for (let f = 0; f < 6; f++) {
+      for (let k = 0; k < 4; k++) {
+        const i = f * 4 + k;
+        uv.setXY(i, uv.getX(i) * (s[f][0] / TILE), uv.getY(i) * (s[f][1] / TILE));
+      }
+    }
+    return geo;
+  };
+  const ribGeos = [];
+  const stripGeos = [];
+  const ventGeos = [];
 
   for (const side of [-1, 1]) {
-    const sideWall = new THREE.BoxGeometry(6, 26, 176);
+    const sideWall = boxUV(new THREE.BoxGeometry(6, 26, 176), 6, 26, 176);
     sideWall.translate(side * 42, 6, -12);
     wallGeos.push(sideWall);
+    const inner = side * 39;
+    // vertical steel ribs every 8 m and a horizontal seam band, proud of the inner face
+    for (let z = 70; z >= -94; z -= 8) {
+      const rib = new THREE.BoxGeometry(0.5, 26, 0.7);
+      rib.translate(inner - side * 0.25, 6, z);
+      ribGeos.push(rib);
+    }
+    for (const y of [4.6, 12.2]) {
+      const seam = new THREE.BoxGeometry(0.3, 0.35, 170);
+      seam.translate(inner - side * 0.15, y, -12);
+      ribGeos.push(seam);
+    }
+    // warm LED cove strips: a low one that reads the floor edge and a high one under the shroud
+    for (const y of [1.1, 17.6]) {
+      const strip = new THREE.BoxGeometry(0.14, 0.12, 168);
+      strip.translate(inner - side * 0.55, y, -12);
+      stripGeos.push(strip);
+    }
 
     // Stamped steel ILM retention bracket bars flanking the package substrate
     const bar = new THREE.BoxGeometry(2.6, 2.2, 110);
@@ -278,9 +313,22 @@ export function buildSocketChassisEnclosure(THREE, b, arenaGroup, {
   }
 
   // Rear perforated server backplane & overhead GPU shroud plate (with light gap)
-  const rearWall = new THREE.BoxGeometry(92, 28, 6);
+  const rearWall = boxUV(new THREE.BoxGeometry(92, 28, 6), 92, 28, 6);
   rearWall.translate(0, 7, -76);
   wallGeos.push(rearWall);
+  // exhaust grilles in the backplane glowing with the heat behind them
+  for (const x of [-27, -9, 9, 27]) {
+    for (const y of [3.5, 11.5]) {
+      const vent = new THREE.BoxGeometry(11, 4.2, 0.2);
+      vent.translate(x, y, -72.9);
+      ventGeos.push(vent);
+      for (let i = -2; i <= 2; i++) {
+        const slat = new THREE.BoxGeometry(11.4, 0.22, 0.5);
+        slat.translate(x, y + i * 0.85, -72.7);
+        ribGeos.push(slat);
+      }
+    }
+  }
 
   const frontCeil = new THREE.BoxGeometry(92, 1.5, 42);
   frontCeil.translate(0, 22, 34);
@@ -290,10 +338,20 @@ export function buildSocketChassisEnclosure(THREE, b, arenaGroup, {
   rearCeil.translate(0, 22, -52);
   wallGeos.push(rearCeil);
 
-  const wallMesh = b.addMergedGroup(wallGeos, chassisMat, { castShadow: false, receiveShadow: true });
+  // Fully metallic steel only shows the (dark) environment, so the bay walls read black: a painted-steel version
+  const wallMat = b.trackMat(chassisMat.clone());
+  wallMat.metalness = 0.32;
+  wallMat.roughness = 0.58;
+  wallMat.color.setHex(0x5c6470);
+  const wallMesh = b.addMergedGroup(wallGeos, wallMat, { castShadow: false, receiveShadow: true });
+  const ribMesh = b.addMergedGroup(ribGeos, aluMat, { castShadow: false, receiveShadow: true });
+  const stripMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x110c08, emissive: 0xffb46a, emissiveIntensity: 2.4, roughness: 0.6 }));
+  const ventMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x0a0604, emissive: 0xff6a24, emissiveIntensity: 0.9, roughness: 0.9 }));
+  const stripMesh = b.addMergedGroup(stripGeos, stripMat, { castShadow: false, receiveShadow: false });
+  const ventMesh = b.addMergedGroup(ventGeos, ventMat, { castShadow: false, receiveShadow: false });
   const bracketMesh = b.addMergedGroup(bracketGeos, aluMat, { castShadow: true, receiveShadow: true });
   const screwMesh = b.addMergedGroup(screwGeos, solderMat, { castShadow: false, receiveShadow: true });
-  for (const m of [wallMesh, bracketMesh, screwMesh]) {
+  for (const m of [wallMesh, bracketMesh, screwMesh, ribMesh, stripMesh, ventMesh]) {
     if (m) {
       b.root.remove(m);
       arenaGroup.add(m);

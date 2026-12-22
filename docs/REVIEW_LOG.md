@@ -171,3 +171,11 @@ events and audio reset correctly, and that round F's shader warm-up restores eve
 
 Tests after round G: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless INTAKE and BOARD: no script
 errors.
+
+## Realism pass 1 (2026-12-22): FRAME COMPLETE bay
+
+Screenshots of every zone showed the FINALE's chassis bay reading as flat black: the chassis texture was stretched to one
+tile per ~58 m over 176 m walls, and fully metallic steel only reflected the dark room. The walls now have UVs scaled to
+their size (one panel every 8 m), painted-steel shading, brushed-steel ribs every 8 m with seam bands, warm LED cove strips
+along both walls, and four pairs of exhaust grilles glowing in the backplane. +3 draw calls, +1.3k triangles.
+Before/after: `docs/shots/realism-finale-bay-before-after.jpg`.
