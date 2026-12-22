@@ -179,3 +179,10 @@ tile per ~58 m over 176 m walls, and fully metallic steel only reflected the dar
 their size (one panel every 8 m), painted-steel shading, brushed-steel ribs every 8 m with seam bands, warm LED cove strips
 along both walls, and four pairs of exhaust grilles glowing in the backplane. +3 draw calls, +1.3k triangles.
 Before/after: `docs/shots/realism-finale-bay-before-after.jpg`.
+
+## Realism pass 2 (2026-12-22): connector sockets
+
+The BOARD CITY spawn (the 8-pin power connector you start on) had its pin holes drawn as flat, unlit black rectangles,
+which read as stickers. The holes now use a lit near-black material with a little sheen, and each socket has a moulded
+rim, so they read as recesses with the gold contacts inside. Shared by every connector prop. Before/after:
+`docs/shots/realism-board-spawn-before-after.jpg`.

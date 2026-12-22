@@ -60,7 +60,8 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     // glossy solder mask: street floor + raised "under-mask" traces
     mask: micro({ color: 0xc0d2c4, map: maskTex, roughness: 0.44, metalness: 0.1, ...(env ? { envMap: env, envMapIntensity: 0.38 } : {}) }, { range: 0.12, dust: 0.3, smudge: 0.16, bump: 0.003, scale: 0.9 }),
     maskTrace: std({ color: 0x0a2a1f, roughness: 0.34, metalness: 0.25, ...(env ? { envMap: env, envMapIntensity: 0.4 } : {}) }),
-    hole: track.mat(new THREE.MeshBasicMaterial({ color: 0x020304 })),
+    // realism pass 2: lit (not flat unlit black), so a recess catches a faint sheen from the lamps above
+    hole: track.mat(new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.42, metalness: 0.0 })),
     lint: std({ color: 0x8b8a84, roughness: 0.95, metalness: 0.0 }),
   };
 

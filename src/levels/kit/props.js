@@ -211,6 +211,7 @@ export function connectorHousing(kit, { w = 9.5, d = 8.4, h = 13, pins = 6, lege
   g.add(kit.mesh(box(w + 0.3, 0.55, d + 0.3, 0, 0.275, 0, 0.1), M.darkChassis));
   const holes = [];
   const gold = [];
+  const lips = []; // realism pass 2: a moulded rim around each socket so the pin holes read as recesses, not stickers
   const per = Math.ceil(pins / 2);
   const pitch = (w - 2.2) / Math.max(1, per - 1);
   for (let row = 0; row < 2; row++) {
@@ -219,10 +220,12 @@ export function connectorHousing(kit, { w = 9.5, d = 8.4, h = 13, pins = 6, lege
       const z = row ? d * 0.2 : -d * 0.2;
       holes.push(box(1.3, 0.06, 1.7, x, h + 0.005, z, 0.02));
       gold.push(box(0.5, 0.12, 0.9, x, h + 0.05, z, 0.03));
+      for (const q of frame(1.62, 2.02, 0.17, 0.09, h + 0.045, 0)) lips.push(q.translate(x, 0, z));
     }
   }
   g.add(kit.mesh(mergeAll(holes), M.hole));
   g.add(kit.mesh(mergeAll(gold), M.gold));
+  g.add(kit.mesh(mergeAll(lips), M.mold));
   const lab = kit.atlases.silk.label(legend);
   g.add(kit.mesh(decalQuad(w * 0.5, (w * 0.5) / lab.aspect, lab, h + 0.008), M.silk));
   if (glow) g.add(kit.mesh(mergeAll(frame(w, d, 0.13, 0.05, h + 0.012, 0.3)), M[glow]));
