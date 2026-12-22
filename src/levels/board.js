@@ -222,10 +222,11 @@ const boardLevel = {
     // green while it's at its nearest, like a bus request/grant signal, so the timing of the jump can be read.
     const DOCKS = [
       // [dock edge z, deck top, ferry, ferry z-centre fn, ferry depth, +1 if the dock is on the ferry's +z side]
-      { z: 28.4, y: TOP.r3, d: 4.6, side: 1, f: (t) => 16 + Math.sin(t * 0.65) * 8.5 },
-      { z: 2.7, y: TOP.court, d: 4.6, side: -1, f: (t) => 16 + Math.sin(t * 0.65) * 8.5 },
-      { z: -68.4, y: TOP.island, d: 5.2, side: 1, f: (t) => -82 + Math.cos(t * 0.75) * 8.2 },
-      { z: -95.3, y: TOP.plaza, d: 5.2, side: -1, f: (t) => -82 + Math.cos(t * 0.75) * 8.2 },
+      // round O: lamps sit on the deck (lampZ/lampY/rot), the round cans' lamps on their gold glow ring
+      { z: 28.43, y: TOP.r3, d: 4.6, side: 1, f: (t) => 16 + Math.sin(t * 0.65) * 8.5, lampZ: 28.93, lampY: 2.69, rot: 0.525, depth: 0.18 },
+      { z: 2.5, y: TOP.court, d: 4.6, side: -1, f: (t) => 16 + Math.sin(t * 0.65) * 8.5, lampZ: 1.75, lampY: TOP.court + 0.03, rot: 0 },
+      { z: -68.17, y: TOP.island, d: 5.2, side: 1, f: (t) => -82 + Math.cos(t * 0.75) * 8.2, lampZ: -67.69, lampY: 6.89, rot: 0.42, depth: 0.18 },
+      { z: -95.5, y: TOP.plaza, d: 5.2, side: -1, f: (t) => -82 + Math.cos(t * 0.75) * 8.2, lampZ: -95.85, lampY: TOP.plaza + 0.03, rot: 0 },
     ];
     const gapOf = (dk, t) => (dk.side > 0 ? dk.z - (dk.f(t) + dk.d / 2) : dk.f(t) - dk.d / 2 - dk.z);
     for (const dk of DOCKS) {
@@ -241,7 +242,13 @@ const boardLevel = {
     {
       const m4 = new THREE.Matrix4();
       DOCKS.forEach((dk, i) => {
-        for (const s of [0, 1]) m4.makeTranslation(s ? 1.2 : -1.2, dk.y + 0.03, dk.z - dk.side * 0.18), dockLamps.setMatrixAt(i * 2 + s, m4);
+        for (const s of [0, 1]) {
+          const x = s ? 1.2 : -1.2;
+          m4.makeRotationY(s ? -dk.rot : dk.rot);
+          if (dk.depth) m4.multiply(new THREE.Matrix4().makeScale(1, 1, dk.depth / 0.2));
+          m4.setPosition(x, dk.lampY, dk.lampZ);
+          dockLamps.setMatrixAt(i * 2 + s, m4);
+        }
       });
     }
     root.add(dockLamps);
@@ -319,12 +326,13 @@ const boardLevel = {
     kit.place(
       routeTrace(kit, {
         paths: [
-          { pts: [[-0.9, 25], [-0.9, 7]], width: 0.22, speed: 3 },
-          { pts: [[0.9, 25], [0.9, 7]], width: 0.22, speed: 3 },
-          { pts: [[-3.8, -54.4], [3.8, -54.4]], width: 0.22, speed: 3 },
-          { pts: [[-3.8, -57.6], [3.8, -57.6]], width: 0.22, speed: 3 },
-          { pts: [[-0.9, -72.6], [-0.9, -90]], width: 0.22, speed: 3 },
-          { pts: [[0.9, -72.6], [0.9, -90]], width: 0.22, speed: 3 },
+          // round O: u0 = the main route's length where each rail starts, so the power-on front reaches them in order
+          { pts: [[-0.9, 25], [-0.9, 7]], width: 0.22, speed: 3, u0: 40.2 },
+          { pts: [[0.9, 25], [0.9, 7]], width: 0.22, speed: 3, u0: 40.2 },
+          { pts: [[-3.8, -54.4], [3.8, -54.4]], width: 0.22, speed: 3, u0: 126 },
+          { pts: [[-3.8, -57.6], [3.8, -57.6]], width: 0.22, speed: 3, u0: 126 },
+          { pts: [[-0.9, -72.6], [-0.9, -90]], width: 0.22, speed: 3, u0: 144.1 },
+          { pts: [[0.9, -72.6], [0.9, -90]], width: 0.22, speed: 3, u0: 144.1 },
         ],
         height: 0.06,
       }),

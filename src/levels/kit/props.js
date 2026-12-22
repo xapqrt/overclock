@@ -472,7 +472,7 @@ export function underMaskTraces(kit, { paths, height = 0.05 } = {}) {
 export function routeTrace(kit, { paths, height = 0.07, color = [0.55, 0.85, 1.0], speed = 4.2 } = {}) {
   const P = newProp(1, 1, height);
   const list = [];
-  paths.forEach((p, i) => list.push(traceGeometry(p.pts, p.width ?? 0.42, height, { y: 0, phase: (i * 0.37) % 1, speed: p.speed ?? speed, color })));
+  paths.forEach((p, i) => list.push(traceGeometry(p.pts, p.width ?? 0.42, height, { y: 0, phase: (i * 0.37) % 1, speed: p.speed ?? speed, color, u0: p.u0 ?? 0 })));
   P.object3D.add(kit.mesh(mergeAll(list), kit.m.trace));
   return P;
 }

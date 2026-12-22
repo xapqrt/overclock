@@ -296,3 +296,22 @@ Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; he
 Neither has been seen on screen yet (the headless camera couldn't be placed to frame them), and the thresholds need a
 playtest. Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; BOARD and FINALE load with no
 script errors.
+
+## Round O (2026-12-22): placement check of rounds M–N
+
+Review agent (fresh session) worked the new lamps and props against the real platform geometry.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | P1: all eight BOARD dock lamps hung in the air past their landing edges | each dock has its own lamp spot on the deck: inboard on the court and plaza, on the gold glow ring of the round cans (turned to follow it) |
+| 2 | P1: the FINALE lift lamps sat just off their decks; the left HI lamp sat inside a coolant leak | on the deck tops, clear of the gold rails; the left HI lamp moved clear of the leak |
+| 3 | P2: the shuttle rails lit before the power-on front reached them | traces can start their length count where they meet the main route (`u0`) |
+| 4 | P2: three surge lint homes were over gaps, and the skid test treated the whole corridor as deck | homes moved onto real decks; the skid uses the five real deck rectangles |
+| 5 | P2: the exit collar and its latches passed through the crown floor every turn | collar raised 2.6 m so it clears the floor |
+
+Checked sound: dock timing against the true edges (green lasts about ±0.6 s around the closest approach and is an easy
+jump), lift thresholds (green means within about half a metre of level), trace UVs in metres, the trace uniform reaching
+the drawn material, disposal and listeners. Not done: starting the post-BROWNOUT sweep near the player.
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless FINALE collar and INTAKE lint shots,
+no script errors.

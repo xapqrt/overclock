@@ -102,7 +102,11 @@ export function createIntakeFanSurge(ctx, { player, level }) {
   // ---------------------------------------------------------------- lint tufts (round L)
   // Grey dust-lint clumps rest on the bridges ahead; when the gust reaches them they lift and tumble toward the exit,
   // swinging with the same crosswind that pushes the drone, so the wind's direction and rhythm show before it hits.
-  const TUFT_HOME = [[-1.6, -64.5], [1.2, -68], [-0.9, -72.8], [2.3, -80], [-2.6, -84], [0.6, -88.5], [-1.4, -96], [1.8, -98.5]];
+  // round O: every home over a real deck (three missed their bridges before)
+  const TUFT_HOME = [[-1.6, -64.5], [1.2, -68], [-1.8, -74.5], [-1.8, -78.5], [-2.6, -84], [0.6, -87.8], [2.0, -95], [1.8, -99.4]];
+  // walkable deck rectangles at top 9.9: [minX, maxX, minZ, maxZ]
+  const TUFT_DECKS = [[-4, 4, -70.5, -61.5], [-2.64, -0.96, -80, -72], [-3.9, 3.9, -88.5, -81.5], [1.16, 2.84, -97, -90], [-4.9, 4.9, -113, -98.5]];
+  const overDeck = (p) => TUFT_DECKS.some(([x0, x1, z0, z1]) => p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1);
   const tuftGeo = new THREE.IcosahedronGeometry(0.16, 1);
   const tuftMat = new THREE.MeshStandardMaterial({ color: 0x77746e, roughness: 0.97, metalness: 0, flatShading: false });
   disposables.push(tuftGeo, tuftMat);
@@ -125,7 +129,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
       ray.origin.z = u.h.z;
       const hit = ctx.world.castRay(ray, 9, true, undefined, undefined, player.collider);
       u.ok = Boolean(hit);
-      if (hit) u.h.y = 16 - hit.timeOfImpact + 0.08;
+      if (hit) u.h.y = 16 - hit.timeOfImpact + 0.06;
       u.p.copy(u.h);
     }
     // round M: rays don't see colliders until one physics step has run, so keep retrying until one lands
@@ -169,7 +173,7 @@ export function createIntakeFanSurge(ctx, { player, level }) {
       u.v.y -= 6 * dt;
       u.p.addScaledVector(u.v, dt);
       // skid along the deck instead of sinking through it while still over the bridge line
-      if (u.p.y < u.h.y && Math.abs(u.p.x) < 4 && u.p.z > -101) {
+      if (u.p.y < u.h.y && u.p.y > u.h.y - 0.5 && overDeck(u.p)) {
         u.p.y = u.h.y;
         u.v.y = Math.max(0, u.v.y) + (strength > 0.5 ? 1.2 : 0);
       }

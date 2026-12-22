@@ -34,6 +34,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `36ac759` | RL Round L: FAN SURGE lint | see `docs/REVIEW_LOG.md` |
 | `0975c44` | RM Round M: K–L fixes, power rail, collar latches | see `docs/REVIEW_LOG.md` |
 | `b91d33e` | RN Round N: dock and lift timing lights | see `docs/REVIEW_LOG.md` |
+| (next commit) | RO Review round O: placement fixes | see `docs/REVIEW_LOG.md` |
 | `417e935` | RA Optimisation pass + review round A (15 findings) | see `docs/REVIEW_LOG.md` |
 | `77158b0` | R19 Ghost overtake reaction | `ghost.js` position getter, `game.js` ghostBehind/ghostPassed, `story.js` ghost:passed |
 | `15fe1c5` | R18 Level select: per-zone memos and duck | `screens.js` `renderLevelSelect` |

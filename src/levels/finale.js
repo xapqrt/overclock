@@ -292,12 +292,12 @@ export default {
       b.trackGeo(new THREE.TorusGeometry(4.9, 0.24, 10, 40)),
       enigGoldMat
     );
-    haloOuter.position.set(0, 14.8, -46.5);
+    haloOuter.position.set(0, 17.4, -46.5); // round O: raised so the collar and its latches clear the crown floor (11.4)
     const haloInner = new THREE.Mesh(
       b.trackGeo(new THREE.TorusGeometry(3.6, 0.14, 8, 36)),
       whiteGoldLed
     );
-    haloInner.position.set(0, 14.8, -46.5);
+    haloInner.position.set(0, 17.4, -46.5);
     b.root.add(haloOuter, haloInner);
 
     // Round N: core-clock lift level lights. "LO" lamps on the lower deck's back edge and "HI" lamps on the upper deck's
@@ -309,7 +309,8 @@ export default {
     );
     {
       const m4 = new THREE.Matrix4();
-      [[-3.0, 4.3, 8.6], [3.0, 4.3, 8.6], [-3.0, 7.85, -0.2], [3.0, 7.85, -0.2]].forEach(([x, y, z], i) => {
+      // round O: on the deck tops, clear of the gold edge rails; the left HI lamp clear of the coolant leak at x -2.4
+      [[-3.0, 4.275, 9.0], [3.0, 4.275, 9.0], [-4.2, 7.825, -0.55], [3.0, 7.825, -0.55]].forEach(([x, y, z], i) => {
         liftLamps.setMatrixAt(i, m4.makeTranslation(x, y, z));
       });
     }

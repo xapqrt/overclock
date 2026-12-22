@@ -137,7 +137,7 @@ export function routeThrough(points, flipPattern = false) {
  * Points are [x,z] pairs. uv.x = metres travelled along the path, uv.y = 0..1 across.
  * Adds `aPulse` (phase, speed) and `color` attributes for the animated emissive shader.
  */
-export function traceGeometry(points, width = 0.4, height = 0.07, { y = 0, phase = 0, speed = 3, color = [1, 1, 1] } = {}) {
+export function traceGeometry(points, width = 0.4, height = 0.07, { y = 0, phase = 0, speed = 3, color = [1, 1, 1], u0 = 0 } = {}) {
   const n = points.length;
   const pos = [];
   const uvs = [];
@@ -148,7 +148,7 @@ export function traceGeometry(points, width = 0.4, height = 0.07, { y = 0, phase
     [0.38, 1],
     [0.5, 0],
   ];
-  let dist = 0;
+  let dist = u0; // round O: a branch can start its length count where it meets the main route
   const dirs = [];
   for (let i = 0; i < n - 1; i++) {
     const dx = points[i + 1][0] - points[i][0];
