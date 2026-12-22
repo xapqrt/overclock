@@ -153,15 +153,24 @@ export function createLevelBuilder(ctx) {
     world.createCollider(RAPIER.ColliderDesc.cuboid(w * 0.5, h * 0.5, d * 0.5).setFriction(0.9), body);
     bodies.push(body);
 
+    const kinT = { x: 0, y: 0, z: 0 };
+    const kinQ = { x: 0, y: 0, z: 0, w: 1 };
     return {
       group,
       body,
       setPose(nx, ny, nz, quat = null) {
         group.position.set(nx, ny, nz);
-        body.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
+        kinT.x = nx; // round S: scratch objects, no allocation per frame
+        kinT.y = ny;
+        kinT.z = nz;
+        body.setNextKinematicTranslation(kinT);
         if (quat) {
           group.quaternion.copy(quat);
-          body.setNextKinematicRotation({ x: quat.x, y: quat.y, z: quat.z, w: quat.w });
+          kinQ.x = quat.x;
+          kinQ.y = quat.y;
+          kinQ.z = quat.z;
+          kinQ.w = quat.w;
+          body.setNextKinematicRotation(kinQ);
         }
       },
     };

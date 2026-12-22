@@ -1,3 +1,4 @@
+import { instancedLampMaterial } from './kit/lampMat.js';
 import { createLevelBuilder } from './levelUtils.js';
 import { addServerBackdrop } from './env/backdrop.js';
 import { buildDeadDrone, buildAssetSticker } from './zones/storyProps.js';
@@ -207,11 +208,15 @@ const boardLevel = {
       world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setFriction(0.9), body);
       bodies.push(body);
       const baseY = top - h / 2;
+      const kinT = { x: 0, y: 0, z: 0 };
       return {
         setPose(nx, nz) {
           grp.position.x = nx;
           grp.position.z = nz;
-          body.setNextKinematicTranslation({ x: nx, y: baseY, z: nz });
+          kinT.x = nx; // round S: one scratch object, no allocation per frame
+          kinT.y = baseY;
+          kinT.z = nz;
+          body.setNextKinematicTranslation(kinT);
         },
       };
     }
@@ -236,7 +241,7 @@ const boardLevel = {
     }
     const dockLamps = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.32, 0.05, 0.2),
-      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      instancedLampMaterial(), // round S: lit into the emissive target, so the lamps bloom
       DOCKS.length * 2,
     );
     {
@@ -426,7 +431,7 @@ const boardLevel = {
       [0, 31, 2.6, TOP.r3],
       [-3.5, -14.5, 3.0, TOP.cap1],
       [4.2, -35, 3.3, TOP.cap2],
-      [0, -65, 3.2, TOP.island],
+      // round S: not the island can: D-04 lies across its top, and that can is dead anyway
     ];
     for (let i = 0; i < 28; i++) {
       const r = 1.7 + R() * 1.5;
@@ -442,9 +447,10 @@ const boardLevel = {
     // Round Q: bulk-capacitor hold-up. When BROWNOUT cuts the rail, the board runs on what its cans have stored: a ring on
     // every can top glows amber and fades as the charge drains (about the length of the blackout), so the cans read as
     // a countdown; they flash once as the rail comes back, then go dark. One draw call, hidden outside the event.
+    const HOLD_COL = new THREE.Color(0xff8420);
     const holdRings = new THREE.InstancedMesh(
       new THREE.RingGeometry(0.62, 0.74, 40).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xff8420 }),
+      instancedLampMaterial(), // round S: emissive, so the rings bloom
       capTops.length,
     );
     {
@@ -452,22 +458,35 @@ const boardLevel = {
       capTops.forEach(([x, z, r, y], i) => {
         m4.makeScale(r, 1, r).setPosition(x, y + 0.045, z);
         holdRings.setMatrixAt(i, m4);
+        holdRings.setColorAt(i, HOLD_COL);
       });
     }
     holdRings.visible = false;
     holdRings.frustumCulled = false;
     root.add(holdRings);
-    const HOLD_COL = new THREE.Color(0xff8420);
     let holdT = -1; // < 0: hidden
     let holdFlash = 0;
     const offHoldDark = ctx.bus.on('brownout:dark', () => {
       holdT = 0;
       holdFlash = 0;
+      paintHold(2.2);
       holdRings.visible = true;
     });
-    const offHoldPower = ctx.bus.on('brownout:power', () => {
-      if (holdT >= 0) holdFlash = 0.15;
+    const offHoldPower = ctx.bus.on('brownout:power', (d) => {
+      if (holdT < 0) return;
+      if (d?.calm) holdOff(); // round S: REDUCE FLASHING: no flash, the rings just go out
+      else holdFlash = 0.15;
     });
+    const holdCol = new THREE.Color();
+    let holdLevel = -1;
+    function paintHold(k) {
+      const q = Math.round(k * 50) / 50; // repaint only when the level visibly changes
+      if (q === holdLevel) return;
+      holdLevel = q;
+      holdCol.copy(HOLD_COL).multiplyScalar(q);
+      for (let i = 0; i < capTops.length; i++) holdRings.setColorAt(i, holdCol);
+      holdRings.instanceColor.needsUpdate = true;
+    }
     const holdOff = () => {
       holdT = -1;
       holdFlash = 0;
@@ -481,12 +500,13 @@ const boardLevel = {
       if (holdT < 0) return;
       if (holdFlash > 0) {
         holdFlash -= dt;
-        holdRings.material.color.copy(HOLD_COL).multiplyScalar(1.5);
+        paintHold(1.5);
         if (holdFlash <= 0) holdOff();
         return;
       }
       holdT += dt;
-      holdRings.material.color.copy(HOLD_COL).multiplyScalar(2.2 * Math.exp(-holdT / 2.2));
+      // round S: drains over the whole blackout (floor reached at its 7 s length), so the last seconds still count down
+      paintHold(2.2 * Math.max(0.1, 1 - holdT / 7.0) ** 1.4);
     }
 
     // polymer caps and chokes (VRM phases) in neat rows

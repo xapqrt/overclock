@@ -1,6 +1,6 @@
 /**
  * Round R: irreversible temperature label, the kind stuck on real server parts. Five dots for 60/70/80/90/95 °C;
- * a dot turns black for good once the part has been that hot. Used on the drone's shoulder housings (they record
+ * a dot turns black for good once the part has been that hot. Used on the drone's chassis lip (it records
  * this attempt's peak) and, fully blackened, on the dead drones in the levels (they cooked).
  */
 export const HEAT_LABEL_STEPS = [60, 70, 80, 90, 95];

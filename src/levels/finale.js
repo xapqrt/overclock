@@ -1,3 +1,4 @@
+import { instancedLampMaterial } from './kit/lampMat.js';
 import { getSharedMaterials } from '../render/materials.js';
 import { createLevelBuilder } from './levelUtils.js';
 import { addServerBackdrop } from './env/backdrop.js';
@@ -184,8 +185,13 @@ export default {
     // (eliminates plain green vertical slab walls visible in finale_02_die_ascent!)
     const riserBandGeos = [];
     const riserBumpGeos = [];
+    const bumpSpots = []; // round S: solder micro-bumps, one instanced draw
+    const sealGeos = []; // round S: die seal ring (metal) inset from each silicon deck's edge
+    const kerfGeos = []; // round S: rough saw-street band at the very edge
     const addDieDeck = ({ x, z, topY, w, h, d, material, edgeMat = enigGoldMat, edgeH = 0.08, edgeT = 0.10, isDie = false }) => {
       const res = b.addPlatform({ x, z, topY, w, h, d, material, trimMaterial: null });
+      // round S: bare silicon has no gold rails; its edge reads from the saw street and the seal ring instead
+      if (isDie) edgeMat = null;
       if (edgeMat) {
         const frontEdge = new THREE.BoxGeometry(w + 0.04, edgeH, edgeT);
         frontEdge.translate(x, topY - edgeH * 0.5 + 0.004, z - d * 0.5 + edgeT * 0.5 - 0.01);
@@ -204,13 +210,34 @@ export default {
         const band2 = new THREE.BoxGeometry(w + 0.06, 0.09, 0.08);
         band2.translate(x, topY - 0.92, z + d * 0.5 + 0.01);
         riserBandGeos.push(band2);
-        const cols = Math.floor((w - 1.0) / 0.58);
-        const startX = x - ((cols - 1) * 0.58) * 0.5;
+        // round S: two staggered rows of satin tin-silver solder bumps (real flip-chip bumps are SnAg, not gold)
+        const cols = Math.floor((w - 0.8) / 0.29);
+        const startX = x - ((cols - 1) * 0.29) * 0.5;
         for (let i = 0; i < cols; i++) {
-          const bump = new THREE.BoxGeometry(0.18, 0.08, 0.07);
-          bump.translate(startX + i * 0.58, topY - 0.66, z + d * 0.5 + 0.02);
-          riserBumpGeos.push(bump);
+          bumpSpots.push([startX + i * 0.29, topY - 0.62, z + d * 0.5 + 0.03]);
+          if (i < cols - 1) bumpSpots.push([startX + i * 0.29 + 0.145, topY - 0.74, z + d * 0.5 + 0.03]);
         }
+        // seal ring: a 0.09 m metal strip 0.22 m in from each top edge; saw street: a 0.16 m matte band at the edge
+        const ring = (gw, gd, gx, gz) => {
+          const g = new THREE.BoxGeometry(gw, 0.012, gd);
+          g.translate(gx, topY + 0.006, gz);
+          sealGeos.push(g);
+        };
+        const iw = w - 0.44 - 0.09;
+        const id = d - 0.44 - 0.09;
+        ring(iw + 0.09, 0.09, x, z - id / 2);
+        ring(iw + 0.09, 0.09, x, z + id / 2);
+        ring(0.09, id - 0.09, x - iw / 2, z);
+        ring(0.09, id - 0.09, x + iw / 2, z);
+        const kerf = (gw, gd, gx, gz) => {
+          const g = new THREE.BoxGeometry(gw, 0.008, gd);
+          g.translate(gx, topY + 0.004, gz);
+          kerfGeos.push(g);
+        };
+        kerf(w, 0.16, x, z - d / 2 + 0.08);
+        kerf(w, 0.16, x, z + d / 2 - 0.08);
+        kerf(0.16, d - 0.32, x - w / 2 + 0.08, z);
+        kerf(0.16, d - 0.32, x + w / 2 - 0.08, z);
       }
       return res;
     };
@@ -271,7 +298,22 @@ export default {
       material: iridSiliconMat, edgeMat: enigGoldMat, isDie: true,
     });
     b.addMergedGroup(riserBandGeos, chassisMat, { castShadow: false, receiveShadow: true });
-    b.addMergedGroup(riserBumpGeos, enigGoldMat, { castShadow: false, receiveShadow: true });
+    if (riserBumpGeos.length) b.addMergedGroup(riserBumpGeos, enigGoldMat, { castShadow: false, receiveShadow: true });
+    if (bumpSpots.length) {
+      const bumps = new THREE.InstancedMesh(
+        b.trackGeo(new THREE.SphereGeometry(0.075, 10, 6).scale(1, 0.8, 1)),
+        materials.tin ?? materials.solder,
+        bumpSpots.length,
+      );
+      const m4 = new THREE.Matrix4();
+      bumpSpots.forEach(([bx, by, bz], i) => bumps.setMatrixAt(i, m4.makeTranslation(bx, by, bz)));
+      bumps.receiveShadow = true;
+      b.root.add(bumps);
+    }
+    const sealMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0xb7b9bc, metalness: 1, roughness: 0.28 }));
+    const kerfMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.2, roughness: 0.6 }));
+    if (sealGeos.length) b.addMergedGroup(sealGeos, sealMat, { castShadow: false, receiveShadow: true });
+    if (kerfGeos.length) b.addMergedGroup(kerfGeos, kerfMat, { castShadow: false, receiveShadow: true });
 
     // Subtle white-gold micro status LEDs at step edges (rare emissive cues)
     const stepLedGeos = [];
@@ -306,7 +348,7 @@ export default {
     // front edge turn amber as the lift nears that deck and green while it is level with it.
     const liftLamps = new THREE.InstancedMesh(
       b.trackGeo(new THREE.BoxGeometry(0.34, 0.05, 0.22)),
-      b.trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff })),
+      b.trackMat(instancedLampMaterial()), // round S: emissive, so it blooms
       4,
     );
     {
@@ -346,7 +388,7 @@ export default {
     const LATCHES = 9;
     const latches = new THREE.InstancedMesh(
       b.trackGeo(new THREE.BoxGeometry(0.6, 1.0, 0.35)),
-      b.trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff })),
+      b.trackMat(instancedLampMaterial()), // round S: emissive, so it blooms
       LATCHES,
     );
     {

@@ -1,3 +1,4 @@
+import { instancedLampMaterial } from './kit/lampMat.js';
 import { getSharedMaterials } from '../render/materials.js';
 import { applyZoneLook } from '../render/zoneLook.js';
 import { createLevelBuilder } from './levelUtils.js';
@@ -267,7 +268,7 @@ export default {
     ];
     const postLeds = new THREE.InstancedMesh(
       b.trackGeo(new THREE.BoxGeometry(0.22, 0.045, 0.12)),
-      b.trackMat(new THREE.MeshBasicMaterial({ color: 0xffffff })),
+      b.trackMat(instancedLampMaterial()), // round S: emissive, so the POST lamps bloom like the LEDs they replaced
       POST_LEDS.length,
     );
     {

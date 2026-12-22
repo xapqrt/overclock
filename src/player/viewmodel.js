@@ -42,6 +42,7 @@ const ORDER_BLACK = 11;
 const ORDER_ALU = 12;
 const ORDER_LED_GREEN = 13;
 const ORDER_LED_AMBER = 14;
+const ORDER_LABEL = 12.5; // round S: after the aluminium, before the LEDs
 
 // Vertex-colour tints (multipliers on the shared material's base colour).
 const TINT = {
@@ -403,8 +404,8 @@ export function createViewmodel(ctx) {
   addMesh(geos.green, matLedGreen, ORDER_LED_GREEN, 'viewmodel-led-green');
   addMesh(geos.amber, matLedAmber, ORDER_LED_AMBER, 'viewmodel-led-amber');
 
-  // Round R: a heat label on the chassis lip. It records the hottest the drone has
-  // been on this attempt (a new viewmodel is made at each level start), dot by dot, and never clears.
+  // Round R: a heat label on the chassis lip. It records the hottest the drone has been on this attempt, dot by dot,
+  // and clears only when an attempt starts (level:start covers retries, which reuse this viewmodel).
   const heatLabel = createHeatLabelTexture(THREE, 0);
   const matHeatLabel = new THREE.MeshStandardMaterial({
     map: heatLabel.texture,
@@ -413,8 +414,12 @@ export function createViewmodel(ctx) {
     depthTest: false,
     depthWrite: false,
   });
-  addMesh(geos.label, matHeatLabel, ORDER_ALU, 'viewmodel-heat-label');
+  addMesh(geos.label, matHeatLabel, ORDER_LABEL, 'viewmodel-heat-label');
   let heatPeak = 45;
+  const offLabelStart = ctx.bus?.on?.('level:start', () => {
+    heatPeak = 45;
+    heatLabel.draw(0);
+  });
 
   // A camera is not normally in the scene graph; a camera child only renders if it is.
   if (!camera.parent) scene.add(camera);
@@ -643,6 +648,7 @@ export function createViewmodel(ctx) {
     for (const m of meshes) m.geometry?.dispose();
     meshes.length = 0;
     matHeatLabel.dispose();
+    offLabelStart?.();
     heatLabel.texture.dispose();
     matAlu.dispose();
     matBlack.dispose();

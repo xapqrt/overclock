@@ -71,6 +71,7 @@ export function buildDeadDrone(THREE, b, opts) {
       o.receiveShadow = true;
     }
   });
+  cooked.castShadow = false; // round S: a 2 mm sticker: no shadow pass, no acne on the lid
   g.userData.textures = [tagTex, cookedTex];
   b.root.add(g);
   return g;

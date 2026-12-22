@@ -365,3 +365,25 @@ The last design from round Q's review.
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shot at 83.5 °C shows three
 black dots on the lip and a fully black label on D-06, no script errors.
+
+## Round S (2026-12-22): rounds Q–R check, silicon die detail
+
+Review agent (fresh session) checked rounds Q–R and proposed realism work; all eight findings and two of the three
+designs are in.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | P2: the drone's heat label never cleared on a retry or a reboot after shutdown | it clears on every attempt start (`level:start`), not only when the viewmodel is made |
+| 2 | P2: the hold-up rings, POST lamps and the older dock, lift and latch lamps wrote nothing to the emissive target, so they got no bloom and HIGH's ambient occlusion darkened them | one shared instanced-lamp material (`kit/lampMat.js`) drives the emissive output from each lamp's instance colour |
+| 3 | P3: the hold-up rings flashed with REDUCE FLASHING on | under that setting they just go out when the power returns |
+| 4 | P3: the hold-up fade looked finished 2.5 s before the power came back | the rings drain over the whole 7 s blackout |
+| 5 | P3: the island can's ring ran through the D-04 wreck lying on it | that can has no ring (it is dead) |
+| 6 | P3: the heat label relied on draw order luck against the aluminium | own render order between the aluminium and the LEDs |
+| 7 | P3: shuttles, the FINALE lift and the INTAKE blades allocated new objects for Rapier every frame | reused scratch objects |
+| 8 | P3: the dead-drone label cast a shadow; a comment still said "shoulder housings" | no shadow; comment fixed |
+| 9 | Design: the die risers had gold box "bumps" | **flip-chip solder bumps:** two staggered rows of satin tin-silver domes on every silicon riser (one instanced draw) |
+| 10 | Design: silicon decks had gold edge rails, which bare dies don't | **seal ring and saw street:** a bright metal ring inset 0.22 m from each silicon deck's edge and a matte saw band at the very edge; the gold rails stay on the package substrate only |
+| 11 | Design: solder fillets on BOARD SMD parts | not done yet |
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the die risers and a die
+top, the INTAKE lamps (now blooming) and the BOARD rings, no script errors.
