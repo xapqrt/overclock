@@ -33,14 +33,19 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     // matte black epoxy (chips), ceramic (SMD), ferrite, rubber
     // moulded epoxy / PA66 nylon: EDM-textured, so broad sheen breaks up; tops collect dust
     mold: micro({ color: 0x17191e, roughness: 0.62, metalness: 0.04 }, { range: 0.2, dust: 0.3, smudge: 0.14, bump: 0.0045 }),
-    ceramic: micro({ color: 0x1b1d21, roughness: 0.6, metalness: 0.08 }, { range: 0.14, dust: 0.25, bump: 0.004, scale: 3 }),
-    tan: micro({ color: 0x6b4c28, roughness: 0.52, metalness: 0.12 }, { range: 0.14, dust: 0.25, bump: 0.004, scale: 3 }),
-    ferrite: micro({ color: 0x3a3c42, roughness: 0.5, metalness: 0.4 }, { range: 0.22, dust: 0.22, smudge: 0.1, bump: 0.01, scale: 2.2 }),
+    // round H, 6: ceramic and ferrite are dielectrics (no metalness); MLCC bodies are a lighter tan
+    ceramic: micro({ color: 0x1b1d21, roughness: 0.6, metalness: 0.0 }, { range: 0.14, dust: 0.25, bump: 0.004, scale: 3 }),
+    tan: micro({ color: 0x8a6a46, roughness: 0.66, metalness: 0.0 }, { range: 0.14, dust: 0.25, bump: 0.004, scale: 3 }),
+    ferrite: micro({ color: 0x3a3c42, roughness: 0.68, metalness: 0.05 }, { range: 0.22, dust: 0.22, smudge: 0.1, bump: 0.01, scale: 2.2 }),
+    // amber moulded tantalum / polymer can body (it was the MLCC tan and read as a cardboard box)
+    tant: micro({ color: 0xc18a2e, roughness: 0.5, metalness: 0.0 }, { range: 0.14, dust: 0.2, bump: 0.004, scale: 3 }),
+    // round H, 3: tinned SMD terminations are satin silver; the mirror solder only reflected the dark room
+    tin: micro({ color: 0xc4c8cc, roughness: 0.4, metalness: 0.85, ...(env ? { envMap: env, envMapIntensity: 1.2 } : {}) }, { range: 0.2, dust: 0.15, bump: 0.002, scale: 4 }),
     rubber: micro({ color: 0x0c0d10, roughness: 0.84, metalness: 0.0 }, { range: 0.08, dust: 0.12, bump: 0.004 }),
     chipTop: std({
       map: chipAtlas.texture,
-      roughness: 0.5,
-      metalness: 0.15,
+      roughness: 0.62, // round H, 4: matte epoxy like the mould, so laser marking doesn't sheen like a sticker
+      metalness: 0.0,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
@@ -59,7 +64,8 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     sleeve: std({ map: sleeveAtlas.texture, roughness: 0.3, metalness: 0.12 }),
     // glossy solder mask: street floor + raised "under-mask" traces
     mask: micro({ color: 0xc0d2c4, map: maskTex, roughness: 0.44, metalness: 0.1, ...(env ? { envMap: env, envMapIntensity: 0.38 } : {}) }, { range: 0.12, dust: 0.3, smudge: 0.16, bump: 0.003, scale: 0.9 }),
-    maskTrace: std({ color: 0x0a2a1f, roughness: 0.34, metalness: 0.25, ...(env ? { envMap: env, envMapIntensity: 0.4 } : {}) }),
+    // round H, 7: lacquer over copper is not metal; a lighter green so the raised traces read under the mask
+    maskTrace: std({ color: 0x1d4a33, roughness: 0.24, metalness: 0.0, ...(env ? { envMap: env, envMapIntensity: 0.4 } : {}) }),
     // realism pass 2: lit (not flat unlit black), so a recess catches a faint sheen from the lamps above
     hole: track.mat(new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.42, metalness: 0.0 })),
     lint: std({ color: 0x8b8a84, roughness: 0.95, metalness: 0.0 }),
@@ -69,10 +75,12 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
   {
     const m = track.mat(
       new THREE.MeshPhysicalNodeMaterial({
-        color: 0x8e9bb8,
-        map: dieTex,
+        // round H, 2: the dark die-shot map as albedo made a 0.1 % mirror; silicon reflects about a third. The die
+        // shot still shows through the emissive node below.
+        color: 0x9da3ab,
         metalness: 1.0,
-        roughness: 0.2,
+        roughness: 0.15,
+        ...(env ? { envMap: env, envMapIntensity: 0.6 } : {}),
         iridescence: 0.6,
         iridescenceIOR: 1.85,
         iridescenceThicknessMinimum: 220,

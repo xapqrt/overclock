@@ -186,3 +186,21 @@ The BOARD CITY spawn (the 8-pin power connector you start on) had its pin holes 
 which read as stickers. The holes now use a lit near-black material with a little sheen, and each socket has a moulded
 rim, so they read as recesses with the gold contacts inside. Shared by every connector prop. Before/after:
 `docs/shots/realism-board-spawn-before-after.jpg`.
+
+## Round H (2026-12-22): realism review
+
+Art-direction review agent (fresh session): 8 low-risk realism gaps, all fixed. Net +2 draw calls, +2k triangles.
+Before (left) and after (right): `docs/shots/realism-round-h-before-after.jpg`.
+
+| # | Gap | Fix |
+|---|---|---|
+| 1 | INTAKE chassis walls, floor and ceilings stretched one tile per ~55 m and were fully metallic, so they read as black | UVs scaled per face, painted-steel shell material |
+| 2 | BOARD CITY die used its dark die-shot map as albedo, a 0.1 % mirror | silicon-grey mirror with the zone's environment; the die shot still glows through |
+| 3 | SMD terminations used mirror solder and read black (backwards from real parts) | satin tinned silver on capacitors, resistors and polymer caps, in BOARD and FINALE |
+| 4 | Chip-top laser marking looked like white paint | soft mid-grey etch, matte epoxy tops |
+| 5 | GPU plaza used a labelled PCB tile repeated about 48 times | the street's solder mask |
+| 6 | Ceramic and ferrite were partly metallic; the polymer cap read as cardboard | dielectrics at no metalness, lighter MLCC tan, amber moulded tantalum body |
+| 7 | Solder mask showed no copper under it | lighter green raised traces with a faint copper centre, non-metal lacquer |
+| 8 | FINALE ceilings and 110 m bracket bars kept stretched textures | UVs scaled, painted steel |
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; all six capture shots render with no script errors.

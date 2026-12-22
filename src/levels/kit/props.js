@@ -128,8 +128,8 @@ export function polymerCap(kit, { w = 5.4, d = 3.8, h = 3.4, label = '470', glow
   const M = kit.m;
   const P = newProp(w, d, h);
   const g = P.object3D;
-  g.add(kit.mesh(box(w, h - 0.3, d, 0, 0.3 + (h - 0.3) / 2, 0, 0.2), M.tan, { cast: true }));
-  g.add(kit.mesh(mergeAll([box(0.9, 0.5, d + 0.1, -w / 2 + 0.45, 0.25, 0, 0.1), box(0.9, 0.5, d + 0.1, w / 2 - 0.45, 0.25, 0, 0.1)]), M.solder));
+  g.add(kit.mesh(box(w, h - 0.3, d, 0, 0.3 + (h - 0.3) / 2, 0, 0.2), M.tant, { cast: true }));
+  g.add(kit.mesh(mergeAll([box(0.9, 0.5, d + 0.1, -w / 2 + 0.45, 0.25, 0, 0.1), box(0.9, 0.5, d + 0.1, w / 2 - 0.45, 0.25, 0, 0.1)]), M.tin));
   g.add(kit.mesh(box(0.7, 0.07, d - 0.5, -w / 2 + 1.1, h + 0.01, 0, 0.02), M.alu));
   const lab = kit.atlases.silk.label(label, { ink: '#2a1c0e' });
   g.add(kit.mesh(decalQuad(w * 0.5, w * 0.5 / lab.aspect, lab, h + 0.012), M.silk));
@@ -148,7 +148,7 @@ export function smdResistor(kit, { L = 5, W = 3.4, H = 2.2, code = '472', glow =
   g.add(
     kit.mesh(
       mergeAll([box(e, H + 0.1, W + 0.12, -L / 2 + e / 2, (H + 0.1) / 2, 0, 0.14), box(e, H + 0.1, W + 0.12, L / 2 - e / 2, (H + 0.1) / 2, 0, 0.14)]),
-      M.solder,
+      M.tin,
       { cast: true },
     ),
   );
@@ -266,7 +266,8 @@ export function gpuPackage(kit, { w = 34, d = 40, h = 10.5, dieW = 24, dieD = 20
   }
   g.add(kit.mesh(mergeAll(screws), M.alu));
   // substrate: green mask with a gold edge band
-  g.add(kit.mesh(box(w, subH, d, 0, h - subH / 2, 0, 0.18), M.pcbDarkGreen, { cast: true }));
+  // round H, 5: the street's solder mask (its texture is made for this scale); pcbDarkGreen repeated a labelled tile ~48 times
+  g.add(kit.mesh(box(w, subH, d, 0, h - subH / 2, 0, 0.18), M.mask, { cast: true }));
   g.add(kit.mesh(mergeAll(frame(w + 0.06, d + 0.06, 0.14, 0.14, h - 0.12, 0)), M.gold));
   // stiffener ring around the die (flush so the player can walk across it)
   const ring = frame(dieW + 4.4, dieD + 4.4, 1.2, 0.22, h + 0.09, 0).map((q) => xf(q, 0, 0, dieZ));
@@ -385,7 +386,7 @@ export function smdArray(kit, { cols = 6, rows = 3, pitchX = 3.1, pitchZ = 2.0, 
   eg.dispose();
   pg.dispose();
   P.object3D.add(kit.mesh(mergeAll(bodies), kind === 'cap' ? M.tan : M.ceramic, { cast: false }));
-  P.object3D.add(kit.mesh(mergeAll(ends), M.solder));
+  P.object3D.add(kit.mesh(mergeAll(ends), M.tin));
   P.object3D.add(kit.mesh(mergeAll(pads), M.gold));
   return P;
 }

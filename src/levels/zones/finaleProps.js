@@ -330,11 +330,11 @@ export function buildSocketChassisEnclosure(THREE, b, arenaGroup, {
     }
   }
 
-  const frontCeil = new THREE.BoxGeometry(92, 1.5, 42);
+  const frontCeil = boxUV(new THREE.BoxGeometry(92, 1.5, 42), 92, 1.5, 42);
   frontCeil.translate(0, 22, 34);
   wallGeos.push(frontCeil);
 
-  const rearCeil = new THREE.BoxGeometry(92, 1.5, 48);
+  const rearCeil = boxUV(new THREE.BoxGeometry(92, 1.5, 48), 92, 1.5, 48);
   rearCeil.translate(0, 22, -52);
   wallGeos.push(rearCeil);
 
@@ -349,7 +349,8 @@ export function buildSocketChassisEnclosure(THREE, b, arenaGroup, {
   const ventMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x0a0604, emissive: 0xff6a24, emissiveIntensity: 0.9, roughness: 0.9 }));
   const stripMesh = b.addMergedGroup(stripGeos, stripMat, { castShadow: false, receiveShadow: false });
   const ventMesh = b.addMergedGroup(ventGeos, ventMat, { castShadow: false, receiveShadow: false });
-  const bracketMesh = b.addMergedGroup(bracketGeos, aluMat, { castShadow: true, receiveShadow: true });
+  // round H, 8: the 110 m bracket bars stretched one brushed-steel tile; painted steel like the walls instead
+  const bracketMesh = b.addMergedGroup(bracketGeos, wallMat, { castShadow: true, receiveShadow: true });
   const screwMesh = b.addMergedGroup(screwGeos, solderMat, { castShadow: false, receiveShadow: true });
   for (const m of [wallMesh, bracketMesh, screwMesh, ribMesh, stripMesh, ventMesh]) {
     if (m) {

@@ -171,7 +171,7 @@ export default {
     // Dense neat arrays of 0402/0603 SMD decoupling capacitors & ENIG pads on the substrate
     buildSubstrateDecouplingCaps(THREE, b, arenaGroup, {
       goldMat: enigGoldMat,
-      solderMat: materials.solder,
+      solderMat: materials.tin, // round H, 3: satin tinned ends, not a dark mirror
     });
 
     // Curved gold bond-wire tubes + solder ball pads flanking the silicon die

@@ -605,9 +605,27 @@ export function buildServerChassisShell(THREE, b, {
   const shellGeos = [];
   const ribGeos = [];
   const cableGeos = [];
+  // Round H, 1: UVs scaled to each face's size (one panel every 8 m with the texture's repeat of 3); they were one
+  // tile per ~55 m, which with fully metallic steel read as black voids
+  const TILE = 24;
+  const boxUV = (geo, w, h, d) => {
+    const uv = geo.getAttribute('uv');
+    const s = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; // +x, -x, +y, -y, +z, -z
+    for (let f = 0; f < 6; f++) {
+      for (let k = 0; k < 4; k++) {
+        const i = f * 4 + k;
+        uv.setXY(i, uv.getX(i) * (s[f][0] / TILE), uv.getY(i) * (s[f][1] / TILE));
+      }
+    }
+    return geo;
+  };
+  const shellMat = b.trackMat(chassisMat.clone());
+  shellMat.metalness = 0.32;
+  shellMat.roughness = 0.58;
+  shellMat.color.setHex(0x5c6470);
 
   for (const side of [-1, 1]) {
-    const wall = new THREE.BoxGeometry(1.4, 24.0, 166.0);
+    const wall = boxUV(new THREE.BoxGeometry(1.4, 24.0, 166.0), 1.4, 24, 166);
     wall.translate(side * 16.5, 9.5, -38.0);
     shellGeos.push(wall);
 
@@ -629,16 +647,16 @@ export function buildServerChassisShell(THREE, b, {
   }
 
   // Chassis bottom deck floor at y = -3.4
-  const floor = new THREE.BoxGeometry(34.0, 1.0, 166.0);
+  const floor = boxUV(new THREE.BoxGeometry(34.0, 1.0, 166.0), 34, 1, 166);
   floor.translate(0, -3.9, -38.0);
   shellGeos.push(floor);
 
   // Overhead chassis top plate with large cold-aisle vent bay behind the fan (z = 6 .. -26)
-  const frontCeil = new THREE.BoxGeometry(34.0, 1.2, 26.0);
+  const frontCeil = boxUV(new THREE.BoxGeometry(34.0, 1.2, 26.0), 34, 1.2, 26);
   frontCeil.translate(0, 20.6, 20.0);
   shellGeos.push(frontCeil);
 
-  const rearCeil = new THREE.BoxGeometry(34.0, 1.2, 92.0);
+  const rearCeil = boxUV(new THREE.BoxGeometry(34.0, 1.2, 92.0), 34, 1.2, 92);
   rearCeil.translate(0, 20.6, -74.0);
   shellGeos.push(rearCeil);
 
@@ -653,7 +671,7 @@ export function buildServerChassisShell(THREE, b, {
 
   // Rear perforated frame pillars (leave center/upper bays open so datacenter bokeh shines through!)
   for (const side of [-1, 1]) {
-    const rearCol = new THREE.BoxGeometry(6.5, 24.0, 1.6);
+    const rearCol = boxUV(new THREE.BoxGeometry(6.5, 24.0, 1.6), 6.5, 24, 1.6);
     rearCol.translate(side * 13.2, 9.5, -120.5);
     shellGeos.push(rearCol);
   }
@@ -661,8 +679,8 @@ export function buildServerChassisShell(THREE, b, {
   rearHeader.translate(0, 19.6, -120.5);
   shellGeos.push(rearHeader);
 
-  b.addMergedGroup(shellGeos, chassisMat, { castShadow: false, receiveShadow: true });
-  b.addMergedGroup(ribGeos, chassisMat, { castShadow: true, receiveShadow: true });
+  b.addMergedGroup(shellGeos, shellMat, { castShadow: false, receiveShadow: true });
+  b.addMergedGroup(ribGeos, shellMat, { castShadow: true, receiveShadow: true });
   b.addMergedGroup(cableGeos, pbtMat, { castShadow: false, receiveShadow: true });
 
   // Tiny discrete status LEDs mounted on chassis ribs (rare emissives)

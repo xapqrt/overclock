@@ -32,7 +32,7 @@ function finish(canvas, { srgb = true, aniso = 8, repeat = false } = {}) {
 function datamatrix(g, x, y, s, rand) {
   const n = 10;
   const cell = s / n;
-  g.fillStyle = 'rgba(190,196,204,0.85)';
+  g.fillStyle = 'rgba(150,156,164,0.55)';
   for (let i = 0; i < n; i++) {
     g.fillRect(x, y + i * cell, cell, cell); // L finder
     g.fillRect(x + i * cell, y + (n - 1) * cell, cell, cell);
@@ -77,21 +77,21 @@ function drawChipTop(g, ox, oy, variant) {
   const week = 2400 + Math.floor(R() * 99);
   const lot = `${String.fromCharCode(65 + Math.floor(R() * 26))}${Math.floor(R() * 9)}${String.fromCharCode(65 + Math.floor(R() * 26))}${100 + Math.floor(R() * 899)}`;
   const part = `${['G7X', 'M5R', 'K9D', 'H3Q'][variant % 4]}${16 + (variant % 3) * 8}${['A', 'B', 'C'][variant % 3]}-${20 + Math.floor(R() * 12)}HC`;
-  g.fillStyle = 'rgba(206,214,222,0.82)';
+  g.fillStyle = 'rgba(150,154,160,0.7)'; // round H, 4: laser etch is a soft mid-grey, not white paint
   g.textBaseline = 'alphabetic';
   g.font = '700 54px "Barlow Condensed", "Arial Narrow", sans-serif';
   g.fillText(maker, 92, 98);
   g.font = '600 40px "IBM Plex Mono", ui-monospace, monospace';
-  g.fillStyle = 'rgba(192,202,212,0.78)';
+  g.fillStyle = 'rgba(140,146,152,0.62)';
   g.fillText(part, 40, 190);
   g.fillText(`${week} ${lot}`, 40, 244);
   g.font = '500 30px "IBM Plex Mono", ui-monospace, monospace';
-  g.fillStyle = 'rgba(160,172,184,0.62)';
+  g.fillStyle = 'rgba(140,148,156,0.45)';
   g.fillText(`${(variant % 2 ? '1.35V' : '1.10V')} 21Gbps FBGA-${180 + variant * 12}`, 40, 292);
   g.fillText(`SN ${Math.floor(R() * 99999999).toString().padStart(8, '0')}`, 40, 336);
   datamatrix(g, 40, 372, 104, R);
   // tiny emblem: nested squares
-  g.strokeStyle = 'rgba(200,208,216,0.7)';
+  g.strokeStyle = 'rgba(150,156,164,0.45)';
   g.lineWidth = 4;
   for (let i = 0; i < 3; i++) g.strokeRect(404 + i * 9, 372 + i * 9, 70 - i * 18, 70 - i * 18);
   g.font = '500 24px "IBM Plex Mono", ui-monospace, monospace';
@@ -249,7 +249,7 @@ export function createMaskTexture() {
   const canvas = mkCanvas(S, S);
   const g = canvas.getContext('2d');
   const R = rng(777);
-  g.fillStyle = '#0a1d16';
+  g.fillStyle = '#0e251b';
   g.fillRect(0, 0, S, S);
   // mottled lacquer
   for (let i = 0; i < 9000; i++) {
@@ -268,7 +268,7 @@ export function createMaskTexture() {
     g.stroke();
   }
   // under-mask traces (45° bends)
-  g.strokeStyle = 'rgba(30,110,80,0.28)';
+  g.strokeStyle = 'rgba(44,122,80,0.55)'; // round H, 7: raised traces read under the mask
   g.lineWidth = 5;
   for (let k = 0; k < 22; k++) {
     let x = R() * S;
@@ -283,6 +283,12 @@ export function createMaskTexture() {
       g.lineTo(x, y);
     }
     g.stroke();
+    // a faint copper tint along the trace's centre
+    g.save();
+    g.strokeStyle = 'rgba(160,124,70,0.12)';
+    g.lineWidth = 1.5;
+    g.stroke();
+    g.restore();
   }
   const t = finish(canvas, { aniso: 8, repeat: true });
   return t;
