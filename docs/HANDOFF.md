@@ -41,6 +41,7 @@ Branch `claude/project-thread-jmzn19` = PR #1 head `arena/f21411e2-overclock`. M
 | `fbd0a1d` | RS Review round S: lamp glow, label reset, die bumps and seal ring | see `docs/REVIEW_LOG.md` |
 | `514eb0d` | RT Round T: solder fillets on BOARD parts | see `docs/REVIEW_LOG.md` |
 | `1bc3080` | RU Review round U: die edge cues, lamp fog, footsteps, dust | see `docs/REVIEW_LOG.md` |
+| `(next commit)` | RW Review rounds V–W: fogged emissive, surface dust, die smudges | see `docs/REVIEW_LOG.md` |
 | `417e935` | RA Optimisation pass + review round A (15 findings) | see `docs/REVIEW_LOG.md` |
 | `77158b0` | R19 Ghost overtake reaction | `ghost.js` position getter, `game.js` ghostBehind/ghostPassed, `story.js` ghost:passed |
 | `15fe1c5` | R18 Level select: per-zone memos and duck | `screens.js` `renderLevelSelect` |

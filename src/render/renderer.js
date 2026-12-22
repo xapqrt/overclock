@@ -56,6 +56,7 @@ import {
   convertToTexture,
   Fn,
   If,
+  densityFogFactor,
 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -165,6 +166,7 @@ export async function createRenderer(canvas) {
   const uGrain = uniform(0.014);
   const uVignette = uniform(0.24);
   const uWhiteFlood = uniform(0.0);
+  const uFogD = uniform(0.0); // round W: the scene's exp2 fog density, so the emissive target fades with the haze too
   const uReduceFlash = uniform(0.0); // settings → REDUCE FLASHING: no throttle tear/scanline strobe
   let floodLimit = 0.85; // full white (1.0) clipped the whole frame; 0.85 keeps shape. 0.3 with reduce flashing
   const uShadowTint = uniform(new THREE.Vector3(0.95, 1.0, 1.03));
@@ -206,7 +208,10 @@ export async function createRenderer(canvas) {
 
     const scenePass = pass(scene, camera);
     const safeOut = vec4(safeRGB(output.rgb), output.a);
-    const safeEmissive = vec4(safeRGB(emissive).min(vec3(400.0)), output.a);
+    // round W: the beauty is fogged per material, but the emissive target was not, so every LED bloomed at full
+    // strength through the haze. Fogging it the same way keeps HIGH's AO composite exact (beauty minus emissive is then
+    // lit*(1-f) + fog*f) and stops distant glows from haloing.
+    const safeEmissive = vec4(safeRGB(emissive.mul(densityFogFactor(uFogD).oneMinus())).min(vec3(400.0)), output.a);
     const mrtNode = high
       ? mrt({ output: safeOut, emissive: safeEmissive, normal: vec4(packNormalToRGB(normalView), 1.0), velocity })
       : mrt({ output: safeOut, emissive: safeEmissive });
@@ -761,6 +766,7 @@ export async function createRenderer(canvas) {
       lastDt = dtMs / 1000;
     }
     guardCamera();
+    uFogD.value = scene.fog?.density ?? 0;
     recordFrame(dtMs);
     updateOverlay(dtMs);
 

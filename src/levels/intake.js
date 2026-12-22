@@ -241,6 +241,7 @@ export default {
     };
 
     const pcbDecks = [];
+    const pcbPads = []; // round W: PCB-topped pads with no deck dressing, for footstep sounds only
     const screwSpots = [];
     const pushDeckScrews = (cx, cz, topY, w, d) => {
       const ox = w * 0.5 - 0.35;
@@ -318,6 +319,8 @@ export default {
     addHardwareDeck({ x: -2.6, z: 14.2, topY: 2.0, w: 2.0, h: 0.7, d: 2.2, material: pcbDeckMat, edgeMat: enigGoldTrim });
     addHardwareDeck({ x: -2.6, z: 9.5, topY: 2.3, w: 2.0, h: 0.7, d: 2.2, material: pcbDeckMat, edgeMat: enigGoldTrim });
     addHardwareDeck({ x: 2.6, z: 3.5, topY: 2.4, w: 2.0, h: 0.7, d: 2.2, material: pcbDeckMat, edgeMat: enigGoldTrim });
+    // round W: these PCB pads sound like board underfoot too (kept out of pcbDecks, which also places SMD parts)
+    pcbPads.push({ x: -2.6, z: 14.2, topY: 2.0, w: 2.0, d: 2.2 }, { x: -2.6, z: 9.5, topY: 2.3, w: 2.0, d: 2.2 }, { x: 2.6, z: 3.5, topY: 2.4, w: 2.0, d: 2.2 });
 
     // === 3. GIANT VERTICAL 7-BLADE SERVER FAN (KESTREL THERMAL · KT-12038-HS) ===
     const FAN_CENTER = { x: 0, y: 8.4, z: 6.8 };
@@ -410,6 +413,7 @@ export default {
       x: -2.6, z: 0.6, topY: 5.8, w: 1.8, h: 0.8, d: 2.0,
       material: pcbDeckMat, edgeMat: enigGoldTrim,
     });
+    pcbPads.push({ x: -2.6, z: 0.6, topY: 5.8, w: 1.8, d: 2.0 });
 
     // Fan Exit Deck (SECC sheet metal + thin ENIG edge lip, topY = 4.7, checkpoint 1 at z = -13.5)
     addHardwareDeck({
@@ -427,6 +431,7 @@ export default {
       x: -2.4, z: -17.2, topY: 4.05, w: 1.8, h: 0.7, d: 1.8,
       material: pcbDeckMat, edgeMat: enigGoldTrim,
     });
+    pcbPads.push({ x: -2.4, z: -17.2, topY: 4.05, w: 1.8, d: 1.8 });
 
     // Low sheet-metal shroud baffle beams (bottomY = 6.75 -> 2.05 m headroom guides Dash)
     addHardwareDeck({
@@ -809,8 +814,10 @@ export default {
       spawnYaw: 0,
       // round U: footsteps on the PCB decks sound like board, the rest of the shroud like aluminium
       surfaceAt(p) {
-        for (const dk of pcbDecks) {
-          if (Math.abs(p.x - dk.x) <= dk.w / 2 && Math.abs(p.z - dk.z) <= dk.d / 2 && p.y - dk.topY > -0.3 && p.y - dk.topY < 1.2) return 'pcb';
+        for (const list of [pcbDecks, pcbPads]) {
+          for (const dk of list) {
+            if (Math.abs(p.x - dk.x) <= dk.w / 2 && Math.abs(p.z - dk.z) <= dk.d / 2 && p.y - dk.topY > -0.3 && p.y - dk.topY < 1.2) return 'pcb';
+          }
         }
         return 'alu';
       },

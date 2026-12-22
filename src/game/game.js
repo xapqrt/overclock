@@ -1257,8 +1257,9 @@ export async function startGame(ctx) {
       }
       if (lastPlayerStats.dashStarted) vfx.emitDash(player.position);
       if (lastPlayerStats.landedDust) {
-        vfx.emitLandingDust(player.position);
-        sfx.playLand(lastPlayerStats.landSpeed || 8, surfaceUnder());
+        const landSurf = surfaceUnder();
+        vfx.emitLandingDust(player.position, landSurf);
+        sfx.playLand(lastPlayerStats.landSpeed || 8, landSurf);
         stepDistance = 0;
       }
       if (lastPlayerStats.poundLanded) vfx.emitPound(player.position);

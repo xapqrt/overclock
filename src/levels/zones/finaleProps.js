@@ -1,3 +1,5 @@
+import { texture, positionWorld, float } from 'three/tsl';
+import { getGrainTexture } from '../../render/microSurface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
@@ -66,8 +68,10 @@ export function createDieShotTexture(THREE) {
 }
 
 export function createIridescentSiliconMaterial(THREE, b, waferTex, photoMap = null) {
-  return b.trackMat(
-    new THREE.MeshPhysicalMaterial({
+  // round W: a node material so the clearcoat can carry faint handling smudges: the mirror's reflections haze in
+  // patches (world-space grain, about 3 m across) while the base, the iridescence and the wafer map stay as they were
+  const m = b.trackMat(
+    new THREE.MeshPhysicalNodeMaterial({
       color: photoMap ? 0xdde6f4 : 0x162238,
       map: photoMap || waferTex.map,
       roughnessMap: waferTex.roughnessMap,
@@ -84,6 +88,8 @@ export function createIridescentSiliconMaterial(THREE, b, waferTex, photoMap = n
       clearcoatRoughness: 0.08,
     })
   );
+  m.clearcoatRoughnessNode = float(0.06).add(texture(getGrainTexture(), positionWorld.xz.mul(0.35)).b.mul(0.18));
+  return m;
 }
 
 /**

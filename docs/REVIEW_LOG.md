@@ -420,3 +420,22 @@ the game yet, so only the polymer-cap and choke fillets are on screen.
 
 Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the INTAKE manifold
 (dust on the deck tops) and the FINALE L1 edge, no script errors.
+
+## Round W (2026-12-22): rounds T–U check, fog on every glow
+
+Review agent (fresh session) checked rounds T–U: lamps still reach the emissive target with lighting off, the fog
+uniform reads the scene, the dust film keeps the texture's colour space and tiling. Round V before it was a check of a
+white band on the FINALE L1 deck in a headless shot: the checkpoint pulse, frozen because headless time runs slow.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | P2: the instanced lamps were fogged twice on LOW | the renderer now fogs the emissive target for every material (below), so the lamp no longer fogs its own |
+| 2 | P3: five INTAKE PCB pads still sounded like aluminium | a separate pad list for footsteps, so they sound like board without getting deck dressing |
+| 3 | P3: the dust film slid around the spinning fan bezel ring | the ring uses plain aluminium |
+| 4 | Design: every LED and glow bloomed at full strength through the haze | **fogged emissive target:** the scene pass fades emissive with the same exp2 fog as the beauty, so distant glows stop haloing and HIGH's ambient-occlusion composite stays exact; the kit's own per-material fog factors are gone |
+| 5 | Design: landing dust was the same everywhere | **landing dust by surface:** a big puff on dusty INTAKE steel, a little on board, almost none on the die |
+| 6 | Design: the die was a perfect mirror | **handling smudges:** the silicon's clearcoat carries faint world-space smudge haze in its reflections; base, iridescence and wafer map unchanged |
+| 7 | Polish: the die seal ring read as a white stripe close up | darker, rougher metal; the saw band darker and rougher |
+
+Tests: physics-kinematic 11/11, feel-framerate 7/7, launch-arc 2/2, build OK; headless shots of the die, the BOARD start
+and the INTAKE start, no script errors.

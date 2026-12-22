@@ -301,7 +301,7 @@ export function buildFanHubAndShroud(THREE, b, {
 
   const bezelRing = new THREE.Mesh(
     b.trackGeo(new THREE.TorusGeometry(hubRadius * 0.735, 0.055, 8, 36)),
-    chassisMat
+    aluMat // round W: it spins, so the world-up dust film would slide around it
   );
   bezelRing.position.z = raceZ + 0.07;
   rotorHubGroup.add(bezelRing);

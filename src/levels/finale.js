@@ -320,8 +320,8 @@ export default {
       bumps.receiveShadow = true;
       b.root.add(bumps);
     }
-    const sealMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0xb7b9bc, metalness: 1, roughness: 0.28 }));
-    const kerfMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x5a5e64, metalness: 0.2, roughness: 0.6 })); // round U: lighter, reads as an edge
+    const sealMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x9a9da2, metalness: 1, roughness: 0.42 })); // round W: toned down, it read as a white stripe close up
+    const kerfMat = b.trackMat(new THREE.MeshStandardMaterial({ color: 0x4c5056, metalness: 0.15, roughness: 0.78 })); // round U: lighter, reads as an edge
     if (sealGeos.length) b.addMergedGroup(sealGeos, sealMat, { castShadow: false, receiveShadow: true });
     if (kerfGeos.length) b.addMergedGroup(kerfGeos, kerfMat, { castShadow: false, receiveShadow: true });
 

@@ -108,7 +108,7 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     const boot = uniform(1e4);
     const lit = step(uv().x, boot);
     const front = smoothstep(boot.sub(4), boot, uv().x).mul(lit);
-    m.emissiveNode = tint.mul(glow.mul(mix(float(0.15), float(1.0), lit)).add(front.mul(3.0))).mul(fogAtt);
+    m.emissiveNode = tint.mul(glow.mul(mix(float(0.15), float(1.0), lit)).add(front.mul(3.0))); // round W: the renderer fogs the emissive target now
     mats.trace = m;
     mats.traceBoot = boot;
   }
@@ -119,7 +119,7 @@ export function createKitMaterials(track, { fogDensity = 0.004, env = null } = {
     const p = attribute('aPulse', 'vec2');
     const on = step(float(0.5), fract(time.mul(p.y).add(p.x)));
     const blink = mix(float(1.0), float(0.18).add(on.mul(0.82)), step(float(0.01), p.y));
-    m.emissiveNode = vec3(...rgb).mul(blink).mul(intensity).mul(fogAtt);
+    m.emissiveNode = vec3(...rgb).mul(blink).mul(intensity); // round W: fogged by the renderer
     return m;
   };
   mats.ledGreen = ledMat([0.12, 1.0, 0.35], 3.4);

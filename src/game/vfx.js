@@ -67,8 +67,11 @@ export function createVFX(ctx) {
     }
   }
 
-  function emitLandingDust(pos) {
-    spawnParticles({ x: pos.x, y: pos.y - 0.55, z: pos.z }, 8, pMatDust, 3.2, 1.4, 0.26);
+  // round W: the puff matches the surface: dusty INTAKE steel kicks up the most, board a little, a clean die almost none
+  const LAND_DUST = { alu: [10, 0.28], pcb: [6, 0.24], silicon: [2, 0.14] };
+  function emitLandingDust(pos, surface = 'pcb') {
+    const [n, life] = LAND_DUST[surface] || LAND_DUST.pcb;
+    spawnParticles({ x: pos.x, y: pos.y - 0.55, z: pos.z }, n, pMatDust, 3.2, 1.4, life);
   }
 
   function emitPound(pos) {
